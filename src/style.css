@@ -187,10 +187,10 @@ body {
   position: fixed;
   left: 16px;
   top: 16px;
-  max-width: min(360px, calc(100vw - 32px));
-  padding: 6px 12px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 24px;
   background: rgba(10, 6, 14, 0.72);
-  border-left: 3px solid #c89040;
+  border-left: 6px solid #c89040;
   color: #f0d080;
   pointer-events: none;
 }
@@ -198,15 +198,15 @@ body {
 .hud-article {
   font-family: Arial, sans-serif;
   font-weight: bold;
-  font-size: 18px;
-  line-height: 1.2;
+  font-size: 54px;
+  line-height: 1.1;
   color: #fff4d8;
 }
 
 .hud-section {
-  margin-top: 2px;
-  font-size: 13px;
-  letter-spacing: 0.06em;
+  margin-top: 6px;
+  font-size: 39px;
+  letter-spacing: 0.04em;
 }
 
 #target {
