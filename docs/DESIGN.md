@@ -70,12 +70,14 @@ scattered. A player should be able to reason: "this link is probably in the
             └──────────────┘  └──────────────┘
   ```
 
-  A **display block** stands in the middle of each room. The side facing the
-  entrance shows the paragraph's text, on a panel sized to fit it. The back
-  shows the next part of a long paragraph, or a picture. The two ends show
-  pictures. The doors for **that paragraph's links** are **spread evenly
-  along the side walls** (not bunched at one end), so walls don't sit
-  empty. A paragraph with more than 12 links continues in the next room. An
+  Rooms are 9 m wide, so there's plenty of space to walk between the
+  display and the doors. A tall **display block** stands in the middle of
+  each room, with **pictures on all four sides**. The side facing the
+  entrance also has the paragraph's text on a small panel under its
+  picture (the back has the next part of a long paragraph). The text isn't
+  meant to be read from afar: press E. The doors for **that paragraph's
+  links** are **spread evenly along the side walls**, with pictures in the
+  gaps between them. A paragraph with more than 12 links continues in the next room. An
   aisle holds up to 5 rooms; a longer subsection continues in a "(cont.)"
   aisle.
 - **Door clusters.** Links that sit right next to each other in the text
@@ -175,6 +177,10 @@ resolution, so the screen helps:
 - The title box sits **just below the crosshair** (not in a corner), centered,
   and grows downward only for long titles. Ranges: doors 11 m, signs 15 m,
   text stands 6 m.
+- Aiming anywhere from the bottom of a door to the top of its plaque names
+  it (no gap between door and plaque).
+- **Priorities:** door plaques must stay as readable as possible in 3D.
+  Paragraph text on the display blocks doesn't need to be: E shows it.
 
 ## 5b. Images (built)
 
@@ -185,19 +191,23 @@ Commons). Aiming at an image shows its caption in the title box (range 9 m).
 
 How it works now:
 
-- Each wing's images are **spaced evenly through its rooms**, in article
-  order, so a gallery at the end of a section doesn't leave the rest of the
-  wing bare. The infobox's main picture (e.g. the Mona Lisa itself) stays
-  in the Introduction's first room.
-- Within a room, pictures fill spots in this order: beside the far doorway
-  (what you see walking in), the display block's back and ends, gaps
-  between doors on the side walls, beside the entrance, and only then extra
-  side-wall space (which makes the room longer). Doors always come first
-  on the side walls.
-- *Playtest note:* most articles have far fewer images than rooms (Mona
-  Lisa: 20 images, 59 rooms; Van Gogh: 76 images, 130 rooms), so many rooms
-  still have no picture. Images inside "multiple image" boxes are now
-  included (they were being missed).
+- **The museum should feel full of art**, even if pictures repeat.
+  Playtesting showed that most articles have far fewer images than rooms
+  (Mona Lisa: 20 images, 59 rooms), so:
+  1. Each picture first hangs in (or as near as possible to) the room of
+     the paragraph it belongs to.
+  2. Every other spot is then filled with the article's other pictures,
+     preferring ones not yet in that wing. Repeats within one wing (where
+     they're most noticeable) happen only when the article runs out, at
+     most 4 times, as far apart as possible, and never twice in one room.
+- Picture spots in a room, most prominent first: beside the far doorway
+  (what you see walking in), the display block's front, back and ends,
+  beside the entrance, then gaps between doors on the side walls. Doors
+  always come first; pictures only fill space the doors leave.
+- **Center stage:** the picture at the top of the article (e.g. the Mona
+  Lisa itself) stands on a tall display block in the middle of the
+  rotunda, on all four sides, under the title banner.
+- Images inside "multiple image" boxes are included.
 - On the wall, pictures are shrunk to at most 128 pixels across, in a dark
   frame. The frame shows right away; the picture loads when you're near.
 - Captions: the figure's caption, else the image's description, else its
