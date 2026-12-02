@@ -68,7 +68,6 @@ const SLOT = 9.3; // space each aisle takes along the hall (9 m inside)
 const HALF_IN = (SLOT - WALL_T) / 2; // half a room's inside width
 const OPENING = 1.2; // half the width of doorways between rooms
 const LINTEL_Y = 3.0; // height of doorways inside wings
-const LINTEL_D = WALL_T + 0.04; // thickness of the wall above a doorway
 const ON_WALL = WALL_T / 2 + 0.04; // how far wall items sit from a wall's center
 
 // Room chain layout
@@ -488,21 +487,9 @@ function addPicture(ctx, image, x, z, nx, nz, fit) {
 function doorway(ctx, wx, top, bottom) {
   const { frame, wallMat, colliders } = ctx;
   const mid = (top + bottom) / 2;
-  frame.wall(wallMat, wx, top, wx, mid + OPENING, WING_H, colliders);
-  frame.wall(wallMat, wx, mid - OPENING, wx, bottom, WING_H, colliders);
-  lintel(frame, wallMat, wx, mid, OPENING, LINTEL_Y, WING_H, 'z');
-}
-
-// The wall above a doorway, centered at (x, z), from height y0 up to the
-// ceiling at y1. It overlaps the walls on either side a little, and is a
-// touch thicker so its faces sit just in front of theirs: no thin cracks
-// or flicker where they meet. along: the direction the wall runs.
-function lintel(frame, material, x, z, halfWidth, y0, y1, along) {
-  const w = 2 * halfWidth + 0.2;
-  const h = y1 + 0.25 - y0;
-  const y = y0 + h / 2;
-  if (along === 'x') frame.box(material, x, y, z, w, h, LINTEL_D);
-  else frame.box(material, x, y, z, LINTEL_D, h, w);
+  frame.wallWithDoorway(
+    wallMat, wx, mid, 'z', Math.abs(top - bottom) / 2, WING_H, OPENING, LINTEL_Y, colliders,
+  );
 }
 
 // A door on a wall, at (x, z) in frame coordinates, facing (nx, nz).
@@ -627,7 +614,7 @@ function buildHallway(ctx, apothem) {
   // The ceiling starts just past the rotunda wall, so it doesn't overlap the
   // underside of the doorway's top (the two flickered against each other).
   frame.rect(shared.floor, -HALL, z0, HALL, zEnd, 0);
-  frame.rect(shared.ceiling, -HALL, z0 - LINTEL_D / 2, HALL, zEnd, WING_H, true);
+  frame.rect(shared.ceiling, -HALL, z0 - WALL_T / 2, HALL, zEnd, WING_H, true);
   frame.wall(wallMat, -HALL, z0, -HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, HALL, z0, HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, -HALL, zA, BAFFLE_END, zA, WING_H, colliders);
@@ -736,9 +723,9 @@ export function buildMuseum(scene, article, options = {}) {
     }
 
     // Rotunda wall with a doorway, and the wing's name above it.
-    frame.wall(rotundaWall, -wallEnd, -apothem, -MOUTH, -apothem, ROTUNDA_H, staticColliders);
-    frame.wall(rotundaWall, MOUTH, -apothem, wallEnd, -apothem, ROTUNDA_H, staticColliders);
-    lintel(frame, rotundaWall, 0, -apothem, MOUTH, WING_H, ROTUNDA_H, 'x');
+    frame.wallWithDoorway(
+      rotundaWall, 0, -apothem, 'x', wallEnd, ROTUNDA_H, MOUTH, WING_H, staticColliders,
+    );
     const signW = Math.min(sideHalf * 2 - 0.6, 4.6);
     const sign = labelMesh(new THREE.PlaneGeometry(signW, signW / 4));
     frame.place(sign, 0, (WING_H + ROTUNDA_H) / 2, -apothem + ON_WALL, 0, 1);

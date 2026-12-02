@@ -102,6 +102,53 @@ export class Frame {
     );
   }
 
+  // A wall with a doorway cut out of it, made as one solid piece, so there
+  // are no seams around the doorway (separate pieces showed thin lines).
+  // Centered at (cx, cz); along: 'x' or 'z', the direction it runs;
+  // halfLength: half its length; doorHalf: half the doorway's width;
+  // doorTop: the doorway's height.
+  wallWithDoorway(material, cx, cz, along, halfLength, height, doorHalf, doorTop, colliders) {
+    const bottom = -OVERLAP;
+    const top = height + OVERLAP;
+    const shape = new THREE.Shape([
+      new THREE.Vector2(-halfLength, bottom),
+      new THREE.Vector2(-doorHalf, bottom),
+      new THREE.Vector2(-doorHalf, doorTop),
+      new THREE.Vector2(doorHalf, doorTop),
+      new THREE.Vector2(doorHalf, bottom),
+      new THREE.Vector2(halfLength, bottom),
+      new THREE.Vector2(halfLength, top),
+      new THREE.Vector2(-halfLength, top),
+    ]);
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: WALL_T, bevelEnabled: false });
+    geometry.translate(0, 0, -WALL_T / 2);
+    // Texture coordinates from position, matching the other walls.
+    const pos = geometry.attributes.position;
+    const normal = geometry.attributes.normal;
+    const uv = geometry.attributes.uv;
+    const sign = along === 'x' ? 1 : -1; // turning the wall flips its x
+    const offset = along === 'x' ? cx : cz;
+    for (let i = 0; i < pos.count; i++) {
+      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      const u = Math.abs(normal.getX(i)) > 0.5 ? z : offset + sign * x;
+      const v = Math.abs(normal.getY(i)) > 0.5 ? z : y;
+      uv.setXY(i, u / TILE, v / TILE);
+    }
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(cx, 0, cz);
+    if (along === 'z') mesh.rotation.y = Math.PI / 2;
+    this.group.add(mesh);
+    this.solids.push(mesh);
+    if (colliders) {
+      // The two solid parts beside the doorway.
+      for (const [a, b] of [[-halfLength, -doorHalf], [doorHalf, halfLength]]) {
+        const p = (t) => (along === 'x' ? this.toWorld(cx + t, cz) : this.toWorld(cx, cz - t));
+        colliders.push(segment(p(a), p(b), WALL_T / 2));
+      }
+    }
+    return mesh;
+  }
+
   // A flat floor (or ceiling) rectangle at height y.
   rect(material, x1, z1, x2, z2, y, ceiling = false) {
     const w = Math.abs(x2 - x1);
