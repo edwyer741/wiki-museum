@@ -58,10 +58,27 @@ scattered. A player should be able to reason: "this link is probably in the
   corridor leads to a central hall, and **each subsection is its own side
   aisle**, with its name over the entrance. Aisles alternate left and right in
   article order. A very long subsection continues in a "(cont.)" aisle.
-- **Inside an aisle.** Each paragraph is shown as text panels on a wall,
-  followed immediately by **the doors for the links in that paragraph**. Each
-  door has a plaque with its destination's title. Paragraphs alternate between
-  the two walls as you walk down the aisle.
+- **Inside an aisle: a room chain.** Each aisle is a row of small gallery
+  rooms, **one room per paragraph**, connected by doorways. One path in, one
+  out, so it's hard to get lost:
+
+  ```
+  spine ─┐  ┌──────────┐  ┌──────────┐
+         │  │ D D    D │  │ D      D │
+         └──┤ [¶]      ├──┤ [¶]      │     ¶ = text stand
+            │   D   D  │  │   D D D  │     D = door
+            └──────────┘  └──────────┘
+  ```
+
+  A stand near each room's entrance shows the start of the paragraph. The
+  doors for **that paragraph's links** line the room's side walls, with
+  space between them. A paragraph with more than 12 links continues in the
+  next room. An aisle holds up to 5 rooms; a longer subsection continues in a
+  "(cont.)" aisle.
+- **Door clusters.** Links that sit right next to each other in the text
+  (separated only by a comma, "and", "or", a slash, or a new list line, like
+  "squid, cuttlefish and nautiloids") become **doors side by side**. Other
+  links are spaced apart. Clusters are at most 5 doors long.
 - **"See also" wing.** If the article has a See also section, it's its own wing
   with gold walls. This is especially useful for short articles with few links.
 - **Order follows reading order.** Doors appear next to the text they come from,
@@ -72,7 +89,21 @@ scattered. A player should be able to reason: "this link is probably in the
 Short articles use the same structure, with fewer wings and aisles. The
 rotunda always has at least 6 sides; unused sides are plain walls.
 
-### 3.3 Labyrinth and loading
+### 3.3 Other aisle layouts (ideas for later)
+
+Kept for adding variety later (for example, different layouts for different
+articles), or in case the main design changes. The code is set up so another
+layout only needs its own planning and building functions (see
+`planRoomChains` and `buildRoomChain` in `src/museum.js`).
+
+- **Alcoves.** A straight aisle where each paragraph is a recessed alcove off
+  to the side, holding the text stand and that paragraph's doors. Everything
+  stays visible from the aisle.
+- **Pillared hall.** Each subsection is one wider hall. Doors line the walls
+  and also sit on freestanding partitions in the middle, so you weave between
+  them.
+
+### 3.4 Labyrinth and loading
 
 - Only **one article is loaded at a time**. Walking through a door unloads the
   current museum and builds the next one.
@@ -84,7 +115,8 @@ rotunda always has at least 6 sides; unused sides are plain walls.
   never visible. This keeps huge articles (like "United States") light: about
   3 ms per frame in testing.
 - Text images for signs, panels and door plaques are only drawn when the
-  player is nearby.
+  player is nearby: a few per frame, nearest first, starting just beyond the
+  fog so they never visibly pop in.
 
 ## 4. Which links become doors
 
@@ -108,13 +140,18 @@ article body and from the See also section.
 
 ## 5. Reading text
 
-- **Text on the walls.** Section text appears on wall panels, and every door
-  has a plaque with the destination article's title. In testing, a full panel
-  is readable from about 2 m away; titles and signs are readable from farther.
-- **Close-up reading (E key).** Looking at a panel, sign or door shows a
-  "[E] Read" hint. Pressing E opens a sharp 2D window with the full text, with
-  link words shown in blue. For a door, it shows the paragraph the link comes
-  from, with that link highlighted.
+Playtesting showed that text in the 3D world is hard to read at PS1
+resolution, so the screen helps:
+
+- **Title box (automatic).** Aiming at a door or its plaque (within 8 m), a
+  sign (within 12 m) or a text stand (within 4.5 m) shows its name in a box
+  in the **lower-left corner**, away from the center of the view. Walls block
+  the aim, so you can't name things in the next room.
+- **Close-up reading (E key).** Pressing E opens a sharp 2D window with the
+  full paragraph, with link words in blue. For a door, it shows the paragraph
+  the link comes from, with that link highlighted.
+- In the world, stands show the start of their paragraph and door plaques
+  show titles, mainly as decoration and for recognizing things at a glance.
 
 ## 6. Race rules
 
@@ -157,13 +194,15 @@ kept reasonable (no request floods).
 3. **Doors work.** Walking through a door loads the linked article, with a
    transition corridor. ← *next*
 4. **A race.** Start and goal, timer, path log, win screen.
-5. **Polish.** Full PS1 effects, sound, an article map.
+5. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 6. **Multiplayer.** Lobbies and shared races.
 
 ## 10. Open questions
 
 - Are infobox links included? (Currently: no.)
-- Should there be any map or "directory" to help orient players in big articles?
+- A minimap to help orient players in big articles: planned for a later
+  milestone. What should it show (wings only, or rooms and doors too)?
+- Should different articles use different aisle layouts (see 3.3)?
 - Big wings (e.g. "United States > History") have dozens of aisles. Is that
   fun to explore, or too much walking?
 - Should redirect links (e.g. "Octopi") show the real article's title on the

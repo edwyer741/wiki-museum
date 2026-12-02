@@ -83,21 +83,39 @@ body {
   pointer-events: none;
 }
 
-#hint {
+/* Lower-left corner box naming what you're aiming at. */
+#target {
   position: fixed;
-  left: 50%;
-  bottom: 12%;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 32px);
-  padding: 6px 12px;
-  background: rgba(10, 6, 14, 0.8);
+  left: 24px;
+  bottom: 24px;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 10px 14px;
+  background: rgba(10, 6, 14, 0.82);
   border: 2px solid #c89040;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
   color: #f0d080;
-  font-size: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   pointer-events: none;
+}
+
+.target-kicker {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.target-title {
+  margin: 2px 0;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #fff4d8;
+}
+
+.target-action {
+  font-size: 13px;
+  opacity: 0.8;
 }
 
 #reader {

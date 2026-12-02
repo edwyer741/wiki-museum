@@ -8,44 +8,64 @@
 //                    /     ^      \                 rotunda left to right,
 //                 ...   entrance   ...              in article order.
 //
-// Each wing = a corridor + a central hall (the "spine") with side aisles:
+// Each wing = a corridor + a central hall (the "spine") with side aisles, one
+// aisle per subsection, alternating left and right:
 //
 //     corridor ──► [ spine ]──┬── aisle: subsection 1 (left)
-//                             ├── aisle: subsection 2 (right)
-//                             ├── aisle: subsection 3 (left) ...
+//                             ├── aisle: subsection 2 (right) ...
 //
-// Inside an aisle, each paragraph is shown as text panels on a wall, followed
-// by the doors for the links in that paragraph. So a door is always next to
-// the text it comes from.
+// Each aisle is a "room chain": a row of small gallery rooms, one per
+// paragraph, connected by doorways. In each room, a stand near the entrance
+// shows the paragraph's text, and the doors for that paragraph's links line
+// the side walls. Links that sit right next to each other in the text (like
+// "squid, cuttlefish and nautilus") become doors side by side.
+//
+//     spine ─┐  ┌──────────┐  ┌──────────┐
+//            │  │ D D    D │  │ D      D │
+//            └──┤ [¶]      ├──┤ [¶]      │   ¶ = text stand
+//               │   D   D  │  │   D D D  │   D = door
+//               └──────────┘  └──────────┘
 //
 // Wings would overlap each other if they were all real at once. Instead, only
 // the wing you're walking into exists. The corridors are long enough that the
 // fog hides the switch.
+//
+// Other aisle layouts (alcoves, pillared halls) are ideas for later; each
+// layout only needs its own version of planRoomChain() and buildRoomChain().
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ps1 } from './ps1.js';
+import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T } from './geometry.js';
 import { floorTexture, wallTexture, ceilingTexture, stoneTexture } from './textures.js';
 import { LabelSet, drawSign, drawPanel, wrapText, PANEL, PANEL_LINES } from './labels.js';
 
 const ROTUNDA_H = 6; // rotunda ceiling height (m)
 const WING_H = 4.5; // wing ceiling height (m)
-const MOUTH = 1.5; // half the width of doorways and corridors
+const MOUTH = 1.5; // half the width of rotunda doorways and corridors
 const CORRIDOR = 18; // corridor length; must be longer than the fog distance
 const SPINE = 2; // half the width of a wing's central hall
-const SLOT = 5.6; // space each aisle takes along the hall
-const LINTEL_Y = 3.0; // height of aisle entrances
-const MARGIN = 0.6; // empty space at both ends of an aisle wall
-const MAX_WALL = 26; // longest an aisle wall gets before a "(cont.)" aisle
+const SLOT = 7.3; // space each aisle takes along the hall (7 m inside)
+const OPENING = 1.2; // half the width of doorways between rooms
+const LINTEL_Y = 3.0; // height of doorways inside wings
+const ON_WALL = WALL_T / 2 + 0.04; // how far wall items sit from a wall's center
+
+// Room chain layout
+const MAX_ROOMS = 5; // rooms per aisle before a "(cont.)" aisle starts
+const DOORS_PER_ROOM = 12; // a paragraph with more links continues next room
+const MAX_CLUSTER = 5; // longest row of side-by-side doors
+const DOOR_PITCH = 1.8; // door spacing within a cluster
+const CLUSTER_GAP = 2.2; // extra space between clusters
+const DOOR_START = 1.0; // empty wall after a room's entrance
+const DOOR_END = 1.0; // empty wall before a room's far wall
+const MIN_ROOM = 6; // shortest room
+const STAND_AT = 2.4; // distance from a room's entrance to its text stand
+
 const PANEL_W = 2.8;
 const PANEL_H = (PANEL_W * PANEL.h) / PANEL.w;
-const PANEL_STEP = 3.2; // wall space per text panel
-const DOOR_STEP = 2.0; // wall space per door
-const DOORS_PER_PIECE = 10; // long link lists are split across both walls
 
 // ---------------------------------------------------------------------------
-// Planning: decide what goes in which aisle, before building anything.
+// Planning: decide what goes where, before building anything.
 
 function blockText(block) {
   return block.segments
@@ -56,28 +76,55 @@ function blockText(block) {
     .trim();
 }
 
-// Splits a paragraph into "pieces": its text panels plus up to
-// DOORS_PER_PIECE doors, then more pieces with the rest of its doors.
-function blockPieces(block) {
+// The text shown on a stand: the start of the paragraph. If it doesn't all
+// fit, the last line says so (press E to read the rest).
+function standLines(block, part) {
   const lines = wrapText(blockText(block), PANEL.font, PANEL.w - PANEL.pad * 2);
-  const panels = [];
-  for (let i = 0; i < lines.length; i += PANEL_LINES) {
-    panels.push(lines.slice(i, i + PANEL_LINES));
-  }
-  const pieces = [{ block, panels, doors: block.links.slice(0, DOORS_PER_PIECE) }];
-  for (let i = DOORS_PER_PIECE; i < block.links.length; i += DOORS_PER_PIECE) {
-    pieces.push({ block, panels: [], doors: block.links.slice(i, i + DOORS_PER_PIECE) });
-  }
-  return pieces;
+  const start = part * PANEL_LINES;
+  if (start >= lines.length) return null;
+  const shown = lines.slice(start, start + PANEL_LINES);
+  if (start + PANEL_LINES < lines.length) shown[PANEL_LINES - 1] = '… [E] to read more';
+  return shown;
 }
 
-const pieceWidth = (p) => p.panels.length * PANEL_STEP + p.doors.length * DOOR_STEP;
+// Splits a paragraph into rooms: up to DOORS_PER_ROOM doors each.
+// Each room puts its door clusters on whichever side wall is less full.
+function paragraphRooms(block) {
+  const clusters = [];
+  for (const c of block.clusters) {
+    for (let i = 0; i < c.length; i += MAX_CLUSTER) clusters.push(c.slice(i, i + MAX_CLUSTER));
+  }
+  const groups = [[]];
+  let count = 0;
+  for (const c of clusters) {
+    if (count + c.length > DOORS_PER_ROOM && count > 0) {
+      groups.push([]);
+      count = 0;
+    }
+    groups.at(-1).push(c);
+    count += c.length;
+  }
+  return groups.map((group, part) => {
+    const walls = [[], []];
+    const cursor = [0, 0];
+    for (const cluster of group) {
+      const w = cursor[0] <= cursor[1] ? 0 : 1;
+      walls[w].push({ cluster, t: cursor[w] });
+      cursor[w] += cluster.length * DOOR_PITCH + CLUSTER_GAP;
+    }
+    const used = Math.max(0, ...cursor.map((c) => c - CLUSTER_GAP));
+    return {
+      block,
+      lines: standLines(block, part),
+      walls,
+      length: Math.max(MIN_ROOM, DOOR_START + used + DOOR_END),
+    };
+  });
+}
 
 // Groups a section's paragraphs into aisles: one per subsection, split into
-// "(cont.)" aisles when they get too long. Each aisle has two walls; every
-// piece goes on whichever wall is less full, so reading order runs down the
-// aisle, alternating sides.
-function planAisles(section) {
+// "(cont.)" aisles when they get too long.
+function planRoomChains(section) {
   const groups = [];
   let group = { name: section.title, blocks: [] };
   for (const block of section.blocks) {
@@ -94,26 +141,16 @@ function planAisles(section) {
   for (const g of groups) {
     let aisle = null;
     for (const block of g.blocks) {
-      for (const piece of blockPieces(block)) {
-        const width = pieceWidth(piece);
-        const full = aisle && aisle.count > 0 && Math.min(...aisle.cursor) + width > MAX_WALL;
-        if (!aisle || full) {
-          aisle = {
-            name: aisle ? `${g.name} (cont.)` : g.name,
-            walls: [[], []],
-            cursor: [0, 0],
-            count: 0,
-          };
+      for (const room of paragraphRooms(block)) {
+        if (!aisle || aisle.rooms.length >= MAX_ROOMS) {
+          aisle = { name: aisle ? `${g.name} (cont.)` : g.name, rooms: [] };
           aisles.push(aisle);
         }
-        const w = aisle.cursor[0] <= aisle.cursor[1] ? 0 : 1;
-        aisle.walls[w].push({ piece, t: aisle.cursor[w] });
-        aisle.cursor[w] += width;
-        aisle.count++;
+        aisle.rooms.push(room);
       }
     }
   }
-  for (const a of aisles) a.length = Math.max(6, MARGIN * 2 + Math.max(...a.cursor));
+  for (const a of aisles) a.length = a.rooms.reduce((sum, r) => sum + r.length, 0);
   return aisles;
 }
 
@@ -132,17 +169,17 @@ function makeShared() {
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
     stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTexture() })),
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
-    doorVoid: ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 })),
+    doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
     doorFrameGeo: mergeGeometries(frameParts),
     doorVoidGeo: new THREE.PlaneGeometry(1.3, 2.3).translate(0, 1.15, 0),
-    doorLabelGeo: new THREE.PlaneGeometry(1.8, 0.45),
+    doorLabelGeo: new THREE.PlaneGeometry(1.7, 0.42),
     panelGeo: new THREE.PlaneGeometry(PANEL_W, PANEL_H),
   };
 }
 
 // A flat mesh with its own material, whose image is drawn later (lazily).
 function labelMesh(geometry) {
-  return new THREE.Mesh(geometry, ps1(new THREE.MeshBasicMaterial()));
+  return new THREE.Mesh(geometry, onWall(ps1(new THREE.MeshBasicMaterial())));
 }
 
 function wingColor(section, i, count) {
@@ -152,14 +189,99 @@ function wingColor(section, i, count) {
 }
 
 // ---------------------------------------------------------------------------
-// Building one wing's hall and aisles.
+// Building one aisle as a room chain.
+//
+// The aisle runs away from the spine on side s (-1 = left, +1 = right),
+// between the lines z = top and z = bottom. "u" = distance from the spine.
+
+function buildRoomChain(ctx, aisle, s, top, bottom) {
+  const { frame, shared, wallMat, colliders, readables, labels, section } = ctx;
+  const H = WING_H;
+  const mid = (top + bottom) / 2;
+  const x = (u) => s * (SPINE + u);
+
+  frame.rect(shared.floor, x(0), top, x(aisle.length), bottom, 0);
+  frame.rect(shared.ceiling, x(0), top, x(aisle.length), bottom, H, true);
+
+  // Doorway from the spine, with the aisle's name above it.
+  doorway(ctx, x(0), top, bottom);
+  const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
+  frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + H) / 2, mid, -s, 0);
+  labels.add(sign, () => drawSign(aisle.name));
+  sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
+  readables.push(sign);
+
+  let u = 0;
+  aisle.rooms.forEach((room, r) => {
+    const start = u;
+    u += room.length;
+    // Wall at the far end of the room: a doorway on, or a dead end.
+    if (r < aisle.rooms.length - 1) doorway(ctx, x(u), top, bottom);
+    else frame.wall(wallMat, x(u), top, x(u), bottom, H, colliders);
+
+    // The text stand, facing the room's entrance.
+    if (room.lines) {
+      const standX = x(start + STAND_AT);
+      frame.box(shared.stone, standX, 1.1, mid, 0.25, 2.2, PANEL_W + 0.3, colliders);
+      const panel = labelMesh(shared.panelGeo);
+      frame.place(panel, standX - s * 0.17, 1.25, mid, -s, 0);
+      labels.add(panel, () => drawPanel(room.lines));
+      panel.userData.read = { kind: 'text', title: aisle.name, section: section.title, block: room.block };
+      readables.push(panel);
+    }
+
+    // Doors on the two side walls.
+    const faces = [
+      { z: top - ON_WALL, nz: -1 },
+      { z: bottom + ON_WALL, nz: 1 },
+    ];
+    room.walls.forEach((items, w) => {
+      const { z, nz } = faces[w];
+      for (const { cluster, t } of items) {
+        cluster.forEach((target, k) => {
+          const dx = x(start + DOOR_START + t + k * DOOR_PITCH + DOOR_PITCH / 2);
+          addDoor(ctx, target, room.block, dx, z, nz);
+        });
+      }
+    });
+  });
+}
+
+// A wall across the aisle at x = wx, with a doorway in the middle.
+function doorway(ctx, wx, top, bottom) {
+  const { frame, wallMat, colliders } = ctx;
+  const mid = (top + bottom) / 2;
+  frame.wall(wallMat, wx, top, wx, mid + OPENING, WING_H, colliders);
+  frame.wall(wallMat, wx, mid - OPENING, wx, bottom, WING_H, colliders);
+  frame.wall(wallMat, wx, mid + OPENING, wx, mid - OPENING, WING_H - LINTEL_Y, null, LINTEL_Y);
+}
+
+function addDoor(ctx, target, block, x, z, nz) {
+  const { frame, shared, readables, labels, section } = ctx;
+  const info = { kind: 'door', title: target, section: section.title, block };
+  const opening = new THREE.Mesh(shared.doorVoidGeo, shared.doorVoid);
+  frame.place(opening, x, 0, z, 0, nz);
+  opening.userData.read = info;
+  readables.push(opening);
+  frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.stone), x, 0, z, 0, nz);
+  const plaque = labelMesh(shared.doorLabelGeo);
+  frame.place(plaque, x, 2.75, z, 0, nz);
+  labels.add(plaque, () => drawSign(target, { w: 192, h: 48, maxSize: 20 }));
+  plaque.userData.read = info;
+  readables.push(plaque);
+}
+
+// ---------------------------------------------------------------------------
+// Building one wing's hall.
 
 function buildWingRoom(frame, section, wallMat, shared, z0) {
-  const colliders = [];
-  const readables = [];
-  const labels = new LabelSet();
+  const ctx = {
+    frame, section, wallMat, shared,
+    colliders: [], readables: [], labels: new LabelSet(),
+  };
+  const { colliders, readables, labels } = ctx;
   const H = WING_H;
-  const aisles = planAisles(section);
+  const aisles = planRoomChains(section);
   const slots = Math.max(1, Math.ceil(aisles.length / 2));
   const zEnd = z0 - 2 - slots * SLOT;
   const slotTop = (m) => z0 - 1 - m * SLOT; // z where slot m starts
@@ -178,7 +300,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0) {
 
   // Section title on the far end wall, facing you as you walk in.
   const endSign = labelMesh(new THREE.PlaneGeometry(3.6, 0.9));
-  frame.place(endSign, 0, 2.4, zEnd + WALL_T / 2 + 0.02, 0, 1);
+  frame.place(endSign, 0, 2.4, zEnd + ON_WALL, 0, 1);
   labels.add(endSign, () => drawSign(section.title));
   endSign.userData.read = { kind: 'sign', title: section.title };
   readables.push(endSign);
@@ -186,7 +308,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0) {
   for (const side of [0, 1]) {
     const s = side === 0 ? -1 : 1; // -1 = left (-x), +1 = right (+x)
 
-    // Spine side wall: solid wherever there's no aisle.
+    // Spine side wall where there's no aisle (aisles build their own).
     frame.wall(wallMat, s * SPINE, z0, s * SPINE, slotTop(0), H, colliders);
     frame.wall(wallMat, s * SPINE, slotTop(slots), s * SPINE, zEnd, H, colliders);
     for (let m = 0; m < slots; m++) {
@@ -195,7 +317,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0) {
       }
     }
 
-    // Walls between aisles (each shared by two neighbors).
+    // Long walls between aisles (each shared by two neighbors).
     for (let b = 0; b <= slots; b++) {
       const len = Math.max(aisleAt[side][b - 1]?.length ?? 0, aisleAt[side][b]?.length ?? 0);
       if (!len) continue;
@@ -204,58 +326,11 @@ function buildWingRoom(frame, section, wallMat, shared, z0) {
 
     for (let m = 0; m < slots; m++) {
       const aisle = aisleAt[side][m];
-      if (!aisle) continue;
-      const top = slotTop(m);
-      const bottom = slotTop(m + 1);
-      const far = s * (SPINE + aisle.length);
-
-      frame.rect(shared.floor, s * SPINE, top, far, bottom, 0);
-      frame.rect(shared.ceiling, s * SPINE, top, far, bottom, H, true);
-      frame.wall(wallMat, far, top, far, bottom, H, colliders);
-      // Lintel above the aisle entrance, with the aisle's name on it.
-      frame.wall(wallMat, s * SPINE, top, s * SPINE, bottom, H - LINTEL_Y, null, LINTEL_Y);
-      const sign = labelMesh(new THREE.PlaneGeometry(SLOT - 1, 1.15));
-      frame.place(sign, s * (SPINE - WALL_T / 2 - 0.02), (LINTEL_Y + H) / 2, (top + bottom) / 2, -s, 0);
-      labels.add(sign, () => drawSign(aisle.name));
-      sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
-      readables.push(sign);
-
-      // Panels and doors on the two aisle walls.
-      const faces = [
-        { z: top - WALL_T / 2 - 0.02, nz: -1 }, // wall nearer the rotunda
-        { z: bottom + WALL_T / 2 + 0.02, nz: 1 }, // wall farther away
-      ];
-      aisle.walls.forEach((items, w) => {
-        const { z, nz } = faces[w];
-        const along = (t) => s * (SPINE + WALL_T / 2 + MARGIN + t);
-        for (const { piece, t } of items) {
-          let cursor = t;
-          for (const lines of piece.panels) {
-            const panel = labelMesh(shared.panelGeo);
-            frame.place(panel, along(cursor + PANEL_STEP / 2), 1.75, z, 0, nz);
-            labels.add(panel, () => drawPanel(lines));
-            panel.userData.read = { kind: 'text', title: aisle.name, section: section.title, block: piece.block };
-            readables.push(panel);
-            cursor += PANEL_STEP;
-          }
-          for (const target of piece.doors) {
-            const x = along(cursor + DOOR_STEP / 2);
-            const doorway = new THREE.Mesh(shared.doorVoidGeo, shared.doorVoid);
-            frame.place(doorway, x, 0, z, 0, nz);
-            frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.stone), x, 0, z, 0, nz);
-            const label = labelMesh(shared.doorLabelGeo);
-            frame.place(label, x, 2.75, z, 0, nz);
-            labels.add(label, () => drawSign(target, { w: 192, h: 48, maxSize: 20 }), 12);
-            doorway.userData.read = { kind: 'door', title: target, section: section.title, block: piece.block };
-            readables.push(doorway);
-            cursor += DOOR_STEP;
-          }
-        }
-      });
+      if (aisle) buildRoomChain(ctx, aisle, s, slotTop(m), slotTop(m + 1));
     }
   }
 
-  return { colliders, readables, labels };
+  return { colliders, readables, labels, solids: frame.solids };
 }
 
 // ---------------------------------------------------------------------------
@@ -275,7 +350,7 @@ export function buildMuseum(scene, article) {
   const roomStart = -(apothem + CORRIDOR);
 
   const staticColliders = [];
-  const staticReadables = [];
+  const staticPickables = [];
   const staticLabels = new LabelSet();
   const rotundaWall = ps1(new THREE.MeshLambertMaterial({ map: wallTexture(), color: 0xd8c8a8 }));
   const rooms = [];
@@ -292,6 +367,7 @@ export function buildMuseum(scene, article) {
     const wallEnd = sideHalf + 0.25;
     if (!section) {
       frame.wall(rotundaWall, -wallEnd, -apothem, wallEnd, -apothem, ROTUNDA_H, staticColliders);
+      staticPickables.push(...frame.solids);
       continue;
     }
 
@@ -301,11 +377,11 @@ export function buildMuseum(scene, article) {
     frame.wall(rotundaWall, -MOUTH, -apothem, MOUTH, -apothem, ROTUNDA_H - WING_H, null, WING_H);
     const signW = Math.min(sideHalf * 2 - 0.6, 4.6);
     const sign = labelMesh(new THREE.PlaneGeometry(signW, signW / 4));
-    frame.place(sign, 0, (WING_H + ROTUNDA_H) / 2, -apothem + WALL_T / 2 + 0.02, 0, 1);
+    frame.place(sign, 0, (WING_H + ROTUNDA_H) / 2, -apothem + ON_WALL, 0, 1);
     const signText = `${wingIndex + 1}. ${section.title}`;
     staticLabels.add(sign, () => drawSign(signText), 40);
     sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
-    staticReadables.push(sign);
+    staticPickables.push(sign);
 
     // Corridor out to the wing.
     const wallMat = shared.wall(wingColor(section, wingIndex, wings.length));
@@ -313,6 +389,7 @@ export function buildMuseum(scene, article) {
     frame.rect(shared.ceiling, -MOUTH, -apothem, MOUTH, roomStart, WING_H, true);
     frame.wall(wallMat, -MOUTH, -apothem, -MOUTH, roomStart, WING_H, staticColliders);
     frame.wall(wallMat, MOUTH, -apothem, MOUTH, roomStart, WING_H, staticColliders);
+    staticPickables.push(...frame.solids);
 
     // The wing itself, hidden until you walk into its corridor.
     const roomFrame = new Frame(root, frame.group.rotation.y);
@@ -343,7 +420,7 @@ export function buildMuseum(scene, article) {
 
   // These arrays are kept up to date as you move between wings.
   const colliders = [...staticColliders];
-  const readables = [...staticReadables];
+  const pickables = [...staticPickables];
   let active = null;
 
   function activate(room) {
@@ -356,13 +433,13 @@ export function buildMuseum(scene, article) {
     room.roomFrame.group.visible = true;
     colliders.length = 0;
     colliders.push(...staticColliders, ...room.colliders);
-    readables.length = 0;
-    readables.push(...staticReadables, ...room.readables);
+    pickables.length = 0;
+    pickables.push(...staticPickables, ...room.solids, ...room.readables);
   }
 
   return {
     colliders,
-    readables,
+    pickables,
     spawn: { x: 0, z: apothem - 2, yaw: 0 },
     fogFar: CORRIDOR - 1,
 
@@ -375,8 +452,9 @@ export function buildMuseum(scene, article) {
           break;
         }
       }
-      staticLabels.update(playerPos);
-      active?.labels.update(playerPos);
+      const budget = { left: 4 }; // label images drawn per frame
+      staticLabels.update(playerPos, budget);
+      active?.labels.update(playerPos, budget);
     },
 
     dispose() {

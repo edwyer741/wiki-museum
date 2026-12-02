@@ -10,9 +10,14 @@
     <!-- The 3D game draws into this canvas. -->
     <canvas id="game"></canvas>
 
-    <!-- In-game helpers: a center dot, and "[E] Read" when looking at text. -->
+    <!-- In-game helpers: a center dot, and a box in the lower-left corner that
+         names whatever door, sign or text you're aiming at. -->
     <div id="crosshair"></div>
-    <div id="hint" class="hidden"></div>
+    <div id="target" class="hidden">
+      <div class="target-kicker"></div>
+      <div class="target-title"></div>
+      <div class="target-action"></div>
+    </div>
 
     <!-- The reading window, opened with E. -->
     <div id="reader" class="hidden">

@@ -3,9 +3,10 @@
 //   { title, sections: [ { title, seeAlso, blocks: [ block, ... ] } ] }
 //
 // A block is one paragraph, list or subheading:
-//   { type: 'text' | 'heading', text, segments, links }
+//   { type: 'text' | 'heading', text, segments, clusters, links }
 //   - segments: the text split into plain parts and link parts (for reading)
 //   - links: titles of main articles this block links to (these become doors)
+//   - clusters: the same links, grouped when they're right next to each other
 
 const API = 'https://en.wikipedia.org/w/api.php';
 
@@ -121,18 +122,36 @@ function toSegments(el) {
     .filter((s) => s.text !== '');
 }
 
-function makeBlock(el, seen) {
-  const links = [];
-  for (const a of el.querySelectorAll('a')) {
-    const target = linkTarget(a);
-    if (target && !seen.has(target)) {
-      seen.add(target); // one door per article per section
-      links.push(target);
+// Text between two links that still counts as "right next to each other":
+// nothing, a comma, "and", "or", a slash, a dash, or a new list line.
+const CONNECTOR = /^(|,|;|\/|&|-|–|—|and|or|,\s*and|,\s*or)$/i;
+
+// Finds a block's links, grouped into clusters of links that sit right next
+// to each other in the text (for example "squid, cuttlefish and nautilus",
+// or the items of a list). Each cluster becomes a row of side-by-side doors.
+function findLinks(segments, seen) {
+  const clusters = [];
+  let current = null;
+  let gap = '';
+  for (const seg of segments) {
+    if (seg.link && !seen.has(seg.link)) {
+      seen.add(seg.link); // one door per article per section
+      if (current && CONNECTOR.test(gap.trim())) current.push(seg.link);
+      else clusters.push((current = [seg.link]));
+      gap = '';
+    } else {
+      gap += seg.text;
     }
   }
+  return clusters;
+}
+
+function makeBlock(el, seen) {
+  const segments = toSegments(el);
+  const clusters = findLinks(segments, seen);
   const text = clean(el.textContent);
-  if (!text && !links.length) return null;
-  return { type: 'text', text, segments: toSegments(el), links };
+  if (!text && !clusters.length) return null;
+  return { type: 'text', text, segments, clusters, links: clusters.flat() };
 }
 
 function headingLevel(el) {
@@ -168,7 +187,7 @@ export function parseArticle(title, html) {
     if (level > 2) {
       const name = clean(el.textContent);
       if (!isReferenceSection(name)) {
-        current.blocks.push({ type: 'heading', text: name, segments: [], links: [] });
+        current.blocks.push({ type: 'heading', text: name, segments: [], clusters: [], links: [] });
       }
       return;
     }

@@ -55,6 +55,15 @@ export function ps1(material) {
   return material;
 }
 
+// For things mounted flat on a wall (signs, doors): always drawn in front of
+// the wall behind them, even when the wobble pushes them slightly into it.
+export function onWall(material) {
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = -2;
+  material.polygonOffsetUnits = -4;
+  return material;
+}
+
 // Makes a texture look crunchy: no smoothing, no blending between pixels.
 export function pixelTexture(canvas, repeat = true) {
   const texture = new THREE.CanvasTexture(canvas);

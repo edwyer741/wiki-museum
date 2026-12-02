@@ -38,7 +38,9 @@ const camera = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 60);
 scene.add(camera);
 
 // The player carries a warm lantern, so nearby walls are always lit.
-const lantern = new THREE.PointLight(0xffd8a0, 10, 14, 1.2);
+// (decay 0 = even glow that fades out by 14 m, so walls never blow out to
+// white when you stand right next to them.)
+const lantern = new THREE.PointLight(0xffd8a0, 1.4, 14, 0);
 camera.add(lantern);
 
 const player = new PlayerControls(camera, canvas);
@@ -49,7 +51,16 @@ let museum = null;
 if (import.meta.env.DEV) {
   window.player = player;
   window.getMuseum = () => museum;
-  window.debug = { renderer, scene, camera };
+  window.debug = { renderer, scene, camera, reader };
+  // Runs n frames immediately (for tests where the page isn't on screen).
+  window.debug.step = (n = 1, dt = 1 / 60) => {
+    for (let i = 0; i < n; i++) {
+      player.update(dt);
+      museum?.update(camera.position);
+      reader.update();
+    }
+    renderer.render(scene, camera);
+  };
 }
 
 // --- Start screen ---------------------------------------------------------
@@ -79,7 +90,7 @@ async function load(title) {
     camera.far = museum.fogFar + 1;
     camera.updateProjectionMatrix();
     player.colliders = museum.colliders;
-    reader.readables = museum.readables;
+    reader.pickables = museum.pickables;
     player.setPosition(museum.spawn.x, museum.spawn.z, museum.spawn.yaw);
     statusText.textContent = article.title;
     sourceLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replace(/ /g, '_'))}`;
@@ -100,8 +111,8 @@ function resize() {
   renderer.setSize(width, INTERNAL_HEIGHT, false);
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
-  // Snap vertices to a grid half the screen resolution (2-pixel steps).
-  ps1Uniforms.uSnap.value.set(width / 4, INTERNAL_HEIGHT / 4);
+  // Snap vertices to the screen's pixel grid (subtle PS1 wobble).
+  ps1Uniforms.uSnap.value.set(width / 2, INTERNAL_HEIGHT / 2);
 }
 window.addEventListener('resize', resize);
 resize();

@@ -33,8 +33,14 @@ function segment(a, b, r) {
   return { ax: a.x, az: a.z, bx: b.x, bz: b.z, r };
 }
 
+// Walls reach this far below the floor and above the ceiling. The PS1 wobble
+// moves corners slightly, which can open tiny cracks where a wall meets the
+// floor; with this overlap, a crack shows more wall instead of empty space.
+const OVERLAP = 0.25;
+
 export class Frame {
   constructor(parent, angle) {
+    this.solids = []; // walls and other things that block your view
     this.group = new THREE.Group();
     this.group.rotation.y = angle;
     parent.add(this.group);
@@ -59,6 +65,7 @@ export class Frame {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     this.group.add(mesh);
+    this.solids.push(mesh);
     if (colliders) {
       const hw = w / 2;
       const hd = d / 2;
@@ -84,9 +91,11 @@ export class Frame {
   wall(material, x1, z1, x2, z2, height, colliders, y0 = 0) {
     const w = Math.abs(x2 - x1) || WALL_T;
     const d = Math.abs(z2 - z1) || WALL_T;
-    if (w < 0.01 || d < 0.01) return null;
+    if (w < 0.01 || d < 0.01 || height < 0.01) return null;
+    const bottom = y0 === 0 ? -OVERLAP : y0; // only floor-standing walls dip under
+    const top = y0 + height + OVERLAP;
     return this.box(
-      material, (x1 + x2) / 2, y0 + height / 2, (z1 + z2) / 2, w, height, d, colliders,
+      material, (x1 + x2) / 2, (bottom + top) / 2, (z1 + z2) / 2, w, top - bottom, d, colliders,
     );
   }
 

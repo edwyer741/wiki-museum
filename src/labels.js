@@ -98,14 +98,17 @@ export function drawPanel(lines) {
 }
 
 // Keeps track of labels and draws or discards their images by distance.
+// Drawing an image takes a moment, so only a few are drawn per frame (nearest
+// first), which avoids stutter when you walk into a wing full of labels.
 export class LabelSet {
   constructor() {
     this.items = [];
   }
 
   // mesh: a flat mesh with its own material. draw: returns a canvas.
-  // near: distance at which the label appears.
-  add(mesh, draw, near = 16) {
+  // near: distance at which the label is drawn. The default is just past the
+  // fog, so labels are ready before you can see them.
+  add(mesh, draw, near = 21) {
     mesh.visible = false;
     mesh.updateWorldMatrix(true, false);
     mesh.userData.worldPos = new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
@@ -114,12 +117,21 @@ export class LabelSet {
     this.items.push(mesh);
   }
 
-  update(playerPos) {
+  // budget: { left: number } shared between label sets: how many images may
+  // still be drawn this frame.
+  update(playerPos, budget) {
+    const waiting = [];
     for (const mesh of this.items) {
       const { worldPos, near } = mesh.userData;
       const d = worldPos.distanceTo(playerPos);
-      if (!mesh.material.map && d < near) this.load(mesh);
+      if (!mesh.material.map && d < near) waiting.push([d, mesh]);
       else if (mesh.material.map && d > near + 8) this.unload(mesh);
+    }
+    waiting.sort((a, b) => a[0] - b[0]);
+    for (const [, mesh] of waiting) {
+      if (budget.left <= 0) break;
+      this.load(mesh);
+      budget.left--;
     }
   }
 

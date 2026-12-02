@@ -1,22 +1,28 @@
-// Reading up close: look at a panel, sign or door and press E to see its text
-// in a sharp 2D window. This is the fallback for text that's hard to read at
-// PS1 resolution.
+// Shows what the player is aiming at:
+//  - A box in the lower-left corner names the door, sign or text in view,
+//    automatically, so wall text doesn't need to be readable in 3D.
+//  - Pressing E opens a sharp 2D window with the full text.
 
 import * as THREE from 'three';
 
-const READ_DISTANCE = 5; // meters
+// How close you must be for each kind of thing to be named (meters).
+const RANGE = { door: 8, sign: 12, text: 4.5 };
 
 export class Reader {
   constructor(camera, controls) {
     this.camera = camera;
     this.controls = controls;
-    this.readables = [];
+    this.pickables = []; // things the aim can land on (set by the museum)
     this.target = null;
     this.raycaster = new THREE.Raycaster();
-    this.raycaster.far = READ_DISTANCE;
+    this.raycaster.far = Math.max(...Object.values(RANGE));
     this.center = new THREE.Vector2(0, 0);
 
-    this.hint = document.getElementById('hint');
+    this.box = document.getElementById('target');
+    this.boxKicker = this.box.querySelector('.target-kicker');
+    this.boxTitle = this.box.querySelector('.target-title');
+    this.boxAction = this.box.querySelector('.target-action');
+
     this.overlay = document.getElementById('reader');
     this.kicker = this.overlay.querySelector('.reader-kicker');
     this.heading = this.overlay.querySelector('h2');
@@ -34,19 +40,39 @@ export class Reader {
     return !this.overlay.classList.contains('hidden');
   }
 
-  // Called every frame: what is the player looking at?
+  // Called every frame: what is the player aiming at?
   update() {
-    this.target = null;
+    let target = null;
     if (this.controls.locked && !this.isOpen) {
+      this.camera.updateMatrixWorld();
       this.raycaster.setFromCamera(this.center, this.camera);
-      const hit = this.raycaster.intersectObjects(this.readables, false)[0];
-      this.target = hit?.object.userData.read ?? null;
+      // The first thing hit counts, so walls block things behind them.
+      const hit = this.raycaster.intersectObjects(this.pickables, false)[0];
+      const info = hit?.object.userData.read;
+      if (info && hit.distance <= RANGE[info.kind]) target = info;
     }
     if (!this.controls.locked && this.isOpen) this.close();
-    this.hint.classList.toggle('hidden', !this.target);
-    if (this.target) {
-      const verb = this.target.kind === 'door' ? 'Inspect door' : 'Read';
-      this.hint.textContent = `[E] ${verb}: ${this.target.title}`;
+    if (target !== this.target) {
+      this.target = target;
+      this.showTarget(target);
+    }
+  }
+
+  showTarget(info) {
+    this.box.classList.toggle('hidden', !info);
+    if (!info) return;
+    if (info.kind === 'door') {
+      this.boxKicker.textContent = 'Door to';
+      this.boxTitle.textContent = info.title;
+      this.boxAction.textContent = '[E] see where this link comes from';
+    } else if (info.kind === 'sign') {
+      this.boxKicker.textContent = info.wing ? `Wing ${info.wing}` : (info.section ?? 'Sign');
+      this.boxTitle.textContent = info.title;
+      this.boxAction.textContent = '';
+    } else {
+      this.boxKicker.textContent = info.section;
+      this.boxTitle.textContent = info.title;
+      this.boxAction.textContent = '[E] read this paragraph';
     }
   }
 
