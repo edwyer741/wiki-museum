@@ -292,13 +292,15 @@ function layoutSlice(room, first, last) {
     { kind: 'kiosk', face: 'end', side: 1 },
     { kind: 'kiosk', face: 'end', side: -1 },
     ...fins,
-    ...high,
     ...(first ? [{ kind: 'entrance', z: HALL_CROSS }, { kind: 'entrance', z: -HALL_CROSS }] : []),
   ];
+  // Eye-level gaps between doors before the high row, so a picture-poor
+  // article fills what you see first.
   const side = room.walls.map((items) => items.filter((it) => !it.cluster));
   for (let i = 0; i < Math.max(side[0].length, side[1].length); i++) {
     for (const items of side) if (items[i]) room.spots.push(items[i]);
   }
+  room.spots.push(...high);
 }
 
 // Hangs pictures in every spot of a wing's rooms:
@@ -516,7 +518,8 @@ function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
     // into the ceiling (and the bands past the floor and ceiling), so no two
     // surfaces lie flat against each other and flicker.
     frame.box(shared.stone, kx, (height + 0.25) / 2, mid, KIOSK_D, height + 0.25, KIOSK_W, colliders);
-    frame.box(shared.stone, kx, 0.1, mid, KIOSK_D + 0.24, 0.4, KIOSK_W + 0.24);
+    // (Low enough to stay under the lowest picture, at 0.3 m.)
+    frame.box(shared.stone, kx, 0.02, mid, KIOSK_D + 0.24, 0.24, KIOSK_W + 0.24);
     frame.box(shared.stone, kx, height - 0.1, mid, KIOSK_D + 0.24, 0.4, KIOSK_W + 0.24);
   }
   const fx = KIOSK_D / 2 + 0.04; // front and back faces
