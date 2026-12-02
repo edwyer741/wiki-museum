@@ -10,20 +10,23 @@ import * as THREE from 'three';
 export const TILE = 2; // meters covered by one texture repeat
 export const WALL_T = 0.3; // wall thickness
 
-// Stretches a box's texture coordinates so textures repeat every TILE meters.
-function tileBoxUVs(geometry, w, h, d) {
+// Sets a box's texture coordinates from where each corner is (not from the
+// box's own corner), so textures repeat every TILE meters and line up
+// across neighboring boxes, such as a wall and the piece above a doorway.
+// (x, y, z): the box's center.
+function tileBoxUVs(geometry, x, y, z) {
   const uv = geometry.attributes.uv;
+  const pos = geometry.attributes.position;
   const index = geometry.index.array;
-  // Box faces in order: +x, -x, +y, -y, +z, -z. Each face's real size:
-  const sizes = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  // Box faces in order: +x, -x, +y, -y, +z, -z. Which two axes each uses:
+  const axes = [['z', 'y'], ['z', 'y'], ['x', 'z'], ['x', 'z'], ['x', 'y'], ['x', 'y']];
+  const center = { x, y, z };
+  const get = { x: (v) => pos.getX(v), y: (v) => pos.getY(v), z: (v) => pos.getZ(v) };
   geometry.groups.forEach((group, face) => {
-    const [su, sv] = sizes[face];
-    const seen = new Set();
+    const [a, b] = axes[face];
     for (let i = group.start; i < group.start + group.count; i++) {
       const v = index[i];
-      if (seen.has(v)) continue;
-      seen.add(v);
-      uv.setXY(v, (uv.getX(v) * su) / TILE, (uv.getY(v) * sv) / TILE);
+      uv.setXY(v, (get[a](v) + center[a]) / TILE, (get[b](v) + center[b]) / TILE);
     }
   });
 }
@@ -61,7 +64,7 @@ export class Frame {
   box(material, x, y, z, w, h, d, colliders) {
     const segs = (size) => Math.max(1, Math.round(size / 2)); // for PS1 wobble
     const geometry = new THREE.BoxGeometry(w, h, d, segs(w), segs(h), segs(d));
-    tileBoxUVs(geometry, w, h, d);
+    tileBoxUVs(geometry, x, y, z);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     this.group.add(mesh);

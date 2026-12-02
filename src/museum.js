@@ -58,18 +58,17 @@ const FOG_FAR = 17; // how far you can see (m)
 // the same space (they overlap; only the one you're in exists), with short
 // hallways. (Checked: a sightline through both gaps needs the gaps to be
 // further apart sideways than the hallway allows.)
-const HALL = 2; // half the hallway's width (same as the wing's central hall)
+const HALL = 2.4; // half the hallway's width
 const CHAMBER = 3.2; // length of each chamber
 const CORRIDOR = CHAMBER * 3; // whole hallway
-const BAFFLE_END = 0.55; // where each cross wall stops; the gap is beyond it
-// (With gaps this wide, the last sightline is blocked by the short wall
-// stubs beside the wing's entrance doorway.)
+const BAFFLE_END = 0.95; // where each cross wall stops; the gap (1.45 m) is beyond it
 const DIRECTORY_ROWS = 7; // most subsections listed on a directory sign
 const SPINE = 2; // half the width of a wing's central hall
 const SLOT = 9.3; // space each aisle takes along the hall (9 m inside)
 const HALF_IN = (SLOT - WALL_T) / 2; // half a room's inside width
 const OPENING = 1.2; // half the width of doorways between rooms
 const LINTEL_Y = 3.0; // height of doorways inside wings
+const LINTEL_D = WALL_T + 0.04; // thickness of the wall above a doorway
 const ON_WALL = WALL_T / 2 + 0.04; // how far wall items sit from a wall's center
 
 // Room chain layout
@@ -491,7 +490,19 @@ function doorway(ctx, wx, top, bottom) {
   const mid = (top + bottom) / 2;
   frame.wall(wallMat, wx, top, wx, mid + OPENING, WING_H, colliders);
   frame.wall(wallMat, wx, mid - OPENING, wx, bottom, WING_H, colliders);
-  frame.wall(wallMat, wx, mid + OPENING, wx, mid - OPENING, WING_H - LINTEL_Y, null, LINTEL_Y);
+  lintel(frame, wallMat, wx, mid, OPENING, LINTEL_Y, WING_H, 'z');
+}
+
+// The wall above a doorway, centered at (x, z), from height y0 up to the
+// ceiling at y1. It overlaps the walls on either side a little, and is a
+// touch thicker so its faces sit just in front of theirs: no thin cracks
+// or flicker where they meet. along: the direction the wall runs.
+function lintel(frame, material, x, z, halfWidth, y0, y1, along) {
+  const w = 2 * halfWidth + 0.2;
+  const h = y1 + 0.25 - y0;
+  const y = y0 + h / 2;
+  if (along === 'x') frame.box(material, x, y, z, w, h, LINTEL_D);
+  else frame.box(material, x, y, z, LINTEL_D, h, w);
 }
 
 // A door on a wall, at (x, z) in frame coordinates, facing (nx, nz).
@@ -550,8 +561,9 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
   // Spine floor, ceiling, and its end walls.
   frame.rect(shared.floor, -SPINE, z0, SPINE, zEnd, 0);
   frame.rect(shared.ceiling, -SPINE, z0, SPINE, zEnd, H, true);
-  frame.wall(wallMat, -SPINE - WALL_T / 2, z0, -MOUTH, z0, H, colliders);
-  frame.wall(wallMat, MOUTH, z0, SPINE + WALL_T / 2, z0, H, colliders);
+  // The wall where the hallway meets the hall (the hallway is a bit wider).
+  frame.wall(wallMat, -HALL - WALL_T / 2, z0, -MOUTH, z0, H, colliders);
+  frame.wall(wallMat, MOUTH, z0, HALL + WALL_T / 2, z0, H, colliders);
   frame.wall(wallMat, -SPINE - WALL_T / 2, zEnd, SPINE + WALL_T / 2, zEnd, H, colliders);
 
   // Section title on the far end wall, facing you as you walk in.
@@ -612,8 +624,10 @@ function buildHallway(ctx, apothem) {
   const zA = z0 - CHAMBER;
   const zB = zA - CHAMBER;
   const zEnd = z0 - CORRIDOR;
+  // The ceiling starts just past the rotunda wall, so it doesn't overlap the
+  // underside of the doorway's top (the two flickered against each other).
   frame.rect(shared.floor, -HALL, z0, HALL, zEnd, 0);
-  frame.rect(shared.ceiling, -HALL, z0, HALL, zEnd, WING_H, true);
+  frame.rect(shared.ceiling, -HALL, z0 - LINTEL_D / 2, HALL, zEnd, WING_H, true);
   frame.wall(wallMat, -HALL, z0, -HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, HALL, z0, HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, -HALL, zA, BAFFLE_END, zA, WING_H, colliders);
@@ -724,7 +738,7 @@ export function buildMuseum(scene, article, options = {}) {
     // Rotunda wall with a doorway, and the wing's name above it.
     frame.wall(rotundaWall, -wallEnd, -apothem, -MOUTH, -apothem, ROTUNDA_H, staticColliders);
     frame.wall(rotundaWall, MOUTH, -apothem, wallEnd, -apothem, ROTUNDA_H, staticColliders);
-    frame.wall(rotundaWall, -MOUTH, -apothem, MOUTH, -apothem, ROTUNDA_H - WING_H, null, WING_H);
+    lintel(frame, rotundaWall, 0, -apothem, MOUTH, WING_H, ROTUNDA_H, 'x');
     const signW = Math.min(sideHalf * 2 - 0.6, 4.6);
     const sign = labelMesh(new THREE.PlaneGeometry(signW, signW / 4));
     frame.place(sign, 0, (WING_H + ROTUNDA_H) / 2, -apothem + ON_WALL, 0, 1);

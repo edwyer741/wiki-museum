@@ -14,8 +14,11 @@ export const ps1Uniforms = {
   uSnap: { value: new THREE.Vector2(160, 120) },
 };
 
-const SNAP_CODE = /* glsl */ `
+// pull: for wall-mounted items (see onWall), meters to move toward the camera.
+const snapCode = (pull) => /* glsl */ `
   #include <project_vertex>
+  ${pull ? `gl_Position = projectionMatrix * vec4(
+    mvPosition.xyz * (1.0 - ${pull.toFixed(3)} / max(length(mvPosition.xyz), 0.5)), 1.0);` : ''}
   if (gl_Position.w > 0.0) {
     vec4 snapped = gl_Position;
     snapped.xyz /= snapped.w;
@@ -42,11 +45,14 @@ const COLOR_CODE = /* glsl */ `
 
 // Takes any Three.js mesh material and adds the PS1 effects to it.
 export function ps1(material) {
+  const pull = () => material.userData.pull ?? 0;
+  // Materials with different pulls need different shader programs.
+  material.customProgramCacheKey = () => `ps1-${pull()}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSnap = ps1Uniforms.uSnap;
     shader.vertexShader =
       'uniform vec2 uSnap;\n' +
-      shader.vertexShader.replace('#include <project_vertex>', SNAP_CODE);
+      shader.vertexShader.replace('#include <project_vertex>', snapCode(pull()));
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <dithering_fragment>',
       COLOR_CODE,
@@ -55,14 +61,17 @@ export function ps1(material) {
   return material;
 }
 
-// For things mounted flat on a wall (signs, doors): always drawn in front of
-// the wall behind them, even when the wobble pushes them slightly into it.
+// For things mounted flat on a wall (signs, doors, pictures): always drawn in
+// front of the wall behind them, even when the wobble pushes them slightly
+// into it. They're drawn as if a few centimeters closer to the camera (along
+// the line of sight, so they don't look moved). Because that's a fixed
+// distance, they can never show through another wall, even seen side-on.
+// (Earlier, a "polygon offset" did this, but it grows without limit at
+// steep angles, which let slivers of pictures show through walls.)
 // layer: for things stacked on top of each other (a picture on its frame),
 // a higher layer is drawn in front.
 export function onWall(material, layer = 1) {
-  material.polygonOffset = true;
-  material.polygonOffsetFactor = -2 * layer;
-  material.polygonOffsetUnits = -4 * layer;
+  material.userData.pull = 0.05 + 0.02 * (layer - 1);
   return material;
 }
 
