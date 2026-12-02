@@ -572,12 +572,17 @@ function addPicture(ctx, image, x, z, nx, nz, fit) {
 }
 
 // A wall across the aisle at x = wx, with a doorway in the middle.
-function doorway(ctx, wx, top, bottom) {
+function doorway(ctx, wx, top, bottom, height = WING_H) {
   const { frame, wallMat, colliders } = ctx;
   const mid = (top + bottom) / 2;
   frame.wallWithDoorway(
-    wallMat, wx, mid, 'z', Math.abs(top - bottom) / 2, WING_H, OPENING, LINTEL_Y, colliders,
+    wallMat, wx, mid, 'z', Math.abs(top - bottom) / 2, height, OPENING, LINTEL_Y, colliders,
   );
+}
+
+// Building one aisle as a pillared hall. (Stand-in until it's built.)
+function buildPillaredHall(ctx, aisle, s, top, bottom) {
+  buildRoomChain(ctx, aisle, s, top, bottom);
 }
 
 // A door on a wall, at (x, z) in frame coordinates, facing (nx, nz).
@@ -625,14 +630,20 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
   const { colliders, readables, labels } = ctx;
   const H = WING_H;
   const aisles = planAisles(section, pool);
-  const slots = Math.max(1, Math.ceil(aisles.length / 2));
-  const zEnd = z0 - 2 - slots * SLOT;
-  const slotTop = (m) => z0 - 1 - m * SLOT; // z where slot m starts
-  // aisleAt[side][slot] -> aisle (side 0 = left, 1 = right)
-  const aisleAt = [[], []];
-  aisles.forEach((a, k) => {
-    aisleAt[k % 2][Math.floor(k / 2)] = a;
+  // Aisles alternate left and right. Each side stacks its own aisles along
+  // the hall, each as wide as it needs (a pillared hall is wider than a
+  // room chain), so the two sides don't have to line up.
+  const sides = [[], []]; // side 0 = left, 1 = right
+  aisles.forEach((a, k) => sides[k % 2].push(a));
+  // tops[side][m]: z where that side's aisle m starts; the extra last
+  // entry is where the side's aisles end.
+  const tops = sides.map((list) => {
+    const zs = [z0 - 1];
+    for (const a of list) zs.push(zs.at(-1) - (a.width + WALL_T));
+    return zs;
   });
+  const zEnd = Math.min(z0 - 2 - SLOT, ...tops.map((zs) => zs.at(-1) - 1));
+  const height = (a) => (a?.kind === 'hall' ? PILLARED_H : a ? WING_H : 0);
 
   // Spine floor, ceiling, and its end walls.
   frame.rect(shared.floor, -SPINE, z0, SPINE, zEnd, 0);
@@ -652,26 +663,26 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
   for (const side of [0, 1]) {
     const s = side === 0 ? -1 : 1; // -1 = left (-x), +1 = right (+x)
 
-    // Spine side wall where there's no aisle (aisles build their own).
-    frame.wall(wallMat, s * SPINE, z0, s * SPINE, slotTop(0), H, colliders);
-    frame.wall(wallMat, s * SPINE, slotTop(slots), s * SPINE, zEnd, H, colliders);
-    for (let m = 0; m < slots; m++) {
-      if (!aisleAt[side][m]) {
-        frame.wall(wallMat, s * SPINE, slotTop(m), s * SPINE, slotTop(m + 1), H, colliders);
-      }
+    const list = sides[side];
+    const zs = tops[side];
+
+    // Spine side wall before and after this side's aisles (aisles build
+    // their own entrance walls).
+    frame.wall(wallMat, s * SPINE, z0, s * SPINE, zs[0], H, colliders);
+    frame.wall(wallMat, s * SPINE, zs.at(-1), s * SPINE, zEnd, H, colliders);
+
+    // Long walls between aisles (each shared by two neighbors), as long and
+    // as tall as the bigger of the two.
+    for (let b = 0; b <= list.length; b++) {
+      const len = Math.max(list[b - 1]?.length ?? 0, list[b]?.length ?? 0);
+      const tall = Math.max(height(list[b - 1]), height(list[b]));
+      frame.wall(wallMat, s * SPINE, zs[b], s * (SPINE + len + WALL_T / 2), zs[b], tall, colliders);
     }
 
-    // Long walls between aisles (each shared by two neighbors).
-    for (let b = 0; b <= slots; b++) {
-      const len = Math.max(aisleAt[side][b - 1]?.length ?? 0, aisleAt[side][b]?.length ?? 0);
-      if (!len) continue;
-      frame.wall(wallMat, s * SPINE, slotTop(b), s * (SPINE + len + WALL_T / 2), slotTop(b), H, colliders);
-    }
-
-    for (let m = 0; m < slots; m++) {
-      const aisle = aisleAt[side][m];
-      if (aisle) buildRoomChain(ctx, aisle, s, slotTop(m), slotTop(m + 1));
-    }
+    list.forEach((aisle, m) => {
+      const build = aisle.kind === 'hall' ? buildPillaredHall : buildRoomChain;
+      build(ctx, aisle, s, zs[m], zs[m + 1]);
+    });
   }
 
   return { colliders, readables, labels, doors: ctx.doors, solids: frame.solids, aisles };
