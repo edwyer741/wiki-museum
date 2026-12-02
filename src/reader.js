@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 // How close you must be for each kind of thing to be named (meters).
-const RANGE = { door: 11, sign: 15, text: 6, image: 9 };
+const RANGE = { door: 11, sign: 15, text: 6, image: 9, portal: 15 };
 
 // Long captions are shortened in the title box (the E window shows it all).
 const shorten = (text, max = 110) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
@@ -68,6 +68,10 @@ export class Reader {
       this.boxKicker.textContent = 'Back to';
       this.boxTitle.textContent = info.title;
       this.boxAction.textContent = 'Walk through to go back';
+    } else if (info.kind === 'portal') {
+      this.boxKicker.textContent = 'Portal';
+      this.boxTitle.textContent = 'Back to the rotunda';
+      this.boxAction.textContent = 'Walk through to return';
     } else if (info.kind === 'door') {
       this.boxKicker.textContent = 'Door to';
       this.boxTitle.textContent = info.title;
@@ -93,6 +97,10 @@ export class Reader {
     if (info.kind === 'door' && info.back) {
       this.kicker.textContent = 'Back door';
       this.foot.textContent = 'Walk through this door to go back · [E] close';
+    } else if (info.kind === 'portal') {
+      this.kicker.textContent = 'Portal';
+      this.heading.textContent = 'Back to the rotunda';
+      this.foot.textContent = 'Walk through to return to the rotunda · [E] close';
     } else if (info.kind === 'door') {
       this.kicker.textContent = `Door · ${info.section}`;
       this.foot.textContent = 'Walk through the door to visit this article · [E] close';

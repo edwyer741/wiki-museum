@@ -123,6 +123,16 @@ scattered. A player should be able to reason: "this link is probably in the
   ```
 - **Wing layout.** Each side of the central hall stacks its own aisles, each
   as wide as it needs, so a 9 m room chain can sit across from a 12 m hall.
+- **Rewards at dead ends.** The far wall of every room chain and pillared
+  hall has a **portal**: a chunky stone arch around a glowing, slowly
+  swirling purple and gold surface, with a "↩ Rotunda" plaque. The fog
+  doesn't apply to it, so it glows from down the aisle. Walking in fades
+  briefly and puts you in the rotunda, in front of the wing you left, facing
+  the middle (no loading; the path log doesn't change). The end of each
+  wing's central hall has a **window** (3 m wide, stone frame and bars, not
+  walkable) onto a painted, fog-free landscape a few meters outside, so it
+  shifts as you move. Each wing shows a different time of day: dawn,
+  midday, dusk, night, in turn. Cabinets and reading rooms have neither.
 - **Door clusters.** Links that sit right next to each other in the text
   (separated only by a comma, "and", "or", a slash, or a new list line, like
   "squid, cuttlefish and nautiloids") become **doors side by side**. Other
@@ -351,9 +361,11 @@ kept reasonable (no request floods).
      the current article and section ✓ (top left: the article, then
      "Rotunda" or "5. Conservation"; it replaced the section sign at the end
      of each wing's central hall).
-   - **Rewards at dead ends:** a portal back to the rotunda, windows. ← *next*
+   - **Rewards at dead ends** ✓: a portal back to the rotunda at the end of
+     each room chain and pillared hall, and a window at the end of each
+     central hall (see 3.1).
    - **Decoration** for blank walls (benches, rope barriers, statues,
-     skylights, rugs, lamps). Later.
+     skylights, rugs, lamps). ← *next*
 5. **A race.** Start and goal, timer, path log, win screen.
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 7. **Multiplayer.** Lobbies and shared races.

@@ -112,8 +112,9 @@ function enterMuseum(article, backTo, arriveAtDoor) {
   museum = next;
   museum.onDoor = (door) => travel(door);
   scene.fog.far = museum.fogFar;
-  // Don't draw anything past the fog: it would be invisible anyway.
-  camera.far = museum.fogFar + 1;
+  // Past the fog, only things the fog doesn't apply to (portals, the views
+  // through windows) can be seen, so nothing is drawn past their range.
+  camera.far = museum.viewFar;
   camera.updateProjectionMatrix();
   player.colliders = museum.colliders;
   reader.pickables = museum.pickables;
@@ -137,6 +138,10 @@ async function travel(door) {
   traveling = true;
   player.frozen = true;
   reader.close();
+  if (door.portal) {
+    await returnToRotunda();
+    return;
+  }
   transitionKicker.textContent = door.back ? 'Returning to' : 'Entering';
   transitionTitle.textContent = door.title;
   transition.classList.add('show');
@@ -164,6 +169,21 @@ async function travel(door) {
   }
 
   await wait(Math.max(0, MIN_TRANSITION_MS - (performance.now() - started)));
+  transition.classList.remove('show');
+  player.frozen = false;
+  traveling = false;
+}
+
+// A portal: a short fade, and you're in the rotunda, in front of the wing
+// you left. Same article, so nothing loads and the path doesn't change.
+async function returnToRotunda() {
+  transitionKicker.textContent = 'Returning to';
+  transitionTitle.textContent = 'Rotunda';
+  transition.classList.add('show');
+  await wait(FADE_MS);
+  const spot = museum.rotundaSpot();
+  player.setPosition(spot.x, spot.z, spot.yaw);
+  await wait(FADE_MS);
   transition.classList.remove('show');
   player.frozen = false;
   traveling = false;

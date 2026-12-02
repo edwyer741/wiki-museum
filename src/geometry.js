@@ -120,6 +120,36 @@ export class Frame {
       new THREE.Vector2(halfLength, top),
       new THREE.Vector2(-halfLength, top),
     ]);
+    // The two solid parts beside the doorway block walking.
+    const parts = [[-halfLength, -doorHalf], [doorHalf, halfLength]];
+    return this.extrudeWall(material, cx, cz, along, shape, parts, colliders);
+  }
+
+  // A wall with a window hole in it, also one solid piece. The hole is
+  // holeHalf wide on each side of the center, from holeBottom to holeTop.
+  // You can't walk through a window, so it collides along its whole length.
+  wallWithWindow(material, cx, cz, along, halfLength, height, holeHalf, holeBottom, holeTop, colliders) {
+    const bottom = -OVERLAP;
+    const top = height + OVERLAP;
+    const shape = new THREE.Shape([
+      new THREE.Vector2(-halfLength, bottom),
+      new THREE.Vector2(halfLength, bottom),
+      new THREE.Vector2(halfLength, top),
+      new THREE.Vector2(-halfLength, top),
+    ]);
+    shape.holes.push(new THREE.Path([
+      new THREE.Vector2(-holeHalf, holeBottom),
+      new THREE.Vector2(-holeHalf, holeTop),
+      new THREE.Vector2(holeHalf, holeTop),
+      new THREE.Vector2(holeHalf, holeBottom),
+    ]));
+    const parts = [[-halfLength, halfLength]];
+    return this.extrudeWall(material, cx, cz, along, shape, parts, colliders);
+  }
+
+  // Shared by the two walls above: turns a flat outline into a wall.
+  // parts: [from, to] stretches along the wall that block walking.
+  extrudeWall(material, cx, cz, along, shape, parts, colliders) {
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: WALL_T, bevelEnabled: false });
     geometry.translate(0, 0, -WALL_T / 2);
     // Texture coordinates from position, matching the other walls.
@@ -140,8 +170,7 @@ export class Frame {
     this.group.add(mesh);
     this.solids.push(mesh);
     if (colliders) {
-      // The two solid parts beside the doorway.
-      for (const [a, b] of [[-halfLength, -doorHalf], [doorHalf, halfLength]]) {
+      for (const [a, b] of parts) {
         const p = (t) => (along === 'x' ? this.toWorld(cx + t, cz) : this.toWorld(cx, cz - t));
         colliders.push(segment(p(a), p(b), WALL_T / 2));
       }

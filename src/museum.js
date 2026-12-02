@@ -42,7 +42,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T } from './geometry.js';
-import { floorTexture, wallTexture, ceilingTexture, stoneTexture } from './textures.js';
+import {
+  floorTexture, wallTexture, ceilingTexture, stoneTexture, portalTexture, landscapeTexture,
+  skyColors, TIMES_OF_DAY,
+} from './textures.js';
 import {
   LabelSet, drawSign, drawPanel, panelSize, wrapText, loadPicture, PANEL, PANEL_LINES,
   directoryLayout, drawDirectory,
@@ -95,6 +98,18 @@ const PICTURE_GAP = 0.5; // space between a picture and its neighbors on a wall
 const CROSS_SLOT = (OPENING + HALF_IN) / 2; // a picture beside a doorway
 const DEAD_END_SLOT = HALF_IN - 1.35; // side pictures on a solid end wall
 const MAX_REPEATS = 4; // most times one picture appears in one wing
+
+// Rewards at dead ends: a portal back to the rotunda at the end of each
+// room chain and pillared hall, and a window at the end of each central hall.
+const PORTAL_H = 2.5; // the glowing opening (as wide as a door)
+const PORTAL_TOP = 3.0; // top of the stone arch
+const PORTAL_PLAQUE_W = 3.0;
+const PORTAL_PLAQUE_H = 1.1;
+const PORTAL_SPIN = 0.5; // how fast the swirl turns (radians per second)
+const WINDOW_HALF = 1.5; // half the window's width
+const WINDOW_BOTTOM = 0.9;
+const WINDOW_TOP = 3.5;
+const VIEW_FAR = 45; // how far fog-free things (portals, window views) can be seen
 
 // Pillared halls: a long subsection is one big room instead of a room chain.
 // Each room's worth of a paragraph is a "slice" across the hall: a pillar
@@ -238,7 +253,7 @@ function fillWall(clusters, span) {
 
 // Decides where the doors go, and lists the room's picture spots from most
 // to least prominent. deadEnd: the last room of an aisle has a solid far
-// wall (3 spots instead of 2).
+// wall, with a portal in the middle and a picture on each side.
 function layoutRoom(room, deadEnd) {
   // Doors: each cluster on the emptier side wall.
   const walls = [[], []];
@@ -249,7 +264,8 @@ function layoutRoom(room, deadEnd) {
   room.length = Math.max(MIN_ROOM, DOOR_START + Math.max(...walls.map(wallLength)) + DOOR_END);
   room.walls = walls.map((items) => fillWall(items, room.length - DOOR_START - DOOR_END));
 
-  const far = deadEnd ? [0, DEAD_END_SLOT, -DEAD_END_SLOT] : [CROSS_SLOT, -CROSS_SLOT];
+  // (A dead end's middle is the portal back to the rotunda.)
+  const far = deadEnd ? [DEAD_END_SLOT, -DEAD_END_SLOT] : [CROSS_SLOT, -CROSS_SLOT];
   room.spots = [
     { kind: 'far', z: far[0] }, // what you see as you walk in
     { kind: 'kiosk', face: 'front' },
@@ -296,8 +312,8 @@ function layoutSlice(room, first, last) {
   }
   room.spots = [
     { kind: 'kiosk', face: 'front' },
-    ...(last ? [{ kind: 'far', z: 0 }] : []),
     { kind: 'kiosk', face: 'back' },
+    // (The far wall's middle is the portal back to the rotunda.)
     ...(last ? [{ kind: 'far', z: HALL_CROSS }, { kind: 'far', z: -HALL_CROSS }] : []),
     { kind: 'kiosk', face: 'end', side: 1 },
     { kind: 'kiosk', face: 'end', side: -1 },
@@ -504,6 +520,8 @@ function makeShared() {
   const wallTex = wallTexture();
   const postX = (DOOR_W + DOOR_TRIM) / 2 - 0.01; // posts overlap the opening slightly
   const frameTop = DOOR_H + DOOR_TRIM;
+  const portalTex = portalTexture();
+  portalTex.center.set(0.5, 0.5); // it turns around its middle
   const frameParts = [
     new THREE.BoxGeometry(DOOR_TRIM, frameTop, 0.12).translate(-postX, frameTop / 2, 0),
     new THREE.BoxGeometry(DOOR_TRIM, frameTop, 0.12).translate(postX, frameTop / 2, 0),
@@ -524,6 +542,13 @@ function makeShared() {
     doorLabelGeo: new THREE.PlaneGeometry(PLAQUE_W, PLAQUE_H),
     doorHitGeo: new THREE.PlaneGeometry(PLAQUE_W, PLAQUE_TOP).translate(0, PLAQUE_TOP / 2, 0),
     invisible: new THREE.MeshBasicMaterial({ visible: false }), // aimable, never drawn
+    // Portals glow: no lighting, and the fog doesn't apply, so you can see
+    // one from the far end of a long aisle.
+    portalTex,
+    portalSwirl: onWall(ps1(new THREE.MeshBasicMaterial({ map: portalTex, fog: false }))),
+    portalSwirlGeo: new THREE.PlaneGeometry(DOOR_W, PORTAL_H).translate(0, PORTAL_H / 2, 0),
+    portalPlaqueGeo: new THREE.PlaneGeometry(PORTAL_PLAQUE_W, PORTAL_PLAQUE_H),
+    portalHitGeo: new THREE.PlaneGeometry(DOOR_W + 1.1, PORTAL_TOP + 1.2).translate(0, (PORTAL_TOP + 1.2) / 2, 0),
   };
 }
 
@@ -567,7 +592,10 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
     u += room.length;
     // Wall at the far end of the room: a doorway on, or a dead end.
     if (r < aisle.rooms.length - 1) doorway(ctx, x(u), top, bottom);
-    else frame.wall(wallMat, x(u), top, x(u), bottom, H, colliders);
+    else {
+      frame.wall(wallMat, x(u), top, x(u), bottom, H, colliders);
+      addPortal(ctx, x(u), mid, -s, 0);
+    }
 
     // The display in the middle of the room.
     buildKiosk(ctx, room, x(start + room.length / 2), mid, s, aisle.name);
@@ -797,7 +825,7 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   frame.rect(shared.ceiling, x(0), top, x(aisle.length), bottom, H, true);
 
   // Doorway from the spine (as tall as the hall, above the spine's ceiling),
-  // with the aisle's name above it, and a solid far wall.
+  // with the aisle's name above it, and a far wall with a portal.
   doorway(ctx, x(0), top, bottom, H);
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
   frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + WING_H) / 2, mid, -s, 0);
@@ -805,6 +833,7 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
   readables.push(sign);
   frame.wall(wallMat, x(aisle.length), top, x(aisle.length), bottom, H, colliders);
+  addPortal(ctx, x(aisle.length), mid, -s, 0);
 
   // The two bay walls: where their faces are, and which way they face.
   const faces = [
@@ -882,6 +911,48 @@ w: 384, h: 154, maxSize: 60 }));
   doors.push({ title: target, back: !!extra.back, x: pos.x, z: pos.z, nx: normal.x, nz: normal.z });
 }
 
+// A portal back to the rotunda, in the wall whose middle is at (wx, wz),
+// facing (nx, nz) (along x or z): a chunky stone arch around a glowing,
+// swirling surface, with a plaque above. Walking in works like a door
+// (see enteringDoor); main.js sends you to the rotunda instead of loading
+// an article.
+function addPortal(ctx, wx, wz, nx, nz) {
+  const { frame, shared, colliders, readables, labels, doors } = ctx;
+  const face = WALL_T / 2; // from the wall's middle to its face
+  const [tx, tz] = [Math.abs(nz), Math.abs(nx)]; // along the wall
+  // A stone block: `out` from the wall's face (to its middle), `side` along
+  // the wall, `depth` out from the wall and `width` along it.
+  const block = (out, side, y, depth, width, h, collide) => {
+    const [w, d] = nx !== 0 ? [depth, width] : [width, depth];
+    frame.box(
+      shared.stone, wx + nx * (face + out) + tx * side, y, wz + nz * (face + out) + tz * side,
+      w, h, d, collide ? colliders : undefined,
+    );
+  };
+  const post = DOOR_W / 2 + 0.22; // middle of each post
+  for (const side of [-post, post]) {
+    block(0.2, side, PORTAL_TOP / 2, 0.5, 0.44, PORTAL_TOP + 0.05); // post
+    block(0.27, side, 0.2, 0.64, 0.6, 0.4, true); // base (you bump into these)
+  }
+  block(0.22, 0, PORTAL_H + 0.25, 0.54, DOOR_W + 1.2, 0.5); // top of the arch
+  block(0.28, 0, PORTAL_H + 0.25, 0.66, 0.5, 0.74); // keystone
+
+  const [sx, sz] = [wx + nx * ON_WALL, wz + nz * ON_WALL]; // on the wall's face
+  frame.place(new THREE.Mesh(shared.portalSwirlGeo, shared.portalSwirl), sx, 0, sz, nx, nz);
+  const plaque = labelMesh(shared.portalPlaqueGeo);
+  frame.place(plaque, sx, PORTAL_TOP + 0.12 + PORTAL_PLAQUE_H / 2, sz, nx, nz);
+  labels.add(plaque, () => drawSign('↩ Rotunda', { w: 384, h: 141, maxSize: 64 }));
+  const hit = new THREE.Mesh(shared.portalHitGeo, shared.invisible);
+  // In front of the arch, so aiming anywhere at it counts.
+  frame.place(hit, sx + nx * 0.75, 0, sz + nz * 0.75, nx, nz);
+  hit.userData.read = { kind: 'portal', title: 'Rotunda' };
+  readables.push(hit);
+
+  const pos = frame.toWorld(sx, sz);
+  const normal = frame.toWorld(nx, nz);
+  doors.push({ title: 'Rotunda', portal: true, x: pos.x, z: pos.z, nx: normal.x, nz: normal.z });
+}
+
 // Is the player walking into this door? They must be right at it, within
 // its width, and facing it (so brushing past along a wall doesn't count).
 function enteringDoor(door, pos, yaw) {
@@ -896,7 +967,46 @@ function enteringDoor(door, pos, yaw) {
 // ---------------------------------------------------------------------------
 // Building one wing's hall.
 
-function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
+// A window in the central hall's end wall (at z = wallZ; the hall is at
+// larger z): a stone frame with a cross of bars, and outside, a painted
+// landscape at the given time of day. The landscape is the inside of a big
+// box behind the wall, so it shifts as you move like a real view. The fog
+// doesn't apply to it, so it stays crisp.
+function buildWindow(ctx, wallZ, time) {
+  const { frame, shared } = ctx;
+  const face = wallZ + WALL_T / 2;
+  const height = WINDOW_TOP - WINDOW_BOTTOM;
+  const across = WINDOW_HALF * 2;
+  // The frame: a deep sill, posts and a top, overlapping the hole's edges a
+  // little so no gap shows.
+  frame.box(shared.stone, 0, WINDOW_BOTTOM - 0.06, wallZ + 0.12, across + 0.5, 0.14, WALL_T + 0.36);
+  frame.box(shared.stone, 0, WINDOW_TOP + 0.1, face + 0.08, across + 0.5, 0.24, 0.2);
+  for (const side of [-1, 1]) {
+    frame.box(shared.stone, side * (WINDOW_HALF + 0.08), (WINDOW_BOTTOM + WINDOW_TOP) / 2, face + 0.08, 0.2, height, 0.2);
+  }
+  // The bars, in the middle of the wall.
+  frame.box(shared.stone, 0, (WINDOW_BOTTOM + WINDOW_TOP) / 2, wallZ, 0.1, height, 0.1);
+  frame.box(shared.stone, 0, WINDOW_BOTTOM + height * 0.6, wallZ, across, 0.1, 0.1);
+
+  // The view: a box seen from inside (BackSide). Faces: +x, -x, top,
+  // bottom, front (hidden by the wall), back.
+  const view = landscapeTexture(time);
+  const { top, ground } = skyColors(time);
+  const basic = (opts) => ps1(new THREE.MeshBasicMaterial({ ...opts, side: THREE.BackSide, fog: false }));
+  const color = (rgb) => new THREE.Color().setRGB(...rgb.map((v) => v / 255), THREE.SRGBColorSpace);
+  const scenery = basic({ map: view });
+  const materials = [
+    scenery, scenery, basic({ color: color(top) }), basic({ color: color(ground) }), scenery, scenery,
+  ];
+  // 14 m wide, 12 m tall (from 2 m below the floor), 8 m deep. The
+  // horizon (30% up the picture) lands near eye level.
+  const depth = 8;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(14, 12, depth), materials);
+  box.position.set(0, 4, wallZ - WALL_T / 2 - 0.05 - depth / 2);
+  frame.group.add(box);
+}
+
+function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   const ctx = {
     frame, section, wallMat, shared,
     colliders: [], readables: [], labels: new LabelSet(), doors: [],
@@ -925,7 +1035,11 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
   // The wall where the hallway meets the hall (the hallway is a bit wider).
   frame.wall(wallMat, -HALL - WALL_T / 2, z0, -MOUTH, z0, H, colliders);
   frame.wall(wallMat, MOUTH, z0, HALL + WALL_T / 2, z0, H, colliders);
-  frame.wall(wallMat, -SPINE - WALL_T / 2, zEnd, SPINE + WALL_T / 2, zEnd, H, colliders);
+  // The end wall, with a window looking outside.
+  frame.wallWithWindow(
+    wallMat, 0, zEnd, 'x', SPINE + WALL_T / 2, H, WINDOW_HALF, WINDOW_BOTTOM, WINDOW_TOP, colliders,
+  );
+  buildWindow(ctx, zEnd, TIMES_OF_DAY[wingIndex % TIMES_OF_DAY.length]);
 
   for (const side of [0, 1]) {
     const s = side === 0 ? -1 : 1; // -1 = left (-x), +1 = right (+x)
@@ -1104,7 +1218,7 @@ export function buildMuseum(scene, article, options = {}) {
     // The wing itself, hidden until you walk into its hallway.
     const wallMat = shared.wall(wingColor(section, wingIndex, wings.length));
     const roomFrame = new Frame(root, frame.group.rotation.y);
-    const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool);
+    const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool, wingIndex);
     roomFrame.group.visible = false;
     rooms.push({ frame, roomFrame, ...room, label: `${wingIndex + 1}. ${section.title}` });
 
@@ -1173,6 +1287,7 @@ export function buildMuseum(scene, article, options = {}) {
     pickables,
     spawn: { x: 0, z: apothem - 2.5, yaw: 0 },
     fogFar: FOG_FAR,
+    viewFar: VIEW_FAR,
     onDoor: null, // set by main.js: called with a door when you walk into it
     // Where you are, for the HUD: "5. Conservation", or null in the rotunda.
     title: article.title,
@@ -1195,7 +1310,18 @@ export function buildMuseum(scene, article, options = {}) {
       return null;
     },
 
+    // Where a portal takes you: in the rotunda, in front of the doorway to
+    // the wing you were in, facing the middle.
+    rotundaSpot() {
+      const frame = active?.frame;
+      if (!frame) return this.spawn;
+      const spot = frame.toWorld(0, -apothem + 2.5);
+      const ahead = frame.toWorld(0, 1); // toward the middle
+      return { x: spot.x, z: spot.z, yaw: Math.atan2(-ahead.x, -ahead.z) };
+    },
+
     update(playerPos, yaw) {
+      shared.portalTex.rotation = -(performance.now() / 1000) * PORTAL_SPIN;
       // The title banner turns (around its vertical axis) to face you.
       banner.rotation.y = Math.atan2(playerPos.x, playerPos.z);
       // Entering a corridor makes that wing the real one.
@@ -1226,8 +1352,10 @@ export function buildMuseum(scene, article, options = {}) {
       scene.remove(root);
       root.traverse((obj) => {
         obj.geometry?.dispose();
-        obj.material?.map?.dispose();
-        obj.material?.dispose?.();
+        for (const m of [obj.material ?? []].flat()) {
+          m.map?.dispose();
+          m.dispose();
+        }
       });
       Object.values(shared).forEach((v) => v?.dispose?.());
     },

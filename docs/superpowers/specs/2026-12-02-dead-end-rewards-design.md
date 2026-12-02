@@ -58,6 +58,14 @@ rotunda and choose another.
   the windows hint that time and space don't quite add up here, which fits
   the museum's impossible layout.
 
+## Builder's calls (as built)
+
+- The window is 3 m wide, not 4: the central hall is only 4 m wide.
+- The portal's opening is as wide as a door (2.2 m) and 2.5 m tall; the
+  arch's bases are solid, so you walk in through the middle.
+- Seeing further: things the fog doesn't touch (portals, window views) can
+  be seen up to 45 m away; everything else still fades out by 17 m.
+
 ## Left to the builder
 
 - Exact sizes of the archway, window frame and backdrop, and the landscape
