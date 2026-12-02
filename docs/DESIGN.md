@@ -79,7 +79,23 @@ scattered. A player should be able to reason: "this link is probably in the
   meant to be read from afar: press E. The doors for **that paragraph's
   links** are **spread evenly along the side walls**, with pictures in the
   gaps between them. A paragraph with more than 8 links continues in the next room.
-  Subsections of 2–5 rooms (and, for now, 1) are room chains.
+  Subsections of 2–5 rooms are room chains.
+- **One-paragraph subsections: a cabinet room.** A subsection that fits in
+  one room is a small square room (9 × 9 m, a little deeper with 4+ doors),
+  for focused viewing. Doors wrap around **three walls**: the far wall (what
+  you see walking in) takes the first doors that fit (up to two side by
+  side), the rest are shared between the side walls. The display block
+  stands in the center. Gaps between doors get **two pictures stacked**
+  (salon-style), so the walls look full; in articles with few pictures, the
+  upper row stays empty. A paragraph with no links is a quiet reading room.
+
+  ```
+  spine ─┐ ┌───────────┐
+         │ │ D   P   D │
+         └─┤ P  [¶]  P │
+           │ D   P   D │
+           └───────────┘
+  ```
 - **Big subsections: a pillared hall.** A subsection with **6 or more
   rooms** is one large, open room instead, 12 m wide with a 6.5 m ceiling,
   so walking in from the central hall feels like it opens up. Each room's
@@ -129,8 +145,8 @@ layout only needs its own planning and building functions (see
 - **Freestanding partitions.** An open hall with partitions in the middle,
   doors on both faces, so you weave between them. (Considered for big
   subsections; side bays were chosen instead, to keep the long view.)
-- **Single small room** for one-paragraph subsections: next, after the
-  pillared halls are playtested.
+- **Octagonal cabinet.** Considered for one-paragraph subsections; the
+  square cabinet was chosen (simpler, more wall for pictures).
 
 ### 3.4 Traveling between articles (built in Milestone 3)
 
@@ -322,7 +338,7 @@ kept reasonable (no request floods).
    - Path log shown as a framed trail on the pause screen. ✓
 4. **A race.** Start and goal, timer, path log, win screen.
    - **Room variety by subsection size** (chosen 2026-12-02). Pillared
-     halls built ✓; single small rooms ← *next*.
+     halls ✓ and cabinet rooms ✓ built.
      Like an art museum: small rooms for focused viewing, opening into big
      rooms for elaborate displays. A short subsection gets a single room, a
      medium one a room chain, and a long one a pillared hall. Every room

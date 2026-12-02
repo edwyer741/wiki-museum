@@ -34,7 +34,8 @@
 //
 // A big subsection (6+ rooms) is a "pillared hall" instead: one tall open
 // room, each paragraph's display block a pillar down the middle, its doors
-// in bays along the walls (see buildPillaredHall). Other layouts only need
+// in bays along the walls (see buildPillaredHall). A one-paragraph
+// subsection is a small square "cabinet" room (see buildCabinet). Other layouts only need
 // their own planning (see planAisles) and building functions.
 
 import * as THREE from 'three';
@@ -110,6 +111,10 @@ const MIN_SLICE = 7; // shortest slice (keeps 5.4 m between pillars)
 const HIGH_GAP = 3.5; // spacing of the high row of pictures above the doors
 const HALL_CROSS = (OPENING + PILLARED_HALF) / 2; // pictures beside the hall's entrance
 
+// Cabinet rooms: a one-paragraph subsection is one small square room.
+const CABINET_MIN = 9; // shortest (square: as deep as it is wide)
+const CABINET_FAR_MARGIN = 0.75; // empty far wall at each corner
+
 // The display in the middle of each room: a block with pictures on all
 // sides. The side facing the entrance also has the paragraph's text, under
 // its picture (press E to read it; it isn't meant to be read from afar).
@@ -128,6 +133,8 @@ const KIOSK_END_FIT = { w: 1.35, h: 2.4, y: 1.6 };
 const CENTERPIECE_FIT = { w: 2.0, h: 2.8, y: 1.75 }; // rotunda's middle
 const HIGH_FIT = { w: 2.4, h: 1.4, y: 5.4 }; // a hall's high row, above the plaques
 const FIN_FIT = { w: 1.1, h: 1.6, y: 1.9 }; // on the face of a fin
+const SALON_LOW = { w: 1.8, h: 1.45, y: 1.25 }; // two pictures stacked in a cabinet
+const SALON_HIGH = { w: 1.8, h: 1.45, y: 3.1 };
 
 // ---------------------------------------------------------------------------
 // Planning: decide what goes where, before building anything.
@@ -303,6 +310,56 @@ function layoutSlice(room, first, last) {
   room.spots.push(...high);
 }
 
+// The same for a cabinet room (a one-paragraph subsection): a small square
+// room with doors on three walls, so it stays small. The far wall (what you
+// see walking in) takes the first doors that fit (up to two); the rest go on the
+// side walls. Gaps between doors get two pictures stacked (salon-style).
+function layoutCabinet(room) {
+  const far = [];
+  const walls = [[], []];
+  const farSpan = HALF_IN * 2 - CABINET_FAR_MARGIN * 2;
+  for (const cluster of room.clusters) {
+    const item = { cluster, width: cluster.length * DOOR_PITCH };
+    // The far wall fits two doors side by side, or one on its own (two
+    // separate doors need a gap between them, which doesn't fit).
+    if (wallLength([...far, item]) <= farSpan) {
+      far.push(item);
+    } else {
+      const w = wallLength(walls[0]) <= wallLength(walls[1]) ? 0 : 1;
+      walls[w].push(item);
+    }
+  }
+  room.length = Math.max(CABINET_MIN, DOOR_START + Math.max(...walls.map(wallLength)) + DOOR_END);
+  room.walls = walls.map((items) => fillWall(items, room.length - DOOR_START - DOOR_END));
+  // Far wall: t runs across the room from the first side wall.
+  room.far = fillWall(far, HALF_IN * 2 - CABINET_FAR_MARGIN * 2);
+  for (const it of room.far) it.t += CABINET_FAR_MARGIN - DOOR_START;
+
+  // Each gap gets a lower spot (the item itself) and an upper one.
+  const gaps = (items) => items.filter((it) => !it.cluster);
+  for (const it of [...room.far, ...room.walls.flat()]) if (!it.cluster) it.upper = { upper: true };
+  const sides = room.walls.map(gaps);
+  const alternate = (pick) => {
+    const out = [];
+    for (let i = 0; i < Math.max(sides[0].length, sides[1].length); i++) {
+      for (const items of sides) if (items[i]) out.push(pick(items[i]));
+    }
+    return out;
+  };
+  room.spots = [
+    { kind: 'kiosk', face: 'front' },
+    ...gaps(room.far),
+    { kind: 'kiosk', face: 'back' },
+    { kind: 'kiosk', face: 'end', side: 1 },
+    { kind: 'kiosk', face: 'end', side: -1 },
+    ...alternate((it) => it),
+    ...gaps(room.far).map((it) => it.upper),
+    ...alternate((it) => it.upper),
+    { kind: 'entrance', z: CROSS_SLOT },
+    { kind: 'entrance', z: -CROSS_SLOT },
+  ];
+}
+
 // Hangs pictures in every spot of a wing's rooms:
 //  1. The wing's own pictures, in (or as near as possible to) the room of
 //     the paragraph they belong to.
@@ -384,11 +441,12 @@ export function planAisles(section, pool = []) {
     const own = g.blocks.flatMap(paragraphRooms);
     rooms.push(...own);
     const hall = own.length >= HALL_MIN_ROOMS;
+    const kind = hall ? 'hall' : own.length === 1 ? 'cabinet' : 'chain';
     // Long subsections split evenly (13 rooms -> 7 + 6, not 10 + 3).
     const parts = Math.ceil(own.length / (hall ? HALL_MAX_SLICES : MAX_ROOMS));
     for (let i = 0; i < parts; i++) {
       aisles.push({
-        kind: hall ? 'hall' : 'chain',
+        kind,
         name: i ? `${g.name} (cont.)` : g.name,
         rooms: own.slice(Math.round((i * own.length) / parts), Math.round(((i + 1) * own.length) / parts)),
       });
@@ -396,7 +454,11 @@ export function planAisles(section, pool = []) {
   }
   for (const a of aisles) {
     const last = a.rooms.length - 1;
-    a.rooms.forEach((room, r) => (a.kind === 'hall' ? layoutSlice(room, r === 0, r === last) : layoutRoom(room, r === last)));
+    a.rooms.forEach((room, r) => {
+      if (a.kind === 'hall') layoutSlice(room, r === 0, r === last);
+      else if (a.kind === 'cabinet') layoutCabinet(room);
+      else layoutRoom(room, r === last);
+    });
     a.length = a.rooms.reduce((sum, r) => sum + r.length, 0);
     a.width = a.kind === 'hall' ? PILLARED_HALF * 2 : HALF_IN * 2;
   }
@@ -595,6 +657,74 @@ function doorway(ctx, wx, top, bottom, height = WING_H) {
   );
 }
 
+// Building a cabinet room: one small square room for a one-paragraph
+// subsection, with doors on three walls and pictures stacked two high.
+//
+//   spine ─┐ ┌───────────┐
+//          │ │ D   P   D │
+//          └─┤ P  [¶]  P │
+//            │ D   P   D │
+//            └───────────┘
+function buildCabinet(ctx, aisle, s, top, bottom) {
+  const { frame, shared, wallMat, colliders, readables, labels, section } = ctx;
+  const H = WING_H;
+  const room = aisle.rooms[0];
+  const mid = (top + bottom) / 2;
+  const x = (u) => s * (SPINE + u);
+  const L = room.length;
+
+  frame.rect(shared.floor, x(0), top, x(L), bottom, 0);
+  frame.rect(shared.ceiling, x(0), top, x(L), bottom, H, true);
+  doorway(ctx, x(0), top, bottom);
+  const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
+  frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + H) / 2, mid, -s, 0);
+  labels.add(sign, () => drawSign(aisle.name));
+  sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
+  readables.push(sign);
+  frame.wall(wallMat, x(L), top, x(L), bottom, H, colliders);
+
+  buildKiosk(ctx, room, x(L / 2), mid, s, aisle.name);
+
+  // A wall gap: two pictures stacked, or one at the usual height if only
+  // the lower spot got a picture.
+  const gap = (it, px, pz, nx, nz) => {
+    if (it.image) addPicture(ctx, it.image, px, pz, nx, nz, it.upper?.image ? SALON_LOW : SIDE_FIT);
+    if (it.upper?.image) addPicture(ctx, it.upper.image, px, pz, nx, nz, SALON_HIGH);
+  };
+
+  // Side walls (t runs along the wall from the entrance).
+  const faces = [
+    { z: top - ON_WALL, nz: -1 },
+    { z: bottom + ON_WALL, nz: 1 },
+  ];
+  room.walls.forEach((items, w) => {
+    const { z, nz } = faces[w];
+    for (const it of items) {
+      if (!it.cluster) gap(it, x(it.t + it.width / 2), z, 0, nz);
+      it.cluster?.forEach((target, k) => {
+        addDoor(ctx, target, room.block, x(it.t + k * DOOR_PITCH + DOOR_PITCH / 2), z, nz);
+      });
+    }
+  });
+
+  // Far wall (t runs across the room from the first side wall).
+  const fx = x(L) - s * ON_WALL;
+  const fz = (t) => top - WALL_T / 2 - t;
+  for (const it of room.far) {
+    if (!it.cluster) gap(it, fx, fz(it.t + it.width / 2), -s, 0);
+    it.cluster?.forEach((target, k) => {
+      addDoor(ctx, target, room.block, fx, fz(it.t + k * DOOR_PITCH + DOOR_PITCH / 2), 0, -s);
+    });
+  }
+
+  // Beside the entrance, facing back the way you came.
+  for (const spot of room.spots) {
+    if (spot.kind === 'entrance' && spot.image) {
+      addPicture(ctx, spot.image, x(0) + s * ON_WALL, mid + spot.z, s, 0, CROSS_FIT);
+    }
+  }
+}
+
 // Building one aisle as a pillared hall: one tall open room. Each slice
 // has a pillar in the middle and a bay on each side wall; fins jut out
 // between bays (nothing spans the hall).
@@ -771,7 +901,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
     }
 
     list.forEach((aisle, m) => {
-      const build = aisle.kind === 'hall' ? buildPillaredHall : buildRoomChain;
+      const build = { hall: buildPillaredHall, cabinet: buildCabinet }[aisle.kind] ?? buildRoomChain;
       build(ctx, aisle, s, zs[m], zs[m + 1]);
     });
   }
