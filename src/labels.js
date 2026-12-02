@@ -109,6 +109,42 @@ export function drawPanel(lines) {
   return canvas;
 }
 
+// A wing's directory sign: a big title (readable from across the room),
+// then smaller rows. Returns the canvas's size first, so the sign can be
+// built at the right size before it's drawn.
+const DIRECTORY = {
+  w: 256, pad: 10, titleFont: 'bold 26px Arial, sans-serif', titleH: 28, gap: 8,
+};
+export function directoryLayout(title, rows) {
+  const titleLines = wrapText(title, DIRECTORY.titleFont, DIRECTORY.w - DIRECTORY.pad * 2).slice(0, 2);
+  const h = DIRECTORY.pad * 2 + titleLines.length * DIRECTORY.titleH + DIRECTORY.gap
+    + rows.length * PANEL.lineH;
+  return { w: DIRECTORY.w, h, titleLines, rows };
+}
+
+export function drawDirectory({ w, h, titleLines, rows }) {
+  const canvas = makeCanvas(w, h);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#ece2c8';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#6a5030';
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, w - 4, h - 4);
+  g.fillStyle = '#20160c';
+  g.textBaseline = 'top';
+  g.textAlign = 'center';
+  g.font = DIRECTORY.titleFont;
+  titleLines.forEach((line, i) => g.fillText(line, w / 2, DIRECTORY.pad + i * DIRECTORY.titleH, w - 8));
+  // A list reads best left-aligned; a single line sits centered under the title.
+  const single = rows.length === 1;
+  g.textAlign = single ? 'center' : 'left';
+  g.font = PANEL.font;
+  const top = DIRECTORY.pad + titleLines.length * DIRECTORY.titleH + DIRECTORY.gap;
+  const x = single ? w / 2 : DIRECTORY.pad;
+  rows.forEach((row, i) => g.fillText(row, x, top + i * PANEL.lineH, w - DIRECTORY.pad * 2));
+  return canvas;
+}
+
 // Keeps track of labels and draws or discards their images by distance.
 // Drawing an image takes a moment, so only a few are drawn per frame (nearest
 // first), which avoids stutter when you walk into a wing full of labels.

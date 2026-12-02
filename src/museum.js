@@ -42,6 +42,7 @@ import { Frame, WALL_T } from './geometry.js';
 import { floorTexture, wallTexture, ceilingTexture, stoneTexture } from './textures.js';
 import {
   LabelSet, drawSign, drawPanel, panelSize, wrapText, loadPicture, PANEL, PANEL_LINES,
+  directoryLayout, drawDirectory,
 } from './labels.js';
 
 const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
@@ -60,7 +61,10 @@ const FOG_FAR = 17; // how far you can see (m)
 const HALL = 2; // half the hallway's width (same as the wing's central hall)
 const CHAMBER = 3.2; // length of each chamber
 const CORRIDOR = CHAMBER * 3; // whole hallway
-const BAFFLE_END = 0.7; // where each cross wall stops; the gap is beyond it
+const BAFFLE_END = 0.55; // where each cross wall stops; the gap is beyond it
+// (With gaps this wide, the last sightline is blocked by the short wall
+// stubs beside the wing's entrance doorway.)
+const DIRECTORY_ROWS = 7; // most subsections listed on a directory sign
 const SPINE = 2; // half the width of a wing's central hall
 const SLOT = 9.3; // space each aisle takes along the hall (9 m inside)
 const HALF_IN = (SLOT - WALL_T) / 2; // half a room's inside width
@@ -642,23 +646,24 @@ function buildHallway(ctx, apothem) {
     const name = aisle.name.replace(/ \(cont\.\)$/, '');
     counts.set(name, (counts.get(name) ?? 0) + aisle.rooms.length);
   }
-  const headings = [...counts].map(([name, n]) => `${name} · ${n} room${n === 1 ? '' : 's'}`);
+  const rooms = (n) => `${n} room${n === 1 ? '' : 's'}`;
   const fit = (text) => {
     const lines = wrapText(text, PANEL.font, PANEL.w - PANEL.pad * 2);
     return lines.length > 1 ? `${lines[0].replace(/\s*\S*$/, '')}…` : lines[0] ?? '';
   };
-  const lines = [fit(`Wing ${wingIndex + 1}: ${section.title}`), ''];
-  const rows = headings;
-  const room = PANEL_LINES - lines.length;
-  const shown = rows.length > room ? rows.slice(0, room - 1) : rows;
-  lines.push(...shown.map((h) => fit(`· ${h}`)));
-  if (shown.length < rows.length) lines.push(`… and ${rows.length - shown.length} more`);
-  const size = panelSize(lines);
-  const pw = (PANEL_W * size.w) / PANEL.w;
-  const ph = (PANEL_W * size.h) / PANEL.w;
-  const sign = labelMesh(new THREE.PlaneGeometry(pw, ph));
-  frame.place(sign, solidB, 1.7, zB + ON_WALL, 0, 1);
-  labels.add(sign, () => drawPanel(lines));
+  // One subsection with the wing's own name: just say how big it is.
+  let rows = [...counts].length === 1 && counts.has(section.title)
+    ? [rooms(counts.get(section.title))]
+    : [...counts].map(([name, n]) => fit(`· ${name} · ${rooms(n)}`));
+  if (rows.length > DIRECTORY_ROWS) {
+    rows = [...rows.slice(0, DIRECTORY_ROWS - 1), `… and ${rows.length - DIRECTORY_ROWS + 1} more`];
+  }
+  // The title matches the wing's sign in the rotunda: "1. Introduction".
+  const layout = directoryLayout(`${wingIndex + 1}. ${section.title}`, rows);
+  const scale = PANEL_W / layout.w;
+  const sign = labelMesh(new THREE.PlaneGeometry(layout.w * scale, layout.h * scale));
+  frame.place(sign, solidB, 1.75, zB + ON_WALL, 0, 1);
+  labels.add(sign, () => drawDirectory(layout));
   sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
   readables.push(sign);
 }

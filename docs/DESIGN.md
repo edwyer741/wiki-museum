@@ -142,7 +142,9 @@ layout only needs its own planning and building functions (see
   through. No line of sight passes both gaps, so the wing can never be
   seen from the rotunda; that's what hides the swap. The chambers preview
   the wing: its pictures on the walls, and a directory sign listing its
-  subsections and how many rooms each has.
+  subsections and how many rooms each has. Its title matches the rotunda
+  sign ("3. History") in large letters; a wing with no subsections just
+  says how many rooms it has.
 - Rules that keep the trick working: a wing must stay entirely beyond its
   hallway (never overlapping the rotunda or any hallway), and nothing may
   ever give a view into two wings at once.
