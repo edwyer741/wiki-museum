@@ -44,7 +44,8 @@ import {
   LabelSet, drawSign, drawPanel, panelSize, wrapText, loadPicture, PANEL, PANEL_LINES,
 } from './labels.js';
 
-const ROTUNDA_H = 6; // rotunda ceiling height (m)
+const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
+const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
 const WING_H = 4.5; // wing ceiling height (m)
 const MOUTH = 1.5; // half the width of rotunda doorways and corridors
 const CORRIDOR = 18; // corridor length; must be longer than the fog distance
@@ -674,18 +675,12 @@ export function buildMuseum(scene, article, options = {}) {
     staticPickables.push(...center.solids);
   }
 
-  // The article title hangs in the middle of the rotunda (both sides).
-  for (const facing of [1, -1]) {
-    const banner = labelMesh(new THREE.PlaneGeometry(6, 1.5));
-    banner.position.set(0, 4.2, facing * 0.02);
-    banner.rotation.y = facing > 0 ? 0 : Math.PI;
-    root.add(banner);
-    staticLabels.add(
-      banner,
-      () => drawSign(article.title, { w: 512, h: 128, maxSize: 64 }),
-      60,
-    );
-  }
+  // The article title hangs high in the middle of the rotunda, above the
+  // centerpiece, and turns to face you wherever you stand (see update()).
+  const banner = labelMesh(new THREE.PlaneGeometry(6, 1.5));
+  banner.position.set(0, BANNER_Y, 0);
+  root.add(banner);
+  staticLabels.add(banner, () => drawSign(article.title, { w: 512, h: 128, maxSize: 64 }), 60);
 
   // Lighting: a soft base light. The player also carries a lantern (main.js).
   root.add(new THREE.AmbientLight(0x8a80a0, 1.6));
@@ -738,6 +733,8 @@ export function buildMuseum(scene, article, options = {}) {
     },
 
     update(playerPos, yaw) {
+      // The title banner turns (around its vertical axis) to face you.
+      banner.rotation.y = Math.atan2(playerPos.x, playerPos.z);
       // Entering a corridor makes that wing the real one.
       for (const room of rooms) {
         const p = room.frame.toLocal(playerPos.x, playerPos.z);

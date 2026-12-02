@@ -49,8 +49,9 @@ scattered. A player should be able to reason: "this link is probably in the
                                     └── aisle: subsection 3 (left) ...
 ```
 
-- **Rotunda (main area).** Where you arrive. The article title hangs in the
-  middle. Each section of the article is a **numbered, labeled doorway** around
+- **Rotunda (main area).** Where you arrive. It has a high ceiling. The
+  article title hangs high in the middle (above the centerpiece picture) and
+  turns to face you wherever you stand. Each section of the article is a **numbered, labeled doorway** around
   the walls ("1. Introduction", "2. History", ...), in reading order from left
   to right, so you can see the sections at a glance and pick one.
 - **Section wings.** One wing per top-level section, including the
