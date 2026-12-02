@@ -1,6 +1,7 @@
-// Entry point: loads an article, builds its museum, and runs the game loop.
+// Entry point: loads an article, builds its museum, runs the game loop, and
+// handles traveling through doors to other articles.
 //
-// Pick the article with the address bar, for example:
+// Pick the starting article with the address bar, for example:
 //   http://localhost:5173/?article=Tea
 
 import * as THREE from 'three';
@@ -19,13 +20,20 @@ const INTERNAL_HEIGHT = 240;
 // Fog color = background color, so distant things fade into darkness.
 const FOG_COLOR = 0x140e18;
 
+const FADE_MS = 350; // must match the #transition fade in style.css
+const MIN_TRANSITION_MS = 900; // the title card stays up at least this long
+
 const canvas = document.getElementById('game');
 const startScreen = document.getElementById('start-screen');
 const statusText = document.getElementById('status');
 const enterText = document.getElementById('enter');
+const pathText = document.getElementById('path');
 const form = document.getElementById('article-form');
 const input = document.getElementById('article-input');
 const sourceLink = document.getElementById('source-link');
+const transition = document.getElementById('transition');
+const transitionKicker = transition.querySelector('.transition-kicker');
+const transitionTitle = transition.querySelector('.transition-title');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.setPixelRatio(1);
@@ -47,20 +55,20 @@ const player = new PlayerControls(camera, canvas);
 const reader = new Reader(camera, player);
 let museum = null;
 
-// While developing, expose things to the browser console for testing.
-if (import.meta.env.DEV) {
-  window.player = player;
-  window.getMuseum = () => museum;
-  window.debug = { renderer, scene, camera, reader };
-  // Runs n frames immediately (for tests where the page isn't on screen).
-  window.debug.step = (n = 1, dt = 1 / 60) => {
-    for (let i = 0; i < n; i++) {
-      player.update(dt);
-      museum?.update(camera.position);
-      reader.update();
-    }
-    renderer.render(scene, camera);
-  };
+// The articles visited so far, in order. Each entry also remembers which
+// door you left it through, so going back puts you in front of that door.
+//   [{ title: 'Octopus', door: 'Squid' }, { title: 'Squid', door: null }]
+const path = [];
+
+// Articles already downloaded this session (so going back is instant).
+const cache = new Map();
+
+async function getArticle(title) {
+  if (cache.has(title)) return cache.get(title);
+  const article = await fetchArticle(title);
+  cache.set(title, article);
+  cache.set(article.title, article); // also under its real title (redirects)
+  return article;
 }
 
 // --- Start screen ---------------------------------------------------------
@@ -72,7 +80,7 @@ player.onLockChange = (locked) => {
   startScreen.classList.toggle('hidden', locked);
 };
 
-// Typing an article and pressing Go reloads the page with that article.
+// Typing an article and pressing Go starts over from that article.
 form.addEventListener('click', (e) => e.stopPropagation());
 form.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -80,21 +88,83 @@ form.addEventListener('submit', (e) => {
   if (title) location.search = new URLSearchParams({ article: title }).toString();
 });
 
-async function load(title) {
+function showPath() {
+  pathText.classList.toggle('hidden', path.length < 2);
+  pathText.textContent = `Your path: ${path.map((p) => p.title).join(' → ')}`;
+}
+
+// --- Building a museum and traveling --------------------------------------
+
+// Replaces the current museum with one for `article`.
+function enterMuseum(article, backTo, arriveAtDoor) {
+  const next = buildMuseum(scene, article, { backTo });
+  museum?.dispose();
+  museum = next;
+  museum.onDoor = (door) => travel(door);
+  scene.fog.far = museum.fogFar;
+  // Don't draw anything past the fog: it would be invisible anyway.
+  camera.far = museum.fogFar + 1;
+  camera.updateProjectionMatrix();
+  player.colliders = museum.colliders;
+  reader.pickables = museum.pickables;
+
+  const spot = (arriveAtDoor && museum.spotBeforeDoor(arriveAtDoor)) || museum.spawn;
+  player.setPosition(spot.x, spot.z, spot.yaw);
+
+  statusText.textContent = article.title;
+  sourceLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replace(/ /g, '_'))}`;
+  document.title = `${article.title} · Wiki Museum`;
+  history.replaceState(null, '', `?${new URLSearchParams({ article: article.title })}`);
+  showPath();
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let traveling = false;
+
+// Walks through `door`: fades out, loads the article, fades back in.
+async function travel(door) {
+  if (traveling) return;
+  traveling = true;
+  player.frozen = true;
+  reader.close();
+  transitionKicker.textContent = door.back ? 'Returning to' : 'Entering';
+  transitionTitle.textContent = door.title;
+  transition.classList.add('show');
+  const started = performance.now();
+
+  try {
+    const [article] = await Promise.all([getArticle(door.title), wait(FADE_MS)]);
+    if (door.back) {
+      path.pop();
+      const previous = path.at(-1);
+      enterMuseum(article, path.at(-2)?.title, previous.door);
+    } else {
+      path.at(-1).door = door.title;
+      path.push({ title: article.title, door: null });
+      enterMuseum(article, path.at(-2).title);
+    }
+    transitionTitle.textContent = article.title;
+  } catch (err) {
+    console.error(err);
+    transitionKicker.textContent = "Couldn't open this door";
+    transitionTitle.textContent = err.message;
+    await wait(2000);
+    // Step back out of the doorway.
+    player.setPosition(player.x + door.nx * 1.2, player.z + door.nz * 1.2, player.yaw);
+  }
+
+  await wait(Math.max(0, MIN_TRANSITION_MS - (performance.now() - started)));
+  transition.classList.remove('show');
+  player.frozen = false;
+  traveling = false;
+}
+
+async function start(title) {
   statusText.textContent = `Loading "${title}"…`;
   try {
-    const article = await fetchArticle(title);
-    museum = buildMuseum(scene, article);
-    scene.fog.far = museum.fogFar;
-    // Don't draw anything past the fog: it would be invisible anyway.
-    camera.far = museum.fogFar + 1;
-    camera.updateProjectionMatrix();
-    player.colliders = museum.colliders;
-    reader.pickables = museum.pickables;
-    player.setPosition(museum.spawn.x, museum.spawn.z, museum.spawn.yaw);
-    statusText.textContent = article.title;
-    sourceLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replace(/ /g, '_'))}`;
-    document.title = `${article.title} · Wiki Museum`;
+    const article = await getArticle(title);
+    path.push({ title: article.title, door: null });
+    enterMuseum(article, null);
     enterText.classList.remove('hidden');
   } catch (err) {
     statusText.textContent = `Couldn't load "${title}": ${err.message}`;
@@ -117,17 +187,32 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+function step(dt) {
+  player.update(dt);
+  museum?.update(camera.position, traveling ? undefined : player.yaw);
+  reader.update();
+}
+
 const clock = new THREE.Clock();
 function frame() {
   // Cap the time step so a lag spike can't cause a huge jump.
-  const dt = Math.min(clock.getDelta(), 0.1);
-  player.update(dt);
-  museum?.update(camera.position);
-  reader.update();
+  step(Math.min(clock.getDelta(), 0.1));
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 frame();
 
+// While developing, expose things to the browser console for testing.
+if (import.meta.env.DEV) {
+  window.player = player;
+  window.getMuseum = () => museum;
+  window.debug = { renderer, scene, camera, reader, path };
+  // Runs n frames immediately (for tests where the page isn't on screen).
+  window.debug.step = (n = 1, dt = 1 / 60) => {
+    for (let i = 0; i < n; i++) step(dt);
+    renderer.render(scene, camera);
+  };
+}
+
 const params = new URLSearchParams(location.search);
-load(params.get('article') || DEFAULT_ARTICLE);
+start(params.get('article') || DEFAULT_ARTICLE);

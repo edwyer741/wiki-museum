@@ -38,7 +38,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T } from './geometry.js';
 import { floorTexture, wallTexture, ceilingTexture, stoneTexture } from './textures.js';
-import { LabelSet, drawSign, drawPanel, wrapText, PANEL, PANEL_LINES } from './labels.js';
+import { LabelSet, drawSign, drawPanel, panelSize, wrapText, PANEL, PANEL_LINES } from './labels.js';
 
 const ROTUNDA_H = 6; // rotunda ceiling height (m)
 const WING_H = 4.5; // wing ceiling height (m)
@@ -61,8 +61,7 @@ const DOOR_END = 1.0; // empty wall before a room's far wall
 const MIN_ROOM = 6; // shortest room
 const STAND_AT = 2.4; // distance from a room's entrance to its text stand
 
-const PANEL_W = 2.8;
-const PANEL_H = (PANEL_W * PANEL.h) / PANEL.w;
+const PANEL_W = 2.8; // width of a full-width text panel (m)
 
 // ---------------------------------------------------------------------------
 // Planning: decide what goes where, before building anything.
@@ -173,7 +172,6 @@ function makeShared() {
     doorFrameGeo: mergeGeometries(frameParts),
     doorVoidGeo: new THREE.PlaneGeometry(1.3, 2.3).translate(0, 1.15, 0),
     doorLabelGeo: new THREE.PlaneGeometry(1.7, 0.42),
-    panelGeo: new THREE.PlaneGeometry(PANEL_W, PANEL_H),
   };
 }
 
@@ -221,10 +219,17 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
 
     // The text stand, facing the room's entrance.
     if (room.lines) {
+      // The panel is sized to its text and centered near eye level; the
+      // stand is just a bit wider and taller than the panel.
+      const size = panelSize(room.lines);
+      const pw = (PANEL_W * size.w) / PANEL.w;
+      const ph = (PANEL_W * size.h) / PANEL.w;
+      const panelTop = Math.min(2.2, 1.55 + ph / 2);
+      const standH = panelTop + 0.15;
       const standX = x(start + STAND_AT);
-      frame.box(shared.stone, standX, 1.1, mid, 0.25, 2.2, PANEL_W + 0.3, colliders);
-      const panel = labelMesh(shared.panelGeo);
-      frame.place(panel, standX - s * 0.17, 1.25, mid, -s, 0);
+      frame.box(shared.stone, standX, standH / 2, mid, 0.25, standH, pw + 0.3, colliders);
+      const panel = labelMesh(new THREE.PlaneGeometry(pw, ph));
+      frame.place(panel, standX - s * 0.17, panelTop - ph / 2, mid, -s, 0);
       labels.add(panel, () => drawPanel(room.lines));
       panel.userData.read = { kind: 'text', title: aisle.name, section: section.title, block: room.block };
       readables.push(panel);
@@ -256,19 +261,36 @@ function doorway(ctx, wx, top, bottom) {
   frame.wall(wallMat, wx, mid + OPENING, wx, mid - OPENING, WING_H - LINTEL_Y, null, LINTEL_Y);
 }
 
-function addDoor(ctx, target, block, x, z, nz) {
-  const { frame, shared, readables, labels, section } = ctx;
-  const info = { kind: 'door', title: target, section: section.title, block };
+// A door on a wall, at (x, z) in frame coordinates, facing (nx, nz).
+// Also records where it is in the world, so walking into it can be detected.
+function addDoor(ctx, target, block, x, z, nz, nx = 0, extra = {}) {
+  const { frame, shared, readables, labels, section, doors } = ctx;
+  const info = { kind: 'door', title: target, section: section?.title, block, ...extra };
   const opening = new THREE.Mesh(shared.doorVoidGeo, shared.doorVoid);
-  frame.place(opening, x, 0, z, 0, nz);
+  frame.place(opening, x, 0, z, nx, nz);
   opening.userData.read = info;
   readables.push(opening);
-  frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.stone), x, 0, z, 0, nz);
+  frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.stone), x, 0, z, nx, nz);
   const plaque = labelMesh(shared.doorLabelGeo);
-  frame.place(plaque, x, 2.75, z, 0, nz);
-  labels.add(plaque, () => drawSign(target, { w: 192, h: 48, maxSize: 20 }));
+  frame.place(plaque, x, 2.75, z, nx, nz);
+  const plaqueText = extra.back ? `← ${target}` : target;
+  labels.add(plaque, () => drawSign(plaqueText, { w: 192, h: 48, maxSize: 20 }));
   plaque.userData.read = info;
   readables.push(plaque);
+  const pos = frame.toWorld(x, z);
+  const normal = frame.toWorld(nx, nz); // rotating a direction works the same
+  doors.push({ title: target, back: !!extra.back, x: pos.x, z: pos.z, nx: normal.x, nz: normal.z });
+}
+
+// Is the player walking into this door? They must be right at it, within
+// its width, and facing it (so brushing past along a wall doesn't count).
+function enteringDoor(door, pos, yaw) {
+  const dx = pos.x - door.x;
+  const dz = pos.z - door.z;
+  const ahead = dx * door.nx + dz * door.nz; // distance in front of the door
+  const side = Math.abs(dx * -door.nz + dz * door.nx); // distance to one side
+  const facing = Math.sin(yaw) * door.nx + Math.cos(yaw) * door.nz; // 1 = facing it
+  return ahead < 0.45 && ahead > -0.5 && side < 0.6 && facing > 0.5;
 }
 
 // ---------------------------------------------------------------------------
@@ -277,7 +299,7 @@ function addDoor(ctx, target, block, x, z, nz) {
 function buildWingRoom(frame, section, wallMat, shared, z0) {
   const ctx = {
     frame, section, wallMat, shared,
-    colliders: [], readables: [], labels: new LabelSet(),
+    colliders: [], readables: [], labels: new LabelSet(), doors: [],
   };
   const { colliders, readables, labels } = ctx;
   const H = WING_H;
@@ -330,13 +352,14 @@ function buildWingRoom(frame, section, wallMat, shared, z0) {
     }
   }
 
-  return { colliders, readables, labels, solids: frame.solids };
+  return { colliders, readables, labels, doors: ctx.doors, solids: frame.solids };
 }
 
 // ---------------------------------------------------------------------------
 // The whole museum.
 
-export function buildMuseum(scene, article) {
+// options.backTo: title of the previous article, for a door back to it.
+export function buildMuseum(scene, article, options = {}) {
   const root = new THREE.Group();
   scene.add(root);
   const shared = makeShared();
@@ -352,6 +375,7 @@ export function buildMuseum(scene, article) {
   const staticColliders = [];
   const staticPickables = [];
   const staticLabels = new LabelSet();
+  const staticDoors = [];
   const rotundaWall = ps1(new THREE.MeshLambertMaterial({ map: wallTexture(), color: 0xd8c8a8 }));
   const rooms = [];
 
@@ -368,6 +392,13 @@ export function buildMuseum(scene, article) {
     if (!section) {
       frame.wall(rotundaWall, -wallEnd, -apothem, wallEnd, -apothem, ROTUNDA_H, staticColliders);
       staticPickables.push(...frame.solids);
+      if (k === 0 && options.backTo) {
+        // The entrance wall has a door back to the previous article.
+        const ctx = {
+          frame, shared, readables: staticPickables, labels: staticLabels, doors: staticDoors,
+        };
+        addDoor(ctx, options.backTo, null, 0, -apothem + ON_WALL, 1, 0, { back: true });
+      }
       continue;
     }
 
@@ -440,16 +471,43 @@ export function buildMuseum(scene, article) {
   return {
     colliders,
     pickables,
-    spawn: { x: 0, z: apothem - 2, yaw: 0 },
+    spawn: { x: 0, z: apothem - 2.5, yaw: 0 },
     fogFar: CORRIDOR - 1,
+    onDoor: null, // set by main.js: called with a door when you walk into it
 
-    update(playerPos) {
+    // Finds the door to `title` and returns a spot just in front of it,
+    // facing away from it. Used when coming back to an article.
+    spotBeforeDoor(title) {
+      for (const room of rooms) {
+        const door = room.doors.find((d) => d.title === title);
+        if (door) {
+          activate(room);
+          return {
+            x: door.x + door.nx * 1.6,
+            z: door.z + door.nz * 1.6,
+            yaw: Math.atan2(-door.nx, -door.nz),
+          };
+        }
+      }
+      return null;
+    },
+
+    update(playerPos, yaw) {
       // Entering a corridor makes that wing the real one.
       for (const room of rooms) {
         const p = room.frame.toLocal(playerPos.x, playerPos.z);
         if (Math.abs(p.x) < MOUTH && p.z < -apothem + 0.2 && p.z > roomStart) {
           activate(room);
           break;
+        }
+      }
+      // Walking into a door?
+      if (this.onDoor && yaw !== undefined) {
+        for (const door of [...staticDoors, ...(active?.doors ?? [])]) {
+          if (enteringDoor(door, playerPos, yaw)) {
+            this.onDoor(door);
+            break;
+          }
         }
       }
       const budget = { left: 4 }; // label images drawn per frame

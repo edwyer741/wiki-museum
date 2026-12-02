@@ -29,11 +29,18 @@
       </div>
     </div>
 
+    <!-- Covers the screen while traveling to another article. -->
+    <div id="transition">
+      <div class="transition-kicker"></div>
+      <div class="transition-title"></div>
+    </div>
+
     <!-- Shown until the player clicks; shown again on pause (Esc). -->
     <div id="start-screen">
       <h1>WIKI MUSEUM</h1>
       <p id="status">Loading…</p>
       <p id="enter" class="blink hidden">CLICK TO ENTER</p>
+      <p id="path" class="hidden"></p>
       <p class="hint">WASD move &middot; Mouse look &middot; Shift sprint &middot; E read &middot; Esc pause</p>
       <form id="article-form">
         <input id="article-input" type="text" placeholder="Visit another article…" aria-label="Article title" />

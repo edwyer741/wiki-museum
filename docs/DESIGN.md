@@ -70,7 +70,8 @@ scattered. A player should be able to reason: "this link is probably in the
             └──────────┘  └──────────┘
   ```
 
-  A stand near each room's entrance shows the start of the paragraph. The
+  A stand near each room's entrance shows the start of the paragraph, on a
+  panel sized to fit its text (short text gets a small panel). The
   doors for **that paragraph's links** line the room's side walls, with
   space between them. A paragraph with more than 12 links continues in the
   next room. An aisle holds up to 5 rooms; a longer subsection continues in a
@@ -103,12 +104,28 @@ layout only needs its own planning and building functions (see
   and also sit on freestanding partitions in the middle, so you weave between
   them.
 
-### 3.4 Labyrinth and loading
+### 3.4 Traveling between articles (built in Milestone 3)
+
+- **Walking into a door** while facing it takes you to that article. Walking
+  past a door along a wall doesn't trigger it.
+- **Transition.** The screen fades to the fog color and shows "Entering" and
+  the destination's title while the article loads (at least about 1 second),
+  then fades into the new museum's rotunda. *Possible polish later: a short
+  walkable corridor instead of a fade.*
+- **Back door.** The rotunda's entrance wall has a door back to the previous
+  article ("← Octopus"). Going back puts you in front of the door you left
+  through, facing into its room. *Race rules (Milestone 4) may limit this.*
+- **Path log.** The pause screen shows the articles visited so far
+  ("Octopus → Squid → ..."). The address bar also updates, so refreshing the
+  page reloads the current article.
+- If an article fails to load, the transition screen says so, and you're
+  put back just outside the door.
+
+### 3.5 Labyrinth and loading
 
 - Only **one article is loaded at a time**. Walking through a door unloads the
-  current museum and builds the next one.
-- A short **transition corridor** (or elevator) behind each door hides the
-  time it takes to fetch and build the next article.
+  current museum and builds the next one. Articles already visited are kept
+  in memory, so going back is instant.
 - **Only one wing exists at a time.** Wings are allowed to overlap in space.
   Walking into a wing's corridor makes that wing the real one and removes the
   previous one. The corridors are longer than the fog distance, so the swap is
@@ -151,7 +168,38 @@ resolution, so the screen helps:
   full paragraph, with link words in blue. For a door, it shows the paragraph
   the link comes from, with that link highlighted.
 - In the world, stands show the start of their paragraph and door plaques
-  show titles, mainly as decoration and for recognizing things at a glance.
+  show titles. Playtesting: players like seeing the text on the walls, even
+  though it's only readable up close.
+- The title box sits **just below the crosshair** (not in a corner), centered,
+  and grows downward only for long titles. Ranges: doors 11 m, signs 15 m,
+  text stands 6 m.
+
+## 5b. Images (planned)
+
+Show the article's own images in the museum, like the text: hard to make out
+from afar (PS1 resolution), clear up close, and **E opens the full image** in
+a sharp 2D window.
+
+What we checked and decided:
+
+- **Source.** Images come from the article's own HTML, so only images in the
+  article are used. Skip tiny icons (edit pencils, flags in tables) and
+  non-image media (audio, video).
+- **Loading into 3D.** Wikipedia's image servers allow web pages to use their
+  images as 3D textures (they send `access-control-allow-origin: *`), so this
+  works directly from the browser.
+- **Size and speed.** Use Wikipedia's ready-made small thumbnails (around
+  250 px wide) on the walls, loaded only when near (like text), and a larger
+  version (around 960 px) only when the player presses E. Wikimedia asks apps
+  to use its standard thumbnail sizes, so we pick those, not custom ones.
+- **Placement.** An image belongs to the paragraph it sits next to in the
+  article, so it hangs in that paragraph's room, for example on the far wall
+  beside the doorway.
+- **Licensing.** Most images are freely licensed, but each needs credit
+  (author and license), and some English Wikipedia images are "non-free"
+  (logos, album covers) used under fair use. Plan: fetch each image's credit
+  and license with one extra API request per article (up to 50 images per
+  request), show the credit in the E window, and leave out non-free images.
 
 ## 6. Race rules
 
@@ -192,7 +240,8 @@ kept reasonable (no request floods).
    wings with labeled doors. ✓ (Choose the article with `?article=` in the
    address, or the box on the start screen.)
 3. **Doors work.** Walking through a door loads the linked article, with a
-   transition corridor. ← *next*
+   transition screen, a back door, and a path log. ✓
+   - **Images** in the museum (see 5b). ← *next*
 4. **A race.** Start and goal, timer, path log, win screen.
 5. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 6. **Multiplayer.** Lobbies and shared races.

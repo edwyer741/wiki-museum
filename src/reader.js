@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 // How close you must be for each kind of thing to be named (meters).
-const RANGE = { door: 8, sign: 12, text: 4.5 };
+const RANGE = { door: 11, sign: 15, text: 6 };
 
 export class Reader {
   constructor(camera, controls) {
@@ -61,7 +61,11 @@ export class Reader {
   showTarget(info) {
     this.box.classList.toggle('hidden', !info);
     if (!info) return;
-    if (info.kind === 'door') {
+    if (info.kind === 'door' && info.back) {
+      this.boxKicker.textContent = 'Back to';
+      this.boxTitle.textContent = info.title;
+      this.boxAction.textContent = 'Walk through to go back';
+    } else if (info.kind === 'door') {
       this.boxKicker.textContent = 'Door to';
       this.boxTitle.textContent = info.title;
       this.boxAction.textContent = '[E] see where this link comes from';
@@ -79,9 +83,12 @@ export class Reader {
   open(info) {
     this.body.replaceChildren();
     this.heading.textContent = info.title;
-    if (info.kind === 'door') {
+    if (info.kind === 'door' && info.back) {
+      this.kicker.textContent = 'Back door';
+      this.foot.textContent = 'Walk through this door to go back · [E] close';
+    } else if (info.kind === 'door') {
       this.kicker.textContent = `Door · ${info.section}`;
-      this.foot.textContent = 'Doors open in Milestone 3 · [E] close';
+      this.foot.textContent = 'Walk through the door to visit this article · [E] close';
     } else if (info.kind === 'sign') {
       this.kicker.textContent = info.wing ? `Wing ${info.wing}` : info.section ?? 'Sign';
       this.foot.textContent = '[E] close';

@@ -22,6 +22,7 @@ export class PlayerControls {
     this.keys = new Set();
     this.bobTime = 0;
     this.locked = false;
+    this.frozen = false; // true while traveling between articles
 
     camera.rotation.order = 'YXZ'; // turn left/right first, then tilt up/down
 
@@ -83,7 +84,7 @@ export class PlayerControls {
   update(dt) {
     let forward = 0;
     let strafe = 0;
-    if (this.locked) {
+    if (this.locked && !this.frozen) {
       if (this.keys.has('KeyW')) forward += 1;
       if (this.keys.has('KeyS')) forward -= 1;
       if (this.keys.has('KeyD')) strafe += 1;

@@ -81,15 +81,27 @@ export function drawSign(text, options = {}) {
   return canvas;
 }
 
+// The image size (in pixels) a text panel needs: just big enough for its
+// lines, so short text gets a small panel instead of a mostly empty one.
+export function panelSize(lines) {
+  measurer.font = PANEL.font;
+  const widest = Math.max(...lines.map((l) => measurer.measureText(l).width));
+  return {
+    w: Math.min(PANEL.w, Math.max(96, Math.ceil(widest) + PANEL.pad * 2 + 2)),
+    h: PANEL.pad * 2 + lines.length * PANEL.lineH,
+  };
+}
+
 // A text panel: up to PANEL_LINES lines of left-aligned text.
 export function drawPanel(lines) {
-  const canvas = makeCanvas(PANEL.w, PANEL.h);
+  const { w, h } = panelSize(lines);
+  const canvas = makeCanvas(w, h);
   const g = canvas.getContext('2d');
   g.fillStyle = '#ece2c8';
-  g.fillRect(0, 0, PANEL.w, PANEL.h);
+  g.fillRect(0, 0, w, h);
   g.strokeStyle = '#6a5030';
   g.lineWidth = 4;
-  g.strokeRect(2, 2, PANEL.w - 4, PANEL.h - 4);
+  g.strokeRect(2, 2, w - 4, h - 4);
   g.fillStyle = '#20160c';
   g.font = PANEL.font;
   g.textBaseline = 'top';
