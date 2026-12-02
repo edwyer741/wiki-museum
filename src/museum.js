@@ -93,6 +93,21 @@ const CROSS_SLOT = (OPENING + HALF_IN) / 2; // a picture beside a doorway
 const DEAD_END_SLOT = HALF_IN - 1.35; // side pictures on a solid end wall
 const MAX_REPEATS = 4; // most times one picture appears in one wing
 
+// Pillared halls: a long subsection is one big room instead of a room chain.
+// Each room's worth of a paragraph is a "slice" across the hall: a pillar
+// (its display block, floor to ceiling) in the middle, and a bay on each
+// side wall for its doors. Short walls ("fins") jut out between bays; nothing
+// spans the hall, so it stays one open room.
+const HALL_MIN_ROOMS = 6; // a subsection this big becomes a hall
+const HALL_MAX_SLICES = 10; // longer ones continue in a "(cont.)" hall
+const PILLARED_HALF = 6; // half the hall's inside width
+const PILLARED_H = 6.5; // hall ceiling height (the rest of the wing is WING_H)
+const FIN_D = 1.5; // how far fins jut out from the side walls
+const FIN_T = 0.4; // fin thickness
+const MIN_SLICE = 7; // shortest slice (keeps 5.4 m between pillars)
+const HIGH_GAP = 3.5; // spacing of the high row of pictures above the doors
+const HALL_CROSS = (OPENING + PILLARED_HALF) / 2; // pictures beside the hall's entrance
+
 // The display in the middle of each room: a block with pictures on all
 // sides. The side facing the entrance also has the paragraph's text, under
 // its picture (press E to read it; it isn't meant to be read from afar).
@@ -109,6 +124,8 @@ const KIOSK_TOP_FIT = { w: 2.3, h: 1.25, y: 2.2 }; // above text
 const KIOSK_FULL_FIT = { w: 2.3, h: 2.5, y: 1.55 }; // a whole side
 const KIOSK_END_FIT = { w: 1.35, h: 2.4, y: 1.6 };
 const CENTERPIECE_FIT = { w: 2.0, h: 2.8, y: 1.75 }; // rotunda's middle
+const HIGH_FIT = { w: 2.4, h: 1.4, y: 5.4 }; // a hall's high row, above the plaques
+const FIN_FIT = { w: 1.1, h: 1.6, y: 1.9 }; // on the face of a fin
 
 // ---------------------------------------------------------------------------
 // Planning: decide what goes where, before building anything.
@@ -238,6 +255,50 @@ function layoutRoom(room, deadEnd) {
   }
 }
 
+// The same for one slice of a pillared hall. first/last: the slice at the
+// hall's entrance or far wall (the others have fins at both ends).
+function layoutSlice(room, first, last) {
+  const walls = [[], []];
+  for (const cluster of room.clusters) {
+    const w = wallLength(walls[0]) <= wallLength(walls[1]) ? 0 : 1;
+    walls[w].push({ cluster, width: cluster.length * DOOR_PITCH });
+  }
+  room.length = Math.max(MIN_SLICE, FIN_T + DOOR_START + Math.max(...walls.map(wallLength)) + DOOR_END);
+  // Doors and pictures on each bay wall, clear of the fins at both ends.
+  room.walls = walls.map((items) => {
+    const placed = fillWall(items, room.length - FIN_T - DOOR_START - DOOR_END);
+    for (const it of placed) it.t += FIN_T / 2;
+    return placed;
+  });
+
+  const high = [];
+  const count = Math.max(1, Math.floor((room.length - FIN_T) / HIGH_GAP));
+  for (let i = 0; i < count; i++) {
+    const t = FIN_T / 2 + ((i + 0.5) * (room.length - FIN_T)) / count;
+    for (const wall of [0, 1]) high.push({ kind: 'high', wall, t });
+  }
+  const fins = [];
+  for (const wall of [0, 1]) {
+    if (!last) fins.push({ kind: 'fin', wall, end: 1 }); // the fin ahead, facing back
+    if (!first) fins.push({ kind: 'fin', wall, end: 0 }); // the fin behind, facing ahead
+  }
+  room.spots = [
+    { kind: 'kiosk', face: 'front' },
+    ...(last ? [{ kind: 'far', z: 0 }] : []),
+    { kind: 'kiosk', face: 'back' },
+    ...(last ? [{ kind: 'far', z: HALL_CROSS }, { kind: 'far', z: -HALL_CROSS }] : []),
+    { kind: 'kiosk', face: 'end', side: 1 },
+    { kind: 'kiosk', face: 'end', side: -1 },
+    ...fins,
+    ...high,
+    ...(first ? [{ kind: 'entrance', z: HALL_CROSS }, { kind: 'entrance', z: -HALL_CROSS }] : []),
+  ];
+  const side = room.walls.map((items) => items.filter((it) => !it.cluster));
+  for (let i = 0; i < Math.max(side[0].length, side[1].length); i++) {
+    for (const items of side) if (items[i]) room.spots.push(items[i]);
+  }
+}
+
 // Hangs pictures in every spot of a wing's rooms:
 //  1. The wing's own pictures, in (or as near as possible to) the room of
 //     the paragraph they belong to.
@@ -297,9 +358,10 @@ function compare(a, b) {
   return 0;
 }
 
-// Groups a section's paragraphs into aisles: one per subsection, split into
-// "(cont.)" aisles when they get too long. pool: all the article's pictures.
-export function planRoomChains(section, pool = []) {
+// Groups a section's paragraphs into aisles: one per subsection. A big
+// subsection is a pillared hall; others are room chains. Either continues
+// in a "(cont.)" aisle when too long. pool: all the article's pictures.
+export function planAisles(section, pool = []) {
   const groups = [];
   let group = { name: section.title, blocks: [] };
   for (const block of section.blocks) {
@@ -315,21 +377,24 @@ export function planRoomChains(section, pool = []) {
   const aisles = [];
   const rooms = [];
   for (const g of groups) {
-    let aisle = null;
-    for (const block of g.blocks) {
-      for (const room of paragraphRooms(block)) {
-        if (!aisle || aisle.rooms.length >= MAX_ROOMS) {
-          aisle = { name: aisle ? `${g.name} (cont.)` : g.name, rooms: [] };
-          aisles.push(aisle);
-        }
-        aisle.rooms.push(room);
-        rooms.push(room);
-      }
+    const own = g.blocks.flatMap(paragraphRooms);
+    rooms.push(...own);
+    const hall = own.length >= HALL_MIN_ROOMS;
+    // Long subsections split evenly (13 rooms -> 7 + 6, not 10 + 3).
+    const parts = Math.ceil(own.length / (hall ? HALL_MAX_SLICES : MAX_ROOMS));
+    for (let i = 0; i < parts; i++) {
+      aisles.push({
+        kind: hall ? 'hall' : 'chain',
+        name: i ? `${g.name} (cont.)` : g.name,
+        rooms: own.slice(Math.round((i * own.length) / parts), Math.round(((i + 1) * own.length) / parts)),
+      });
     }
   }
   for (const a of aisles) {
-    a.rooms.forEach((room, r) => layoutRoom(room, r === a.rooms.length - 1));
+    const last = a.rooms.length - 1;
+    a.rooms.forEach((room, r) => (a.kind === 'hall' ? layoutSlice(room, r === 0, r === last) : layoutRoom(room, r === last)));
     a.length = a.rooms.reduce((sum, r) => sum + r.length, 0);
+    a.width = a.kind === 'hall' ? PILLARED_HALF * 2 : HALF_IN * 2;
   }
   hangPictures(rooms, pool);
   return aisles;
@@ -559,7 +624,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
   };
   const { colliders, readables, labels } = ctx;
   const H = WING_H;
-  const aisles = planRoomChains(section, pool);
+  const aisles = planAisles(section, pool);
   const slots = Math.max(1, Math.ceil(aisles.length / 2));
   const zEnd = z0 - 2 - slots * SLOT;
   const slotTop = (m) => z0 - 1 - m * SLOT; // z where slot m starts
