@@ -10,11 +10,34 @@
     <!-- The 3D game draws into this canvas. -->
     <canvas id="game"></canvas>
 
-    <!-- Shown until the player clicks; hidden while playing. -->
+    <!-- In-game helpers: a center dot, and "[E] Read" when looking at text. -->
+    <div id="crosshair"></div>
+    <div id="hint" class="hidden"></div>
+
+    <!-- The reading window, opened with E. -->
+    <div id="reader" class="hidden">
+      <div class="reader-box">
+        <div class="reader-kicker"></div>
+        <h2></h2>
+        <div class="reader-body"></div>
+        <div class="reader-foot"></div>
+      </div>
+    </div>
+
+    <!-- Shown until the player clicks; shown again on pause (Esc). -->
     <div id="start-screen">
       <h1>WIKI MUSEUM</h1>
-      <p class="blink">CLICK TO ENTER</p>
-      <p class="hint">WASD move &middot; Mouse look &middot; Shift sprint &middot; Esc pause</p>
+      <p id="status">Loading…</p>
+      <p id="enter" class="blink hidden">CLICK TO ENTER</p>
+      <p class="hint">WASD move &middot; Mouse look &middot; Shift sprint &middot; E read &middot; Esc pause</p>
+      <form id="article-form">
+        <input id="article-input" type="text" placeholder="Visit another article…" aria-label="Article title" />
+        <button type="submit">Go</button>
+      </form>
+      <p class="credit">
+        Article text from <a id="source-link" href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>,
+        available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+      </p>
     </div>
 
     <script type="module" src="/src/main.js"></script>

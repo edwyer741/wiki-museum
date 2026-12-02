@@ -1,0 +1,142 @@
+// Text drawn onto small images (canvases) that hang in the museum:
+// signs, door titles and text panels.
+//
+// A big article can have hundreds of labels, so they are created lazily:
+// a label's image is only drawn when the player gets close, and thrown away
+// again when they walk far off. (Fog hides anything far away anyway.)
+
+import * as THREE from 'three';
+import { pixelTexture } from './ps1.js';
+
+const measurer = document.createElement('canvas').getContext('2d');
+
+// Text panel image size and font. Panels show up to PANEL_LINES lines.
+export const PANEL = {
+  w: 256,
+  h: 160,
+  pad: 8,
+  font: 'bold 13px Arial, sans-serif',
+  lineH: 15,
+};
+export const PANEL_LINES = Math.floor((PANEL.h - PANEL.pad * 2) / PANEL.lineH);
+
+// Breaks text into lines no wider than maxWidth pixels.
+// A "\n" in the text always starts a new line (used for list items).
+export function wrapText(text, font, maxWidth) {
+  measurer.font = font;
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(' ').filter(Boolean)) {
+      const test = line ? `${line} ${word}` : word;
+      if (line && measurer.measureText(test).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+function makeCanvas(w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+
+// A sign: text centered, made as large as fits (up to 3 lines).
+export function drawSign(text, options = {}) {
+  const {
+    w = 256, h = 64, bg = '#2a1a10', fg = '#f0d080', border = '#c89040',
+    maxSize = 28,
+  } = options;
+  const canvas = makeCanvas(w, h);
+  const g = canvas.getContext('2d');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = border;
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, w - 4, h - 4);
+  g.fillStyle = fg;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+
+  const maxWidth = w - 16;
+  let size = maxSize;
+  let lines = [];
+  for (; size >= 8; size--) {
+    const font = `bold ${size}px Arial, sans-serif`;
+    lines = wrapText(text, font, maxWidth);
+    const fitsWidth = lines.every((l) => measurer.measureText(l).width <= maxWidth);
+    if (fitsWidth && lines.length <= 3 && lines.length * size * 1.15 <= h - 10) break;
+  }
+  g.font = `bold ${size}px Arial, sans-serif`;
+  const lineH = size * 1.15;
+  const top = h / 2 - ((lines.length - 1) * lineH) / 2;
+  lines.forEach((line, i) => g.fillText(line, w / 2, top + i * lineH, maxWidth));
+  return canvas;
+}
+
+// A text panel: up to PANEL_LINES lines of left-aligned text.
+export function drawPanel(lines) {
+  const canvas = makeCanvas(PANEL.w, PANEL.h);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#ece2c8';
+  g.fillRect(0, 0, PANEL.w, PANEL.h);
+  g.strokeStyle = '#6a5030';
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, PANEL.w - 4, PANEL.h - 4);
+  g.fillStyle = '#20160c';
+  g.font = PANEL.font;
+  g.textBaseline = 'top';
+  lines.forEach((line, i) => g.fillText(line, PANEL.pad, PANEL.pad + i * PANEL.lineH));
+  return canvas;
+}
+
+// Keeps track of labels and draws or discards their images by distance.
+export class LabelSet {
+  constructor() {
+    this.items = [];
+  }
+
+  // mesh: a flat mesh with its own material. draw: returns a canvas.
+  // near: distance at which the label appears.
+  add(mesh, draw, near = 16) {
+    mesh.visible = false;
+    mesh.updateWorldMatrix(true, false);
+    mesh.userData.worldPos = new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
+    mesh.userData.draw = draw;
+    mesh.userData.near = near;
+    this.items.push(mesh);
+  }
+
+  update(playerPos) {
+    for (const mesh of this.items) {
+      const { worldPos, near } = mesh.userData;
+      const d = worldPos.distanceTo(playerPos);
+      if (!mesh.material.map && d < near) this.load(mesh);
+      else if (mesh.material.map && d > near + 8) this.unload(mesh);
+    }
+  }
+
+  load(mesh) {
+    mesh.material.map = pixelTexture(mesh.userData.draw(), false);
+    mesh.material.needsUpdate = true;
+    mesh.visible = true;
+  }
+
+  unload(mesh) {
+    mesh.material.map.dispose();
+    mesh.material.map = null;
+    mesh.material.needsUpdate = true;
+    mesh.visible = false;
+  }
+
+  unloadAll() {
+    for (const mesh of this.items) if (mesh.material.map) this.unload(mesh);
+  }
+}

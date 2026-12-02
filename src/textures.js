@@ -38,15 +38,16 @@ export function floorTexture() {
   return pixelTexture(c);
 }
 
-// Plaster wall with a darker trim band along the bottom.
+// Light gray plaster. Each wing tints it with its own color.
 export function wallTexture() {
   const c = makeCanvas();
   const g = c.getContext('2d');
   const rand = makeNoise(42);
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
-      const n = Math.floor(rand() * 14);
-      g.fillStyle = `rgb(${150 + n},${60 + n},${55 + n})`;
+      const n = Math.floor(rand() * 22);
+      const v = 200 + n;
+      g.fillStyle = `rgb(${v},${v},${v})`;
       g.fillRect(x, y, 1, 1);
     }
   }
@@ -83,25 +84,4 @@ export function stoneTexture() {
     }
   }
   return pixelTexture(c);
-}
-
-// A wall sign. This is our first test of "text on the walls":
-// can players read it at PS1 resolution?
-export function plaqueTexture(title, lines = []) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#2a1a10';
-  g.fillRect(0, 0, 256, 128);
-  g.strokeStyle = '#c89040';
-  g.lineWidth = 6;
-  g.strokeRect(3, 3, 250, 122);
-  g.fillStyle = '#f0d080';
-  g.textAlign = 'center';
-  g.font = 'bold 26px "Courier New", monospace';
-  g.fillText(title, 128, 42);
-  g.font = 'bold 16px "Courier New", monospace';
-  lines.forEach((line, i) => g.fillText(line, 128, 72 + i * 20));
-  return pixelTexture(c, false);
 }

@@ -1,0 +1,141 @@
+// Building blocks for museum geometry: walls, floors and wall-mounted items.
+//
+// Each wing of the museum is built in its own "frame": a rotated coordinate
+// system where the wing always points the same way (toward -z). The frame
+// then turns the whole wing to face its direction around the rotunda.
+// This keeps the layout code simple: wings are always built "pointing north".
+
+import * as THREE from 'three';
+
+export const TILE = 2; // meters covered by one texture repeat
+export const WALL_T = 0.3; // wall thickness
+
+// Stretches a box's texture coordinates so textures repeat every TILE meters.
+function tileBoxUVs(geometry, w, h, d) {
+  const uv = geometry.attributes.uv;
+  const index = geometry.index.array;
+  // Box faces in order: +x, -x, +y, -y, +z, -z. Each face's real size:
+  const sizes = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  geometry.groups.forEach((group, face) => {
+    const [su, sv] = sizes[face];
+    const seen = new Set();
+    for (let i = group.start; i < group.start + group.count; i++) {
+      const v = index[i];
+      if (seen.has(v)) continue;
+      seen.add(v);
+      uv.setXY(v, (uv.getX(v) * su) / TILE, (uv.getY(v) * sv) / TILE);
+    }
+  });
+}
+
+// A collision line segment in world space. r = how thick it is.
+function segment(a, b, r) {
+  return { ax: a.x, az: a.z, bx: b.x, bz: b.z, r };
+}
+
+export class Frame {
+  constructor(parent, angle) {
+    this.group = new THREE.Group();
+    this.group.rotation.y = angle;
+    parent.add(this.group);
+    this.cos = Math.cos(angle);
+    this.sin = Math.sin(angle);
+  }
+
+  // Converts frame coordinates to world coordinates, and back.
+  toWorld(x, z) {
+    return { x: x * this.cos + z * this.sin, z: -x * this.sin + z * this.cos };
+  }
+
+  toLocal(x, z) {
+    return { x: x * this.cos - z * this.sin, z: x * this.sin + z * this.cos };
+  }
+
+  // A solid box. Adds collision to "colliders" if given.
+  box(material, x, y, z, w, h, d, colliders) {
+    const segs = (size) => Math.max(1, Math.round(size / 2)); // for PS1 wobble
+    const geometry = new THREE.BoxGeometry(w, h, d, segs(w), segs(h), segs(d));
+    tileBoxUVs(geometry, w, h, d);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    this.group.add(mesh);
+    if (colliders) {
+      const hw = w / 2;
+      const hd = d / 2;
+      if (Math.min(w, d) <= 0.6) {
+        // Thin wall: one line down its middle.
+        const [a, b] =
+          w >= d ? [[x - hw, z], [x + hw, z]] : [[x, z - hd], [x, z + hd]];
+        colliders.push(
+          segment(this.toWorld(...a), this.toWorld(...b), Math.min(hw, hd)),
+        );
+      } else {
+        // Chunky box: its four edges.
+        const c = [[x - hw, z - hd], [x + hw, z - hd], [x + hw, z + hd], [x - hw, z + hd]]
+          .map((p) => this.toWorld(...p));
+        for (let i = 0; i < 4; i++) colliders.push(segment(c[i], c[(i + 1) % 4], 0));
+      }
+    }
+    return mesh;
+  }
+
+  // A wall along a straight line from (x1, z1) to (x2, z2).
+  // The line must run along x or along z. The wall is centered on the line.
+  wall(material, x1, z1, x2, z2, height, colliders, y0 = 0) {
+    const w = Math.abs(x2 - x1) || WALL_T;
+    const d = Math.abs(z2 - z1) || WALL_T;
+    if (w < 0.01 || d < 0.01) return null;
+    return this.box(
+      material, (x1 + x2) / 2, y0 + height / 2, (z1 + z2) / 2, w, height, d, colliders,
+    );
+  }
+
+  // A flat floor (or ceiling) rectangle at height y.
+  rect(material, x1, z1, x2, z2, y, ceiling = false) {
+    const w = Math.abs(x2 - x1);
+    const d = Math.abs(z2 - z1);
+    const geometry = new THREE.PlaneGeometry(
+      w, d, Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(d / 2)),
+    );
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (uv.getX(i) * w) / TILE, (uv.getY(i) * d) / TILE);
+    }
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.rotation.x = ceiling ? Math.PI / 2 : -Math.PI / 2;
+    mesh.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  // A triangle on the floor or ceiling (used for the rotunda's round floor).
+  triangle(material, points, y) {
+    const geometry = new THREE.BufferGeometry();
+    const pos = [];
+    const uv = [];
+    for (const [x, z] of points) {
+      pos.push(x, y, z);
+      uv.push(x / TILE, z / TILE);
+    }
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.computeVertexNormals();
+    // Make the normal point toward the inside of the room.
+    const n = geometry.attributes.normal;
+    const wantUp = y < 1;
+    if ((n.getY(0) > 0) !== wantUp) {
+      for (let i = 0; i < n.count; i++) n.setY(i, -n.getY(i));
+    }
+    const mesh = new THREE.Mesh(geometry, material);
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  // Puts a flat item (sign, panel, door) at a spot, facing direction (nx, nz).
+  place(mesh, x, y, z, nx, nz) {
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = Math.atan2(nx, nz);
+    this.group.add(mesh);
+    return mesh;
+  }
+}

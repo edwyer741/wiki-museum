@@ -5,15 +5,16 @@
 
 const EYE_HEIGHT = 1.6; // meters
 const WALK_SPEED = 3.5; // meters per second
-const SPRINT_SPEED = 6.5;
+const SPRINT_SPEED = 7;
 const PLAYER_RADIUS = 0.35; // how close you can get to walls
 const MOUSE_SENSITIVITY = 0.0022;
+const MAX_STEP = 0.15; // move in small steps so you can't skip through walls
 
 export class PlayerControls {
-  constructor(camera, canvas, colliders) {
+  constructor(camera, canvas) {
     this.camera = camera;
     this.canvas = canvas;
-    this.colliders = colliders;
+    this.colliders = []; // wall line segments, set by the museum
     this.x = 0;
     this.z = 0;
     this.yaw = 0; // left/right look angle
@@ -54,15 +55,28 @@ export class PlayerControls {
     this.pitch = 0;
   }
 
-  // Is a circle at (x, z) overlapping any wall or object?
-  blocked(x, z) {
-    return this.colliders.some(
-      (c) =>
-        x > c.minX - PLAYER_RADIUS &&
-        x < c.maxX + PLAYER_RADIUS &&
-        z > c.minZ - PLAYER_RADIUS &&
-        z < c.maxZ + PLAYER_RADIUS,
-    );
+  // Pushes the player out of any wall they overlap.
+  // Each wall is a line segment; the player is a circle.
+  resolveCollisions() {
+    for (let pass = 0; pass < 3; pass++) {
+      for (const s of this.colliders) {
+        const dx = s.bx - s.ax;
+        const dz = s.bz - s.az;
+        const len2 = dx * dx + dz * dz;
+        let t = len2 ? ((this.x - s.ax) * dx + (this.z - s.az) * dz) / len2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        const cx = s.ax + dx * t; // closest point on the wall
+        const cz = s.az + dz * t;
+        const ox = this.x - cx;
+        const oz = this.z - cz;
+        const dist = Math.hypot(ox, oz);
+        const min = PLAYER_RADIUS + s.r;
+        if (dist < min && dist > 1e-6) {
+          this.x = cx + (ox / dist) * min;
+          this.z = cz + (oz / dist) * min;
+        }
+      }
+    }
   }
 
   // Called every frame. dt = seconds since the last frame.
@@ -78,8 +92,7 @@ export class PlayerControls {
 
     const moving = forward !== 0 || strafe !== 0;
     if (moving) {
-      const sprinting =
-        this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
       const speed = sprinting ? SPRINT_SPEED : WALK_SPEED;
       // Turn "forward/sideways" input into a world direction using the yaw.
       const len = Math.hypot(forward, strafe);
@@ -88,9 +101,12 @@ export class PlayerControls {
       const dx = ((-sin * forward + cos * strafe) / len) * speed * dt;
       const dz = ((-cos * forward - sin * strafe) / len) * speed * dt;
 
-      // Move one axis at a time, so you slide along walls instead of sticking.
-      if (!this.blocked(this.x + dx, this.z)) this.x += dx;
-      if (!this.blocked(this.x, this.z + dz)) this.z += dz;
+      const steps = Math.ceil(Math.hypot(dx, dz) / MAX_STEP);
+      for (let i = 0; i < steps; i++) {
+        this.x += dx / steps;
+        this.z += dz / steps;
+        this.resolveCollisions(); // slide along walls instead of sticking
+      }
       this.bobTime += dt * (sprinting ? 14 : 9);
     }
 
