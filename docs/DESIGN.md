@@ -295,7 +295,12 @@ kept reasonable (no request floods).
    transition screen, a back door, and a path log. ✓
    - **Images** in the museum (see 5b). ✓
    - Path log shown as a framed trail on the pause screen. ✓
-4. **A race.** Start and goal, timer, path log, win screen. ← *next*
+4. **A race.** Start and goal, timer, path log, win screen.
+   - **Room variety by subsection size** (chosen 2026-12-02). ← *next*
+     Like an art museum: small rooms for focused viewing, opening into big
+     rooms for elaborate displays. A short subsection gets a single room, a
+     medium one a room chain, and a long one a pillared hall. Every room
+     still means one paragraph, so the article's structure holds.
 5. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 6. **Multiplayer.** Lobbies and shared races.
 
