@@ -195,6 +195,8 @@ resolution, so the screen helps:
 - Aiming anywhere from the bottom of a door to the top of its plaque names
   it (no gap between door and plaque).
 - **Priorities:** door plaques must stay as readable as possible in 3D.
+  Plaques are as wide as the door spacing allows (1.75 m) and 0.7 m tall,
+  so titles wrap onto two lines of big letters (readable from ~4–5 m).
   Paragraph text on the display blocks doesn't need to be: E shows it.
 
 ## 5b. Images (built)

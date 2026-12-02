@@ -76,6 +76,9 @@ const DOORS_PER_ROOM = 12; // a paragraph with more links continues next room
 const MAX_CLUSTER = 5; // longest row of side-by-side doors
 const DOOR_PITCH = 1.8; // door spacing within a cluster
 const CLUSTER_GAP = 2.2; // extra space between clusters
+const PLAQUE_W = 1.75; // door plaque size (just under DOOR_PITCH wide)
+const PLAQUE_H = 0.7;
+const PLAQUE_TOP = 3.2; // height of a plaque's top edge
 const DOOR_START = 1.0; // empty wall after a room's entrance
 const DOOR_END = 1.0; // empty wall before a room's far wall
 const MIN_ROOM = 7; // shortest room (room for the display in the middle)
@@ -346,8 +349,10 @@ function makeShared() {
     pictureFrame: onWall(ps1(new THREE.MeshLambertMaterial({ color: 0x4a3018 }))),
     doorFrameGeo: mergeGeometries(frameParts),
     doorVoidGeo: new THREE.PlaneGeometry(1.3, 2.3).translate(0, 1.15, 0),
-    doorLabelGeo: new THREE.PlaneGeometry(1.7, 0.42),
-    doorHitGeo: new THREE.PlaneGeometry(1.7, 2.97).translate(0, 1.485, 0),
+    // Door plaques are as wide as doors in a row allow, and tall enough
+    // for two lines of big text, so titles are readable from further away.
+    doorLabelGeo: new THREE.PlaneGeometry(PLAQUE_W, PLAQUE_H),
+    doorHitGeo: new THREE.PlaneGeometry(PLAQUE_W, PLAQUE_TOP).translate(0, PLAQUE_TOP / 2, 0),
     invisible: new THREE.MeshBasicMaterial({ visible: false }), // aimable, never drawn
   };
 }
@@ -511,9 +516,9 @@ function addDoor(ctx, target, block, x, z, nz, nx = 0, extra = {}) {
   frame.place(new THREE.Mesh(shared.doorVoidGeo, shared.doorVoid), x, 0, z, nx, nz);
   frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.stone), x, 0, z, nx, nz);
   const plaque = labelMesh(shared.doorLabelGeo);
-  frame.place(plaque, x, 2.75, z, nx, nz);
+  frame.place(plaque, x, PLAQUE_TOP - PLAQUE_H / 2, z, nx, nz);
   const plaqueText = extra.back ? `← ${target}` : target;
-  labels.add(plaque, () => drawSign(plaqueText, { w: 192, h: 48, maxSize: 20 }));
+  labels.add(plaque, () => drawSign(plaqueText, { w: 192, h: 77, maxSize: 30 }));
   // An invisible panel just in front, from the floor to the top of the
   // plaque: aiming anywhere on the door or its plaque names it (no gap).
   const hit = new THREE.Mesh(shared.doorHitGeo, shared.invisible);
