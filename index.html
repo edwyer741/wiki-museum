@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wiki Museum</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- The 3D game draws into this canvas. -->
+    <canvas id="game"></canvas>
+
+    <!-- Shown until the player clicks; hidden while playing. -->
+    <div id="start-screen">
+      <h1>WIKI MUSEUM</h1>
+      <p class="blink">CLICK TO ENTER</p>
+      <p class="hint">WASD move &middot; Mouse look &middot; Shift sprint &middot; Esc pause</p>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
