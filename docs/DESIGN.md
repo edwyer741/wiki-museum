@@ -49,7 +49,7 @@ scattered. A player should be able to reason: "this link is probably in the
                                     └── aisle: subsection 3 (left) ...
 ```
 
-- **Rotunda (main area).** Where you arrive. It has a high ceiling. The
+- **Rotunda (main area).** Where you arrive. Short hallways (see 3.5) lead to the wings. It has a high ceiling. The
   article title hangs high in the middle (above the centerpiece picture) and
   turns to face you wherever you stand. Each section of the article is a **numbered, labeled doorway** around
   the walls ("1. Introduction", "2. History", ...), in reading order from left
@@ -131,11 +131,23 @@ layout only needs its own planning and building functions (see
 - Only **one article is loaded at a time**. Walking through a door unloads the
   current museum and builds the next one. Articles already visited are kept
   in memory, so going back is instant.
-- **Only one wing exists at a time.** Wings are allowed to overlap in space.
-  Walking into a wing's corridor makes that wing the real one and removes the
-  previous one. The corridors are longer than the fog distance, so the swap is
-  never visible. This keeps huge articles (like "United States") light: about
-  3 ms per frame in testing.
+- **Only one wing exists at a time ("impossible" space).** Wings overlap
+  each other in space, so a map of a whole article would be impossible, but
+  you never see two at once. Walking into a wing's hallway makes that wing
+  the real one and removes the previous one. This keeps huge articles (like
+  "United States") light, and lets each wing take any shape without
+  bumping into the others.
+- **Short hallways.** Each hallway is three small chambers (about 10 m in
+  all), separated by two walls with gaps on alternate sides, so you weave
+  through. No line of sight passes both gaps, so the wing can never be
+  seen from the rotunda; that's what hides the swap. The chambers preview
+  the wing: its pictures on the walls, and a directory sign listing its
+  subsections and how many rooms each has.
+- Rules that keep the trick working: a wing must stay entirely beyond its
+  hallway (never overlapping the rotunda or any hallway), and nothing may
+  ever give a view into two wings at once.
+- *Later:* a minimap can show the current wing, not the whole article.
+  Multiplayer "ghosts" must be matched by wing, not just by position.
 - Text images for signs, panels and door plaques are only drawn when the
   player is nearby: a few per frame, nearest first, starting just beyond the
   fog so they never visibly pop in.

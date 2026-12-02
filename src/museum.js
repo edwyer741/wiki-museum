@@ -48,7 +48,19 @@ const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
 const WING_H = 4.5; // wing ceiling height (m)
 const MOUTH = 1.5; // half the width of rotunda doorways and corridors
-const CORRIDOR = 18; // corridor length; must be longer than the fog distance
+const FOG_FAR = 17; // how far you can see (m)
+
+// Hallways from the rotunda to the wings: three small chambers, with two
+// walls across the hallway that each leave a gap on alternate sides. You
+// weave through them, and no line of sight passes both gaps, so the wing
+// can't be seen from the rotunda. That's what lets every wing be built in
+// the same space (they overlap; only the one you're in exists), with short
+// hallways. (Checked: a sightline through both gaps needs the gaps to be
+// further apart sideways than the hallway allows.)
+const HALL = 2; // half the hallway's width (same as the wing's central hall)
+const CHAMBER = 3.2; // length of each chamber
+const CORRIDOR = CHAMBER * 3; // whole hallway
+const BAFFLE_END = 0.7; // where each cross wall stops; the gap is beyond it
 const SPINE = 2; // half the width of a wing's central hall
 const SLOT = 9.3; // space each aisle takes along the hall (9 m inside)
 const HALF_IN = (SLOT - WALL_T) / 2; // half a room's inside width
@@ -570,11 +582,86 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
     }
   }
 
-  return { colliders, readables, labels, doors: ctx.doors, solids: frame.solids };
+  return { colliders, readables, labels, doors: ctx.doors, solids: frame.solids, aisles };
 }
 
 // ---------------------------------------------------------------------------
 // The whole museum.
+
+// A hallway from the rotunda wall (z = -apothem) to the wing, as seen from
+// above (the rotunda is at the bottom):
+//
+//          wing
+//     |     ...     |
+//     | P         P |   chamber 3
+//     |=======▒  ___|   cross wall B, gap on the left  (▒ = directory sign)
+//     | P         P |   chamber 2
+//     |___  P=======|   cross wall A, gap on the right (P = picture)
+//     | P         P |   chamber 1
+//     ‾‾‾‾|     |‾‾‾‾   rotunda doorway
+//
+// The pictures preview the wing: its own pictures first. The sign lists
+// the wing's subsections.
+function buildHallway(ctx, apothem) {
+  const { frame, shared, wallMat, colliders, readables, labels, section, wingIndex, pool } = ctx;
+  const z0 = -apothem;
+  const zA = z0 - CHAMBER;
+  const zB = zA - CHAMBER;
+  const zEnd = z0 - CORRIDOR;
+  frame.rect(shared.floor, -HALL, z0, HALL, zEnd, 0);
+  frame.rect(shared.ceiling, -HALL, z0, HALL, zEnd, WING_H, true);
+  frame.wall(wallMat, -HALL, z0, -HALL, zEnd, WING_H, colliders);
+  frame.wall(wallMat, HALL, z0, HALL, zEnd, WING_H, colliders);
+  frame.wall(wallMat, -HALL, zA, BAFFLE_END, zA, WING_H, colliders);
+  frame.wall(wallMat, -BAFFLE_END, zB, HALL, zB, WING_H, colliders);
+
+  // Preview pictures: the wing's own first, then others from the article.
+  const own = section.blocks.flatMap((b) => b.images ?? []);
+  const start = (wingIndex * 5) % Math.max(1, pool.length);
+  const others = [...pool.slice(start), ...pool.slice(0, start)];
+  const preview = [...new Map([...own, ...others].map((img) => [img.file, img])).values()];
+  const next = () => preview.shift();
+  const hang = (image, x, z, nx, nz, fit) => {
+    if (image) addPicture(ctx, image, x, z, nx, nz, fit);
+  };
+  const wallX = HALL - ON_WALL;
+  const solidA = (-HALL + BAFFLE_END) / 2; // middle of cross wall A's solid part
+  const solidB = (HALL - BAFFLE_END) / 2;
+  // Facing you through the rotunda doorway: the wing's main picture.
+  hang(next(), solidA, zA + ON_WALL, 0, 1, CROSS_FIT);
+  for (const z of [(z0 + zA) / 2, (zA + zB) / 2, (zB + zEnd) / 2]) {
+    hang(next(), -wallX, z, 1, 0, SIDE_FIT);
+    hang(next(), wallX, z, -1, 0, SIDE_FIT);
+  }
+  hang(next(), solidA, zA - ON_WALL, 0, -1, CROSS_FIT); // seen on the way back
+  hang(next(), solidB, zB - ON_WALL, 0, -1, CROSS_FIT);
+
+  // The directory: the wing's subsections and their sizes, on cross wall B.
+  const counts = new Map();
+  for (const aisle of ctx.aisles) {
+    const name = aisle.name.replace(/ \(cont\.\)$/, '');
+    counts.set(name, (counts.get(name) ?? 0) + aisle.rooms.length);
+  }
+  const headings = [...counts].map(([name, n]) => `${name} · ${n} room${n === 1 ? '' : 's'}`);
+  const fit = (text) => {
+    const lines = wrapText(text, PANEL.font, PANEL.w - PANEL.pad * 2);
+    return lines.length > 1 ? `${lines[0].replace(/\s*\S*$/, '')}…` : lines[0] ?? '';
+  };
+  const lines = [fit(`Wing ${wingIndex + 1}: ${section.title}`), ''];
+  const rows = headings;
+  const room = PANEL_LINES - lines.length;
+  const shown = rows.length > room ? rows.slice(0, room - 1) : rows;
+  lines.push(...shown.map((h) => fit(`· ${h}`)));
+  if (shown.length < rows.length) lines.push(`… and ${rows.length - shown.length} more`);
+  const size = panelSize(lines);
+  const pw = (PANEL_W * size.w) / PANEL.w;
+  const ph = (PANEL_W * size.h) / PANEL.w;
+  const sign = labelMesh(new THREE.PlaneGeometry(pw, ph));
+  frame.place(sign, solidB, 1.7, zB + ON_WALL, 0, 1);
+  labels.add(sign, () => drawPanel(lines));
+  sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
+  readables.push(sign);
+}
 
 // options.backTo: title of the previous article, for a door back to it.
 export function buildMuseum(scene, article, options = {}) {
@@ -641,19 +728,19 @@ export function buildMuseum(scene, article, options = {}) {
     sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
     staticPickables.push(sign);
 
-    // Corridor out to the wing.
+    // The wing itself, hidden until you walk into its hallway.
     const wallMat = shared.wall(wingColor(section, wingIndex, wings.length));
-    frame.rect(shared.floor, -MOUTH, -apothem, MOUTH, roomStart, 0);
-    frame.rect(shared.ceiling, -MOUTH, -apothem, MOUTH, roomStart, WING_H, true);
-    frame.wall(wallMat, -MOUTH, -apothem, -MOUTH, roomStart, WING_H, staticColliders);
-    frame.wall(wallMat, MOUTH, -apothem, MOUTH, roomStart, WING_H, staticColliders);
-    staticPickables.push(...frame.solids);
-
-    // The wing itself, hidden until you walk into its corridor.
     const roomFrame = new Frame(root, frame.group.rotation.y);
     const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool);
     roomFrame.group.visible = false;
     rooms.push({ frame, roomFrame, ...room });
+
+    // Hallway out to the wing.
+    buildHallway({
+      frame, shared, wallMat, section, wingIndex, pool, aisles: room.aisles,
+      colliders: staticColliders, readables: staticPickables, labels: staticLabels,
+    }, apothem);
+    staticPickables.push(...frame.solids);
   }
 
   // The picture at the top of the article stands center stage in the
@@ -712,7 +799,7 @@ export function buildMuseum(scene, article, options = {}) {
     colliders,
     pickables,
     spawn: { x: 0, z: apothem - 2.5, yaw: 0 },
-    fogFar: CORRIDOR - 1,
+    fogFar: FOG_FAR,
     onDoor: null, // set by main.js: called with a door when you walk into it
 
     // Finds the door to `title` and returns a spot just in front of it,
@@ -738,7 +825,7 @@ export function buildMuseum(scene, article, options = {}) {
       // Entering a corridor makes that wing the real one.
       for (const room of rooms) {
         const p = room.frame.toLocal(playerPos.x, playerPos.z);
-        if (Math.abs(p.x) < MOUTH && p.z < -apothem + 0.2 && p.z > roomStart) {
+        if (Math.abs(p.x) < HALL && p.z < -apothem + 0.2 && p.z > roomStart) {
           activate(room);
           break;
         }
