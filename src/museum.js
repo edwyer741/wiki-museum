@@ -503,10 +503,20 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
 // The display block in the middle of a room, at (kx, mid), with pictures on
 // every side. The side facing the entrance also has the paragraph's text
 // (under its picture); the back has the next part of a long paragraph.
-function buildKiosk(ctx, room, kx, mid, s, name) {
+// height: a pillar in a pillared hall goes up to the ceiling (its height).
+function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
   const { frame, shared, colliders, section } = ctx;
-  frame.box(shared.stone, kx, KIOSK_H / 2, mid, KIOSK_D, KIOSK_H, KIOSK_W, colliders);
-  frame.box(shared.stone, kx, KIOSK_H + 0.06, mid, KIOSK_D + 0.24, 0.12, KIOSK_W + 0.24);
+  if (height === KIOSK_H) {
+    frame.box(shared.stone, kx, KIOSK_H / 2, mid, KIOSK_D, KIOSK_H, KIOSK_W, colliders);
+    frame.box(shared.stone, kx, KIOSK_H + 0.06, mid, KIOSK_D + 0.24, 0.12, KIOSK_W + 0.24);
+  } else {
+    // A pillar, with a wider band at the floor and at the ceiling. It pokes
+    // into the ceiling (and the bands past the floor and ceiling), so no two
+    // surfaces lie flat against each other and flicker.
+    frame.box(shared.stone, kx, (height + 0.25) / 2, mid, KIOSK_D, height + 0.25, KIOSK_W, colliders);
+    frame.box(shared.stone, kx, 0.1, mid, KIOSK_D + 0.24, 0.4, KIOSK_W + 0.24);
+    frame.box(shared.stone, kx, height - 0.1, mid, KIOSK_D + 0.24, 0.4, KIOSK_W + 0.24);
+  }
   const fx = KIOSK_D / 2 + 0.04; // front and back faces
   const fz = KIOSK_W / 2 + 0.04; // end faces
   const read = { kind: 'text', title: name, section: section.title, block: room.block };
@@ -580,9 +590,85 @@ function doorway(ctx, wx, top, bottom, height = WING_H) {
   );
 }
 
-// Building one aisle as a pillared hall. (Stand-in until it's built.)
+// Building one aisle as a pillared hall: one tall open room. Each slice
+// has a pillar in the middle and a bay on each side wall; fins jut out
+// between bays (nothing spans the hall).
+//
+//   spine ─┐ ┌────┬────┬────┐
+//          │ │ D  │ D  │ D  │   (fins = the short walls between bays)
+//          └─┤ █    █    █  │   █ = pillar
+//            │ D  │ D  │ D  │
+//            └────┴────┴────┘
 function buildPillaredHall(ctx, aisle, s, top, bottom) {
-  buildRoomChain(ctx, aisle, s, top, bottom);
+  const { frame, shared, wallMat, colliders, readables, labels, section } = ctx;
+  const H = PILLARED_H;
+  const mid = (top + bottom) / 2;
+  const x = (u) => s * (SPINE + u);
+
+  frame.rect(shared.floor, x(0), top, x(aisle.length), bottom, 0);
+  frame.rect(shared.ceiling, x(0), top, x(aisle.length), bottom, H, true);
+
+  // Doorway from the spine (as tall as the hall, above the spine's ceiling),
+  // with the aisle's name above it, and a solid far wall.
+  doorway(ctx, x(0), top, bottom, H);
+  const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
+  frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + WING_H) / 2, mid, -s, 0);
+  labels.add(sign, () => drawSign(aisle.name));
+  sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
+  readables.push(sign);
+  frame.wall(wallMat, x(aisle.length), top, x(aisle.length), bottom, H, colliders);
+
+  // The two bay walls: where their faces are, and which way they face.
+  const faces = [
+    { z: top - ON_WALL, nz: -1, face: top - WALL_T / 2 },
+    { z: bottom + ON_WALL, nz: 1, face: bottom + WALL_T / 2 },
+  ];
+  const finDepth = FIN_D + WALL_T / 2; // from the wall's middle to the fin's tip
+
+  let u = 0;
+  aisle.rooms.forEach((room, r) => {
+    const start = u;
+    u += room.length;
+
+    // Fins at the end of this slice (not after the last one), in stone like
+    // the pillars (in the wall color, they blended into the wall).
+    if (r < aisle.rooms.length - 1) {
+      for (const { nz } of faces) {
+        const wallZ = nz < 0 ? top : bottom;
+        frame.box(shared.stone, x(u), H / 2, wallZ + nz * (finDepth / 2), FIN_T, H + 0.5, finDepth, colliders);
+      }
+    }
+
+    buildKiosk(ctx, room, x(start + room.length / 2), mid, s, aisle.name, H);
+
+    room.walls.forEach((items, w) => {
+      const { z, nz } = faces[w];
+      for (const { cluster, image, t, width } of items) {
+        if (image) addPicture(ctx, image, x(start + t + width / 2), z, 0, nz, SIDE_FIT);
+        cluster?.forEach((target, k) => {
+          addDoor(ctx, target, room.block, x(start + t + k * DOOR_PITCH + DOOR_PITCH / 2), z, nz);
+        });
+      }
+    });
+
+    for (const spot of room.spots) {
+      if (!spot.image) continue;
+      const { kind } = spot;
+      if (kind === 'far') addPicture(ctx, spot.image, x(u) - s * ON_WALL, mid + spot.z, -s, 0, CROSS_FIT);
+      if (kind === 'entrance') addPicture(ctx, spot.image, x(start) + s * ON_WALL, mid + spot.z, s, 0, CROSS_FIT);
+      if (kind === 'high') {
+        const { z, nz } = faces[spot.wall];
+        addPicture(ctx, spot.image, x(start + spot.t), z, 0, nz, HIGH_FIT);
+      }
+      if (kind === 'fin') {
+        // On the side of the fin that faces this slice, halfway out.
+        const { face, nz } = faces[spot.wall];
+        const n = spot.end ? -s : s;
+        const fx = x(spot.end ? u : start) + n * (FIN_T / 2 + 0.04);
+        addPicture(ctx, spot.image, fx, face + nz * (FIN_D / 2), n, 0, FIN_FIT);
+      }
+    }
+  });
 }
 
 // A door on a wall, at (x, z) in frame coordinates, facing (nx, nz).
