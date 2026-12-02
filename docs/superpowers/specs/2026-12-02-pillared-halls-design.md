@@ -56,7 +56,7 @@ still holds: **one paragraph = one part of the hall**.
 ```
 
 - **One slice per room's worth of paragraph.** Each paragraph (or each part
-  of a paragraph with more than 12 links, as now) is a slice across the hall:
+  of a paragraph with more than 8 links, as now) is a slice across the hall:
   a bay on each side wall plus its pillar in the middle. Slices are as long
   as room chain rooms are now (at least 7 m, longer when there are many
   doors), and doors are spread along the bay walls the same way, with

@@ -72,13 +72,18 @@ const ON_WALL = WALL_T / 2 + 0.04; // how far wall items sit from a wall's cente
 
 // Room chain layout
 const MAX_ROOMS = 5; // rooms per aisle before a "(cont.)" aisle starts
-const DOORS_PER_ROOM = 12; // a paragraph with more links continues next room
+const DOORS_PER_ROOM = 8; // a paragraph with more links continues next room
 const MAX_CLUSTER = 5; // longest row of side-by-side doors
-const DOOR_PITCH = 1.8; // door spacing within a cluster
-const CLUSTER_GAP = 2.2; // extra space between clusters
-const PLAQUE_W = 1.75; // door plaque size (just under DOOR_PITCH wide)
-const PLAQUE_H = 0.7;
-const PLAQUE_TOP = 3.2; // height of a plaque's top edge
+// Doors and their plaques are big: the low resolution only lets big
+// letters be read from a distance. Plaques sit just under the ceiling.
+const DOOR_W = 2.2; // the dark opening
+const DOOR_H = 2.7;
+const DOOR_TRIM = 0.15; // width of the stone frame around it
+const PLAQUE_W = 3.5;
+const PLAQUE_H = 1.4;
+const PLAQUE_TOP = DOOR_H + DOOR_TRIM + 0.05 + PLAQUE_H; // height of a plaque's top edge (4.3)
+const DOOR_PITCH = PLAQUE_W + 0.2; // door spacing within a cluster (plaques never touch)
+const CLUSTER_GAP = 3.0; // extra space between clusters
 const DOOR_START = 1.0; // empty wall after a room's entrance
 const DOOR_END = 1.0; // empty wall before a room's far wall
 const MIN_ROOM = 7; // shortest room (room for the display in the middle)
@@ -335,10 +340,12 @@ export function planRoomChains(section, pool = []) {
 
 function makeShared() {
   const wallTex = wallTexture();
+  const postX = (DOOR_W + DOOR_TRIM) / 2 - 0.01; // posts overlap the opening slightly
+  const frameTop = DOOR_H + DOOR_TRIM;
   const frameParts = [
-    new THREE.BoxGeometry(0.15, 2.45, 0.12).translate(-0.72, 1.225, 0),
-    new THREE.BoxGeometry(0.15, 2.45, 0.12).translate(0.72, 1.225, 0),
-    new THREE.BoxGeometry(1.59, 0.15, 0.12).translate(0, 2.375, 0),
+    new THREE.BoxGeometry(DOOR_TRIM, frameTop, 0.12).translate(-postX, frameTop / 2, 0),
+    new THREE.BoxGeometry(DOOR_TRIM, frameTop, 0.12).translate(postX, frameTop / 2, 0),
+    new THREE.BoxGeometry(DOOR_W + DOOR_TRIM * 2 - 0.02, DOOR_TRIM, 0.12).translate(0, frameTop - DOOR_TRIM / 2, 0),
   ];
   return {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
@@ -348,7 +355,7 @@ function makeShared() {
     doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
     pictureFrame: onWall(ps1(new THREE.MeshLambertMaterial({ color: 0x4a3018 }))),
     doorFrameGeo: mergeGeometries(frameParts),
-    doorVoidGeo: new THREE.PlaneGeometry(1.3, 2.3).translate(0, 1.15, 0),
+    doorVoidGeo: new THREE.PlaneGeometry(DOOR_W, DOOR_H).translate(0, DOOR_H / 2, 0),
     // Door plaques are as wide as doors in a row allow, and tall enough
     // for two lines of big text, so titles are readable from further away.
     doorLabelGeo: new THREE.PlaneGeometry(PLAQUE_W, PLAQUE_H),
@@ -518,7 +525,8 @@ function addDoor(ctx, target, block, x, z, nz, nx = 0, extra = {}) {
   const plaque = labelMesh(shared.doorLabelGeo);
   frame.place(plaque, x, PLAQUE_TOP - PLAQUE_H / 2, z, nx, nz);
   const plaqueText = extra.back ? `← ${target}` : target;
-  labels.add(plaque, () => drawSign(plaqueText, { w: 192, h: 77, maxSize: 30 }));
+  labels.add(plaque, () => drawSign(plaqueText, {
+w: 384, h: 154, maxSize: 60 }));
   // An invisible panel just in front, from the floor to the top of the
   // plaque: aiming anywhere on the door or its plaque names it (no gap).
   const hit = new THREE.Mesh(shared.doorHitGeo, shared.invisible);
@@ -538,7 +546,7 @@ function enteringDoor(door, pos, yaw) {
   const ahead = dx * door.nx + dz * door.nz; // distance in front of the door
   const side = Math.abs(dx * -door.nz + dz * door.nx); // distance to one side
   const facing = Math.sin(yaw) * door.nx + Math.cos(yaw) * door.nz; // 1 = facing it
-  return ahead < 0.45 && ahead > -0.5 && side < 0.6 && facing > 0.5;
+  return ahead < 0.45 && ahead > -0.5 && side < DOOR_W / 2 - 0.1 && facing > 0.5;
 }
 
 // ---------------------------------------------------------------------------

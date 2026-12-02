@@ -78,7 +78,7 @@ scattered. A player should be able to reason: "this link is probably in the
   picture (the back has the next part of a long paragraph). The text isn't
   meant to be read from afar: press E. The doors for **that paragraph's
   links** are **spread evenly along the side walls**, with pictures in the
-  gaps between them. A paragraph with more than 12 links continues in the next room. An
+  gaps between them. A paragraph with more than 8 links continues in the next room. An
   aisle holds up to 5 rooms; a longer subsection continues in a "(cont.)"
   aisle.
 - **Door clusters.** Links that sit right next to each other in the text
@@ -195,8 +195,10 @@ resolution, so the screen helps:
 - Aiming anywhere from the bottom of a door to the top of its plaque names
   it (no gap between door and plaque).
 - **Priorities:** door plaques must stay as readable as possible in 3D.
-  Plaques are as wide as the door spacing allows (1.75 m) and 0.7 m tall,
-  so titles wrap onto two lines of big letters (readable from ~4–5 m).
+  The low resolution only lets big letters be read from afar, so plaques
+  are 3.5 × 1.4 m (titles readable from ~7 m) and sit just under the
+  ceiling. Doors are big to match (2.2 × 2.7 m opening). Doors side by side
+  are 3.7 m apart, so plaques never touch.
   Paragraph text on the display blocks doesn't need to be: E shows it.
 
 ## 5b. Images (built)
