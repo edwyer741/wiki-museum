@@ -15,10 +15,15 @@ export const ps1Uniforms = {
 };
 
 // pull: for wall-mounted items (see onWall), meters to move toward the camera.
+// The pull grows a little with distance (the wobble moves things further
+// when they're far away) but is capped well below a wall's thickness.
 const snapCode = (pull) => /* glsl */ `
   #include <project_vertex>
-  ${pull ? `gl_Position = projectionMatrix * vec4(
-    mvPosition.xyz * (1.0 - ${pull.toFixed(3)} / max(length(mvPosition.xyz), 0.5)), 1.0);` : ''}
+  ${pull ? `{
+    float dist = max(length(mvPosition.xyz), 0.5);
+    float pull = min(${pull.toFixed(3)} + 0.006 * dist, ${(pull + 0.12).toFixed(3)});
+    gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - pull / dist), 1.0);
+  }` : ''}
   if (gl_Position.w > 0.0) {
     vec4 snapped = gl_Position;
     snapped.xyz /= snapped.w;
@@ -76,11 +81,13 @@ export function onWall(material, layer = 1) {
 }
 
 // Makes a texture look crunchy: no smoothing, no blending between pixels.
-export function pixelTexture(canvas, repeat = true) {
+// mipmaps: also make pre-shrunk copies for when it's far away and small on
+// screen, so it doesn't shimmer as you move. Up close it's just as crunchy.
+export function pixelTexture(canvas, repeat = true, mipmaps = false) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
+  texture.minFilter = mipmaps ? THREE.NearestMipmapNearestFilter : THREE.NearestFilter;
+  texture.generateMipmaps = mipmaps;
   texture.colorSpace = THREE.SRGBColorSpace;
   if (repeat) {
     texture.wrapS = THREE.RepeatWrapping;

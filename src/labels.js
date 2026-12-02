@@ -204,7 +204,7 @@ export class LabelSet {
   }
 
   show(mesh, canvas) {
-    mesh.material.map = pixelTexture(canvas, false);
+    mesh.material.map = pixelTexture(canvas, false, true);
     mesh.material.needsUpdate = true;
     mesh.visible = true;
   }

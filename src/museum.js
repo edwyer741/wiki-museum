@@ -470,14 +470,25 @@ function addPicture(ctx, image, x, z, nx, nz, fit) {
   const { frame, shared, readables, labels, section } = ctx;
   const w = Math.min(fit.w, fit.h * image.aspect);
   const h = w / image.aspect;
-  // A dark frame, always visible (it also stands in while the picture loads).
-  const border = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, h + 0.16), shared.pictureFrame);
-  frame.place(border, x, fit.y, z, nx, nz);
+  // A dark frame: a ring around the picture, not a panel behind it (with a
+  // panel behind, the two flickered against each other from afar). Its
+  // inner edge matches the picture's edge exactly, so no gap shows.
+  const b = 0.08; // frame width
+  const ring = new THREE.Shape([
+    new THREE.Vector2(-w / 2 - b, -h / 2 - b), new THREE.Vector2(w / 2 + b, -h / 2 - b),
+    new THREE.Vector2(w / 2 + b, h / 2 + b), new THREE.Vector2(-w / 2 - b, h / 2 + b),
+  ]);
+  ring.holes.push(new THREE.Path([
+    new THREE.Vector2(-w / 2, -h / 2), new THREE.Vector2(-w / 2, h / 2),
+    new THREE.Vector2(w / 2, h / 2), new THREE.Vector2(w / 2, -h / 2),
+  ]));
+  frame.place(new THREE.Mesh(new THREE.ShapeGeometry(ring), shared.pictureFrame), x, fit.y, z, nx, nz);
+  // The picture itself; its spot shows the wall until it loads.
   const picture = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
-    onWall(ps1(new THREE.MeshBasicMaterial()), 2),
+    onWall(ps1(new THREE.MeshBasicMaterial())),
   );
-  frame.place(picture, x + nx * 0.01, fit.y, z + nz * 0.01, nx, nz);
+  frame.place(picture, x, fit.y, z, nx, nz);
   labels.add(picture, () => loadPicture(image.src));
   picture.userData.read = { kind: 'image', title: image.caption, section: section.title, image };
   readables.push(picture);
