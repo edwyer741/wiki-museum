@@ -66,6 +66,8 @@ still holds: **one paragraph = one part of the hall**.
   - Ceiling **6.5 m** (the rest of the wing is 4.5 m; the rotunda is 7.5 m).
   - Bay walls ("fins") between slices: **1.5 m** deep, full height, so
     they read as pilasters along the walls rather than room dividers.
+    **Nothing connects the left and right fins** (no beam or arch across
+    the hall): the opening between bays runs from floor to ceiling.
   - Pillar: the display block's footprint (2.6 × 1.6 m) running floor to
     ceiling, with a little trim at the top and bottom.
   - Space to walk: about **3.2 m** between a pillar and the fin tips beside
@@ -80,7 +82,8 @@ still holds: **one paragraph = one part of the hall**.
   same repeat limits as now.
 - **Very long subsections** (my call): a hall holds up to **10 slices**
   (about 70 m, already well past what fog lets you see). Longer ones continue
-  in a "(cont.)" hall, as aisles do now.
+  in a "(cont.)" hall, as aisles do now, split evenly (13 → 7 + 6, not
+  10 + 3).
 - **Wing layout:** halls are wider than chains, so each position along the
   central hall becomes as wide as the widest aisle on its two sides. Walls
   next to a hall rise to its ceiling height. The aisle's name sign and
