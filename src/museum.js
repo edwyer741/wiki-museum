@@ -38,7 +38,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T } from './geometry.js';
 import { floorTexture, wallTexture, ceilingTexture, stoneTexture } from './textures.js';
-import { LabelSet, drawSign, drawPanel, panelSize, wrapText, PANEL, PANEL_LINES } from './labels.js';
+import {
+  LabelSet, drawSign, drawPanel, panelSize, wrapText, loadPicture, PANEL, PANEL_LINES,
+} from './labels.js';
 
 const ROTUNDA_H = 6; // rotunda ceiling height (m)
 const WING_H = 4.5; // wing ceiling height (m)
@@ -60,6 +62,9 @@ const DOOR_START = 1.0; // empty wall after a room's entrance
 const DOOR_END = 1.0; // empty wall before a room's far wall
 const MIN_ROOM = 6; // shortest room
 const STAND_AT = 2.4; // distance from a room's entrance to its text stand
+const IMAGE_SLOT = 2.4; // side-wall space for one picture
+const IMAGE_MAX = 2.0; // largest picture size (m), width or height
+const IMAGE_Y = 1.8; // height of a picture's center
 
 const PANEL_W = 2.8; // width of a full-width text panel (m)
 
@@ -103,19 +108,26 @@ function paragraphRooms(block) {
     groups.at(-1).push(c);
     count += c.length;
   }
+  // The paragraph's pictures go in its first room: two on the far wall (one
+  // each side of the doorway), any more on the side walls after the doors.
+  const images = block.images ?? [];
   return groups.map((group, part) => {
     const walls = [[], []];
     const cursor = [0, 0];
-    for (const cluster of group) {
+    const addItem = (item, width) => {
       const w = cursor[0] <= cursor[1] ? 0 : 1;
-      walls[w].push({ cluster, t: cursor[w] });
-      cursor[w] += cluster.length * DOOR_PITCH + CLUSTER_GAP;
-    }
+      walls[w].push({ ...item, t: cursor[w] });
+      cursor[w] += width + CLUSTER_GAP;
+    };
+    for (const cluster of group) addItem({ cluster }, cluster.length * DOOR_PITCH);
+    const roomImages = part === 0 ? images : [];
+    for (const image of roomImages.slice(2)) addItem({ image }, IMAGE_SLOT);
     const used = Math.max(0, ...cursor.map((c) => c - CLUSTER_GAP));
     return {
       block,
       lines: standLines(block, part),
       walls,
+      farImages: roomImages.slice(0, 2),
       length: Math.max(MIN_ROOM, DOOR_START + used + DOOR_END),
     };
   });
@@ -169,6 +181,7 @@ function makeShared() {
     stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTexture() })),
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
     doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
+    pictureFrame: onWall(ps1(new THREE.MeshLambertMaterial({ color: 0x4a3018 }))),
     doorFrameGeo: mergeGeometries(frameParts),
     doorVoidGeo: new THREE.PlaneGeometry(1.3, 2.3).translate(0, 1.15, 0),
     doorLabelGeo: new THREE.PlaneGeometry(1.7, 0.42),
@@ -235,21 +248,51 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
       readables.push(panel);
     }
 
-    // Doors on the two side walls.
+    // Doors (and extra pictures) on the two side walls.
     const faces = [
       { z: top - ON_WALL, nz: -1 },
       { z: bottom + ON_WALL, nz: 1 },
     ];
     room.walls.forEach((items, w) => {
       const { z, nz } = faces[w];
-      for (const { cluster, t } of items) {
+      for (const { cluster, image, t } of items) {
+        if (image) {
+          addPicture(ctx, image, x(start + DOOR_START + t + IMAGE_SLOT / 2), z, 0, nz);
+          continue;
+        }
         cluster.forEach((target, k) => {
           const dx = x(start + DOOR_START + t + k * DOOR_PITCH + DOOR_PITCH / 2);
           addDoor(ctx, target, room.block, dx, z, nz);
         });
       }
     });
+
+    // Pictures on the far wall, either side of the doorway, facing you as
+    // you walk in.
+    const farX = x(u) - s * ON_WALL;
+    room.farImages.forEach((image, i) => {
+      const side = i === 0 ? 1 : -1;
+      addPicture(ctx, image, farX, mid + side * (OPENING + 1.15), -s, 0);
+    });
   });
+}
+
+// A framed picture on a wall at (x, z), facing (nx, nz).
+function addPicture(ctx, image, x, z, nx, nz) {
+  const { frame, shared, readables, labels, section } = ctx;
+  const w = image.aspect >= 1 ? IMAGE_MAX : IMAGE_MAX * image.aspect;
+  const h = image.aspect >= 1 ? IMAGE_MAX / image.aspect : IMAGE_MAX;
+  // A dark frame, always visible (it also stands in while the picture loads).
+  const border = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, h + 0.16), shared.pictureFrame);
+  frame.place(border, x, IMAGE_Y, z, nx, nz);
+  const picture = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    onWall(ps1(new THREE.MeshBasicMaterial()), 2),
+  );
+  frame.place(picture, x + nx * 0.01, IMAGE_Y, z + nz * 0.01, nx, nz);
+  labels.add(picture, () => loadPicture(image.src));
+  picture.userData.read = { kind: 'image', title: image.caption, section: section.title, image };
+  readables.push(picture);
 }
 
 // A wall across the aisle at x = wx, with a doorway in the middle.

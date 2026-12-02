@@ -6,7 +6,10 @@
 import * as THREE from 'three';
 
 // How close you must be for each kind of thing to be named (meters).
-const RANGE = { door: 11, sign: 15, text: 6 };
+const RANGE = { door: 11, sign: 15, text: 6, image: 9 };
+
+// Long captions are shortened in the title box (the E window shows it all).
+const shorten = (text, max = 110) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 export class Reader {
   constructor(camera, controls) {
@@ -73,6 +76,10 @@ export class Reader {
       this.boxKicker.textContent = info.wing ? `Wing ${info.wing}` : (info.section ?? 'Sign');
       this.boxTitle.textContent = info.title;
       this.boxAction.textContent = '';
+    } else if (info.kind === 'image') {
+      this.boxKicker.textContent = 'Image';
+      this.boxTitle.textContent = shorten(info.title);
+      this.boxAction.textContent = '[E] view full image';
     } else {
       this.boxKicker.textContent = info.section;
       this.boxTitle.textContent = info.title;
@@ -91,6 +98,11 @@ export class Reader {
       this.foot.textContent = 'Walk through the door to visit this article · [E] close';
     } else if (info.kind === 'sign') {
       this.kicker.textContent = info.wing ? `Wing ${info.wing}` : info.section ?? 'Sign';
+      this.foot.textContent = '[E] close';
+    } else if (info.kind === 'image') {
+      this.kicker.textContent = `Image · ${info.section}`;
+      this.heading.textContent = '';
+      this.body.append(this.imageView(info.image));
       this.foot.textContent = '[E] close';
     } else {
       this.kicker.textContent = info.section;
@@ -117,6 +129,27 @@ export class Reader {
       this.body.append(p);
     }
     this.overlay.classList.remove('hidden');
+  }
+
+  // The full image with its caption and credit (author, license, source).
+  imageView(image) {
+    const figure = document.createElement('figure');
+    figure.className = 'reader-image';
+    const img = document.createElement('img');
+    img.src = image.large;
+    img.alt = image.caption;
+    const caption = document.createElement('figcaption');
+    caption.textContent = image.caption;
+    const credit = document.createElement('div');
+    credit.className = 'reader-credit';
+    const source = document.createElement('a');
+    source.href = `https://commons.wikimedia.org/wiki/${encodeURIComponent(image.file.replace(/ /g, '_'))}`;
+    source.target = '_blank';
+    source.rel = 'noopener';
+    source.textContent = 'Wikimedia Commons';
+    credit.append(`${image.credit.artist} · ${image.credit.license} · via `, source);
+    figure.append(img, caption, credit);
+    return figure;
   }
 
   close() {

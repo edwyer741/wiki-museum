@@ -90,7 +90,17 @@ form.addEventListener('submit', (e) => {
 
 function showPath() {
   pathText.classList.toggle('hidden', path.length < 2);
-  pathText.textContent = `Your path: ${path.map((p) => p.title).join(' → ')}`;
+  const list = pathText.querySelector('.path-list');
+  list.replaceChildren(
+    ...path.map((p) => {
+      const li = document.createElement('li');
+      const step = document.createElement('span');
+      step.className = 'step';
+      step.textContent = p.title;
+      li.append(step);
+      return li;
+    }),
+  );
 }
 
 // --- Building a museum and traveling --------------------------------------

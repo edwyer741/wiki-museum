@@ -134,10 +134,10 @@ export class LabelSet {
   update(playerPos, budget) {
     const waiting = [];
     for (const mesh of this.items) {
-      const { worldPos, near } = mesh.userData;
+      const { worldPos, near, wanted, failed } = mesh.userData;
       const d = worldPos.distanceTo(playerPos);
-      if (!mesh.material.map && d < near) waiting.push([d, mesh]);
-      else if (mesh.material.map && d > near + 8) this.unload(mesh);
+      if (!wanted && !failed && d < near) waiting.push([d, mesh]);
+      else if (wanted && d > near + 8) this.unload(mesh);
     }
     waiting.sort((a, b) => a[0] - b[0]);
     for (const [, mesh] of waiting) {
@@ -147,13 +147,35 @@ export class LabelSet {
     }
   }
 
+  // draw() returns a canvas, or a Promise of one (for pictures that have to
+  // be downloaded first).
   load(mesh) {
-    mesh.material.map = pixelTexture(mesh.userData.draw(), false);
+    mesh.userData.wanted = true;
+    const result = mesh.userData.draw();
+    if (!(result instanceof Promise)) {
+      this.show(mesh, result);
+      return;
+    }
+    result
+      .then((canvas) => {
+        // Skip if the player walked away while it was downloading.
+        if (mesh.userData.wanted && !mesh.material.map) this.show(mesh, canvas);
+      })
+      .catch((err) => {
+        console.warn('Could not load picture', err);
+        mesh.userData.failed = true;
+      });
+  }
+
+  show(mesh, canvas) {
+    mesh.material.map = pixelTexture(canvas, false);
     mesh.material.needsUpdate = true;
     mesh.visible = true;
   }
 
   unload(mesh) {
+    mesh.userData.wanted = false;
+    if (!mesh.material.map) return;
     mesh.material.map.dispose();
     mesh.material.map = null;
     mesh.material.needsUpdate = true;
@@ -161,6 +183,37 @@ export class LabelSet {
   }
 
   unloadAll() {
-    for (const mesh of this.items) if (mesh.material.map) this.unload(mesh);
+    for (const mesh of this.items) this.unload(mesh);
   }
+}
+
+// --- Pictures ------------------------------------------------------------------
+
+const PICTURE_MAX = 128; // pixels: small on purpose, for the PS1 look
+const pictures = new Map(); // url -> Promise of a small canvas
+
+// Downloads a picture and shrinks it to at most PICTURE_MAX pixels across.
+// Each picture is only downloaded once per session.
+export function loadPicture(url) {
+  if (!pictures.has(url)) {
+    pictures.set(
+      url,
+      (async () => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous'; // needed to use it as a 3D texture
+        img.src = url;
+        await img.decode();
+        const scale = Math.min(1, PICTURE_MAX / Math.max(img.width, img.height));
+        const canvas = makeCanvas(
+          Math.max(1, Math.round(img.width * scale)),
+          Math.max(1, Math.round(img.height * scale)),
+        );
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      })(),
+    );
+    // Forget failures, so a later visit can try again.
+    pictures.get(url).catch(() => pictures.delete(url));
+  }
+  return pictures.get(url);
 }

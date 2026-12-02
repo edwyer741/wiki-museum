@@ -62,11 +62,65 @@ body {
   cursor: pointer;
 }
 
+/* The articles visited so far, as a framed trail on the pause screen. */
 #path {
-  max-width: min(640px, 100%);
-  font-size: 13px;
-  line-height: 1.5;
-  opacity: 0.85;
+  width: min(640px, 100%);
+  margin: 8px 0;
+  padding: 12px 16px;
+  background: rgba(10, 6, 14, 0.85);
+  border: 2px solid #c89040;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.path-heading {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #c89040;
+  margin-bottom: 8px;
+}
+
+.path-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.path-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  color: #e8dcc0;
+}
+
+/* An arrow between steps. */
+.path-list li + li::before {
+  content: "→";
+  color: #c89040;
+  margin-right: 2px;
+}
+
+.path-list .step {
+  padding: 3px 8px;
+  border: 1px solid rgba(200, 144, 64, 0.5);
+  background: rgba(200, 144, 64, 0.08);
+}
+
+/* The article you're in now. */
+.path-list li:last-child .step {
+  border-color: #f0d080;
+  background: #f0d080;
+  color: #1a1018;
+  font-weight: bold;
 }
 
 /* Fades in over everything while the next article loads. */
@@ -214,6 +268,34 @@ body {
 .reader-body .link.current {
   background: #f0d080;
   font-weight: bold;
+}
+
+.reader-image {
+  margin: 0;
+}
+
+.reader-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+  margin: 0 auto 10px;
+  border: 3px solid #4a3018;
+  background: #d8ccb0;
+}
+
+.reader-image figcaption {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.reader-credit {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #6a5030;
+}
+
+.reader-credit a {
+  color: inherit;
 }
 
 .reader-foot {

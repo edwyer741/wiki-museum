@@ -57,10 +57,12 @@ export function ps1(material) {
 
 // For things mounted flat on a wall (signs, doors): always drawn in front of
 // the wall behind them, even when the wobble pushes them slightly into it.
-export function onWall(material) {
+// layer: for things stacked on top of each other (a picture on its frame),
+// a higher layer is drawn in front.
+export function onWall(material, layer = 1) {
   material.polygonOffset = true;
-  material.polygonOffsetFactor = -2;
-  material.polygonOffsetUnits = -4;
+  material.polygonOffsetFactor = -2 * layer;
+  material.polygonOffsetUnits = -4 * layer;
   return material;
 }
 

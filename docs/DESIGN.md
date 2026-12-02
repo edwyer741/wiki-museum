@@ -174,13 +174,29 @@ resolution, so the screen helps:
   and grows downward only for long titles. Ranges: doors 11 m, signs 15 m,
   text stands 6 m.
 
-## 5b. Images (planned)
+## 5b. Images (built)
 
-Show the article's own images in the museum, like the text: hard to make out
-from afar (PS1 resolution), clear up close, and **E opens the full image** in
-a sharp 2D window.
+The article's own images hang in the museum, like the text: hard to make out
+from afar (PS1 resolution), clearer up close, and **E opens the full image** in
+a sharp 2D window, with its caption and credit (author, license, Wikimedia
+Commons). Aiming at an image shows its caption in the title box (range 9 m).
 
-What we checked and decided:
+How it works now:
+
+- Each image hangs **in the room of the paragraph it sits next to** in the
+  article. The first two go on the room's far wall, one on each side of the
+  doorway, so you see them as you walk in. Any more go on the side walls,
+  after the doors.
+- The infobox's main picture (e.g. the Mona Lisa itself) goes with the
+  intro's first paragraph.
+- On the wall, pictures are shrunk to at most 128 pixels across, in a dark
+  frame. The frame shows right away; the picture loads when you're near.
+- Captions: the figure's caption, else the image's description, else its
+  file name (placeholder descriptions like "See adjacent text." are skipped).
+- Only images on **Wikimedia Commons** are used (Commons only accepts free
+  files), so non-free images like logos used under fair use are left out.
+
+Background research:
 
 - **Source.** Images come from the article's own HTML, so only images in the
   article are used. Skip tiny icons (edit pencils, flags in tables) and
@@ -241,8 +257,9 @@ kept reasonable (no request floods).
    address, or the box on the start screen.)
 3. **Doors work.** Walking through a door loads the linked article, with a
    transition screen, a back door, and a path log. ✓
-   - **Images** in the museum (see 5b). ← *next*
-4. **A race.** Start and goal, timer, path log, win screen.
+   - **Images** in the museum (see 5b). ✓
+   - Path log shown as a framed trail on the pause screen. ✓
+4. **A race.** Start and goal, timer, path log, win screen. ← *next*
 5. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 6. **Multiplayer.** Lobbies and shared races.
 

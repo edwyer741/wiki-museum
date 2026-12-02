@@ -32,7 +32,57 @@ export async function fetchArticle(title) {
   if (!response.ok) throw new Error(`Wikipedia returned ${response.status}`);
   const data = await response.json();
   if (data.error) throw new Error(data.error.info);
-  return parseArticle(data.parse.title, data.parse.text);
+  const article = parseArticle(data.parse.title, data.parse.text);
+  await addImageCredits(article);
+  return article;
+}
+
+// Looks up each image's author and license, and removes images that aren't
+// freely licensed. Rule: only images hosted on Wikimedia Commons are kept,
+// because Commons only accepts free files. ("Non-free" images, like logos,
+// are stored on English Wikipedia itself and used there under fair use.)
+async function addImageCredits(article) {
+  const blocks = article.sections.flatMap((s) => s.blocks);
+  const images = blocks.flatMap((b) => b.images ?? []);
+  const credits = new Map();
+  try {
+    for (let i = 0; i < images.length; i += 50) {
+      const batch = images.slice(i, i + 50);
+      const params = new URLSearchParams({
+        action: 'query',
+        prop: 'imageinfo',
+        iiprop: 'extmetadata',
+        iiextmetadatafilter: 'Artist|LicenseShortName',
+        titles: batch.map((img) => img.file).join('|'),
+        format: 'json',
+        formatversion: '2',
+        origin: '*',
+      });
+      const response = await fetch(`${API}?${params}`, {
+        headers: { 'Api-User-Agent': APP_ID },
+      });
+      const data = await response.json();
+      // The API may tidy up titles; map its version back to ours.
+      const original = new Map((data.query.normalized ?? []).map((n) => [n.to, n.from]));
+      for (const page of data.query.pages) {
+        if (page.imagerepository !== 'shared') continue; // not on Commons
+        const meta = page.imageinfo?.[0]?.extmetadata ?? {};
+        const artistHtml = meta.Artist?.value ?? '';
+        credits.set(original.get(page.title) ?? page.title, {
+          artist: clean(new DOMParser().parseFromString(artistHtml, 'text/html').body.textContent) || 'Unknown author',
+          license: meta.LicenseShortName?.value ?? 'See Wikimedia Commons',
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('Could not get image licenses; leaving images out.', err);
+    credits.clear();
+  }
+  for (const block of blocks) {
+    if (!block.images) continue;
+    block.images = block.images.filter((img) => credits.has(img.file));
+    for (const img of block.images) img.credit = credits.get(img.file);
+  }
 }
 
 // Link prefixes that are NOT main articles (images, help pages, etc).
@@ -53,7 +103,7 @@ const REMOVE = [
   '.mw-references-wrap', '.navbox', '.navbox-styles', '.vertical-navbox',
   '.metadata', '.ambox', '.sistersitebox', '.shortdescription', '.toc', '#toc',
   '.infobox', // infobox links: undecided, left out for now (see DESIGN.md)
-  'figure', '.thumb', '.gallery', '.mw-empty-elt', '.noprint',
+  '.mw-empty-elt', '.noprint',
   '.mw-cite-backlink', '.side-box',
 ].join(',');
 
@@ -154,6 +204,66 @@ function makeBlock(el, seen) {
   return { type: 'text', text, segments, clusters, links: clusters.flat() };
 }
 
+// --- Images ----------------------------------------------------------------
+//
+// An image: { file, src, large, caption, aspect, credit }
+//   - file: its Wikipedia file name, e.g. "File:Octopus2.jpg"
+//   - src: a small thumbnail (for the wall); large: a bigger one (for E)
+//   - aspect: width / height
+//   - credit: { artist, license }, added after parsing
+
+const MIN_IMAGE_SIZE = 100; // smaller pictures are icons, not exhibits
+
+const absolute = (url) => (url.startsWith('//') ? `https:${url}` : url);
+
+function readImage(img, caption) {
+  const w = Number(img.getAttribute('width'));
+  const h = Number(img.getAttribute('height'));
+  if (!(w >= MIN_IMAGE_SIZE && h >= MIN_IMAGE_SIZE * 0.6)) return null;
+  const link = img.closest('a[href^="/wiki/File:"]');
+  const src = img.getAttribute('src');
+  if (!link || !src) return null;
+  let file;
+  try {
+    file = decodeURIComponent(link.getAttribute('href').slice(6)).replace(/_/g, ' ');
+  } catch {
+    return null;
+  }
+  // The "2x" version listed in srcset is a standard, sharper size.
+  const srcset = (img.getAttribute('srcset') ?? '').split(',').map((s) => s.trim().split(' ')[0]);
+  const large = srcset.filter(Boolean).at(-1) ?? src;
+  // Use the caption, else the image's description, else its file name.
+  // (Some descriptions are placeholders like "See adjacent text.")
+  const fileName = file.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '');
+  const alt = img.getAttribute('alt') ?? '';
+  const usefulAlt = /^see (adjacent|caption|text)/i.test(alt.trim()) ? '' : alt;
+  return {
+    file,
+    src: absolute(src),
+    large: absolute(large),
+    caption: clean(caption || usefulAlt || fileName),
+    aspect: w / h,
+  };
+}
+
+// Finds the images inside an element (a figure, a gallery, ...) and removes
+// those elements so their captions don't end up in the paragraph text.
+function takeImages(el, found) {
+  const figures = el.matches('figure, .gallerybox')
+    ? [el]
+    : [...el.querySelectorAll('figure, .gallerybox')];
+  for (const fig of figures) {
+    const isMedia = /Video|Audio/.test(fig.getAttribute('typeof') ?? '');
+    const img = fig.querySelector('img');
+    const caption = fig.querySelector('figcaption, .gallerytext')?.textContent;
+    const image = !isMedia && img && readImage(img, caption);
+    if (image) found.push(image);
+    fig.remove();
+  }
+}
+
+// --- Sections ----------------------------------------------------------------
+
 function headingLevel(el) {
   const h = el.matches('h2,h3,h4,h5,h6') ? el : el.querySelector('h2,h3,h4,h5,h6');
   if (!h || !(el === h || el.classList.contains('mw-heading'))) return 0;
@@ -163,15 +273,43 @@ function headingLevel(el) {
 export function parseArticle(title, html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const root = doc.querySelector('.mw-parser-output') || doc.body;
+
+  // Images waiting to be attached to the next paragraph. An image belongs to
+  // the paragraph right after it (that's how Wikipedia articles place them).
+  // The infobox's main picture starts the list, so it goes with the intro.
+  let pending = [];
+  const seenFiles = new Set();
+  const addImages = (images) => {
+    for (const img of images) {
+      if (seenFiles.has(img.file)) continue;
+      seenFiles.add(img.file);
+      pending.push(img);
+    }
+  };
+  const infoboxImg = root.querySelector('.infobox img');
+  if (infoboxImg) {
+    const caption = root.querySelector('.infobox .infobox-caption')?.textContent;
+    const image = readImage(infoboxImg, caption);
+    if (image) addImages([image]);
+  }
+
   root.querySelectorAll(REMOVE).forEach((el) => el.remove());
 
   const sections = [];
   let current = { title: 'Introduction', seeAlso: false, blocks: [], seen: new Set() };
   let skipping = false;
 
+  // Images left over at the end of a section go with its last paragraph.
+  const flushImages = () => {
+    const last = current.blocks.findLast((b) => b.type === 'text');
+    if (last && pending.length) last.images = [...(last.images ?? []), ...pending];
+    pending = [];
+  };
+
   const visit = (el) => {
     const level = headingLevel(el);
     if (level === 2) {
+      flushImages();
       sections.push(current);
       const name = clean(el.textContent);
       skipping = isReferenceSection(name);
@@ -191,15 +329,27 @@ export function parseArticle(title, html) {
       }
       return;
     }
-    if (el.matches('p, ul, ol, dl, blockquote, div.hatnote')) {
+    if (el.matches('figure, .gallery, .gallerybox')) {
+      const found = [];
+      takeImages(el, found);
+      addImages(found);
+    } else if (el.matches('p, ul, ol, dl, blockquote, div.hatnote')) {
+      const found = [];
+      takeImages(el, found); // pictures tucked inside the paragraph itself
+      addImages(found);
       const block = makeBlock(el, current.seen);
-      if (block) current.blocks.push(block);
+      if (block) {
+        if (pending.length) block.images = pending;
+        pending = [];
+        current.blocks.push(block);
+      }
     } else if (el.tagName === 'DIV') {
       // Wrappers such as multi-column lists: look at what's inside.
-      for (const child of el.children) visit(child);
+      for (const child of [...el.children]) visit(child);
     }
   };
-  for (const el of root.children) visit(el);
+  for (const el of [...root.children]) visit(el);
+  flushImages();
   sections.push(current);
 
   return {
