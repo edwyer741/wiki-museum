@@ -32,8 +32,10 @@
 // the wing you're walking into exists. The corridors are long enough that the
 // fog hides the switch.
 //
-// Other aisle layouts (alcoves, pillared halls) are ideas for later; each
-// layout only needs its own version of planRoomChain() and buildRoomChain().
+// A big subsection (6+ rooms) is a "pillared hall" instead: one tall open
+// room, each paragraph's display block a pillar down the middle, its doors
+// in bays along the walls (see buildPillaredHall). Other layouts only need
+// their own planning (see planAisles) and building functions.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

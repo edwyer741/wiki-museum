@@ -78,9 +78,30 @@ scattered. A player should be able to reason: "this link is probably in the
   picture (the back has the next part of a long paragraph). The text isn't
   meant to be read from afar: press E. The doors for **that paragraph's
   links** are **spread evenly along the side walls**, with pictures in the
-  gaps between them. A paragraph with more than 8 links continues in the next room. An
-  aisle holds up to 5 rooms; a longer subsection continues in a "(cont.)"
-  aisle.
+  gaps between them. A paragraph with more than 8 links continues in the next room.
+  Subsections of 2–5 rooms (and, for now, 1) are room chains.
+- **Big subsections: a pillared hall.** A subsection with **6 or more
+  rooms** is one large, open room instead, 12 m wide with a 6.5 m ceiling,
+  so walking in from the central hall feels like it opens up. Each room's
+  worth of paragraph is a **slice** across the hall: its display block is a
+  **stone pillar from floor to ceiling** in the middle, and a **bay** on
+  each side wall holds its doors. Short stone **fins** (1.5 m) jut from the
+  walls between bays; nothing spans the hall, so each opening between bays
+  runs floor to ceiling and the hall reads as one room. There's 3.2 m to
+  walk between a pillar and the fins. Pictures hang between the doors, on
+  the fins, in a **high row above the doors**, and on the end walls. A hall
+  holds up to 10 slices; a longer subsection splits **evenly** into
+  "(cont.)" halls (13 → 7 + 6).
+
+  ```
+  spine ─┐ ┌────┬────┬────┐
+         │ │ D  │ D  │ D  │   ┬ ┴ = fins between bays
+         └─┤ █    █    █  │   █ = pillar (display block)
+           │ D  │ D  │ D  │
+           └────┴────┴────┘
+  ```
+- **Wing layout.** Each side of the central hall stacks its own aisles, each
+  as wide as it needs, so a 9 m room chain can sit across from a 12 m hall.
 - **Door clusters.** Links that sit right next to each other in the text
   (separated only by a comma, "and", "or", a slash, or a new list line, like
   "squid, cuttlefish and nautiloids") become **doors side by side**. Other
@@ -100,14 +121,16 @@ rotunda always has at least 6 sides; unused sides are plain walls.
 Kept for adding variety later (for example, different layouts for different
 articles), or in case the main design changes. The code is set up so another
 layout only needs its own planning and building functions (see
-`planRoomChains` and `buildRoomChain` in `src/museum.js`).
+`planAisles`, `buildRoomChain` and `buildPillaredHall` in `src/museum.js`).
 
 - **Alcoves.** A straight aisle where each paragraph is a recessed alcove off
   to the side, holding the text stand and that paragraph's doors. Everything
   stays visible from the aisle.
-- **Pillared hall.** Each subsection is one wider hall. Doors line the walls
-  and also sit on freestanding partitions in the middle, so you weave between
-  them.
+- **Freestanding partitions.** An open hall with partitions in the middle,
+  doors on both faces, so you weave between them. (Considered for big
+  subsections; side bays were chosen instead, to keep the long view.)
+- **Single small room** for one-paragraph subsections: next, after the
+  pillared halls are playtested.
 
 ### 3.4 Traveling between articles (built in Milestone 3)
 
@@ -298,7 +321,8 @@ kept reasonable (no request floods).
    - **Images** in the museum (see 5b). ✓
    - Path log shown as a framed trail on the pause screen. ✓
 4. **A race.** Start and goal, timer, path log, win screen.
-   - **Room variety by subsection size** (chosen 2026-12-02). ← *next*
+   - **Room variety by subsection size** (chosen 2026-12-02). Pillared
+     halls built ✓; single small rooms ← *next*.
      Like an art museum: small rooms for focused viewing, opening into big
      rooms for elaborate displays. A short subsection gets a single room, a
      medium one a room chain, and a long one a pillared hall. Every room
