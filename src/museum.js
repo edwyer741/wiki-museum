@@ -988,22 +988,35 @@ function buildWindow(ctx, wallZ, time) {
   frame.box(shared.stone, 0, (WINDOW_BOTTOM + WINDOW_TOP) / 2, wallZ, 0.1, height, 0.1);
   frame.box(shared.stone, 0, WINDOW_BOTTOM + height * 0.6, wallZ, across, 0.1, 0.1);
 
-  // The view: a box seen from inside (BackSide). Faces: +x, -x, top,
-  // bottom, front (hidden by the wall), back.
-  const view = landscapeTexture(time);
+  // The view: a curved panorama (half a cylinder, seen from inside) around
+  // the window, with the landscape painted across it once, so there are no
+  // corners and the sun or moon appears once. Flat caps above and below,
+  // in the same plain colors as the painting's top and bottom edges, so you
+  // can't see where they meet.
   const { top, ground } = skyColors(time);
-  const basic = (opts) => ps1(new THREE.MeshBasicMaterial({ ...opts, side: THREE.BackSide, fog: false }));
+  const material = (opts) => ps1(new THREE.MeshBasicMaterial({ ...opts, fog: false }));
   const color = (rgb) => new THREE.Color().setRGB(...rgb.map((v) => v / 255), THREE.SRGBColorSpace);
-  const scenery = basic({ map: view });
-  const materials = [
-    scenery, scenery, basic({ color: color(top) }), basic({ color: color(ground) }), scenery, scenery,
-  ];
-  // 14 m wide, 12 m tall (from 2 m below the floor), 8 m deep. The
-  // horizon (30% up the picture) lands near eye level.
-  const depth = 8;
-  const box = new THREE.Mesh(new THREE.BoxGeometry(14, 12, depth), materials);
-  box.position.set(0, 4, wallZ - WALL_T / 2 - 0.05 - depth / 2);
-  frame.group.add(box);
+  const view = new THREE.Group();
+  view.position.set(0, 0, wallZ - WALL_T / 2 - 0.05);
+  frame.group.add(view);
+  // 20 m tall; the horizon (30% up the painting) lands at eye level.
+  const R = 12;
+  const tall = 20;
+  const y0 = 1.6 - 0.3 * tall;
+  const panorama = new THREE.Mesh(
+    new THREE.CylinderGeometry(R, R, tall, 32, 4, true, Math.PI / 2, Math.PI),
+    material({ map: landscapeTexture(time), side: THREE.BackSide }),
+  );
+  panorama.position.y = y0 + tall / 2;
+  view.add(panorama);
+  for (const [rgb, y] of [[top, y0 + tall], [ground, y0]]) {
+    const cap = new THREE.Mesh(
+      new THREE.CircleGeometry(R + 0.2, 32, 0, Math.PI).rotateX(-Math.PI / 2),
+      material({ color: color(rgb), side: THREE.DoubleSide }),
+    );
+    cap.position.y = y;
+    view.add(cap);
+  }
 }
 
 function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {

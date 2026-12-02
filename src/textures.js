@@ -122,23 +122,24 @@ export function portalTexture() {
 }
 
 // What you see through a window: sky, distant hills, near hills with a
-// tree line. One palette per time of day.
+// tree line. One palette per time of day. It wraps once around a curved
+// panorama: x = 64 is straight out through the window.
 const SKIES = {
   dawn: {
     top: [70, 80, 150], horizon: [250, 170, 140], far: [125, 100, 150], near: [65, 60, 95],
-    trees: [38, 40, 64], sun: { rgb: [255, 228, 176], x: 40, y: 39, r: 5 },
+    trees: [38, 40, 64], sun: { rgb: [255, 228, 176], x: 54, y: 35, r: 5 },
   },
   midday: {
     top: [60, 130, 220], horizon: [190, 222, 245], far: [110, 150, 150], near: [74, 132, 62],
-    trees: [40, 88, 42], sun: { rgb: [255, 250, 220], x: 92, y: 9, r: 4 },
+    trees: [40, 88, 42], sun: { rgb: [255, 250, 220], x: 74, y: 22, r: 4 },
   },
   dusk: {
     top: [52, 30, 92], horizon: [245, 122, 62], far: [112, 60, 92], near: [62, 36, 62],
-    trees: [36, 20, 42], sun: { rgb: [255, 176, 84], x: 70, y: 40, r: 7 },
+    trees: [36, 20, 42], sun: { rgb: [255, 176, 84], x: 68, y: 40, r: 7 },
   },
   night: {
     top: [6, 8, 24], horizon: [30, 42, 82], far: [26, 32, 58], near: [14, 18, 34],
-    trees: [8, 10, 20], moon: { rgb: [235, 235, 210], x: 30, y: 12, r: 4 }, stars: true,
+    trees: [8, 10, 20], moon: { rgb: [235, 235, 210], x: 56, y: 24, r: 4 }, stars: true,
   },
 };
 export const TIMES_OF_DAY = Object.keys(SKIES);
@@ -157,9 +158,9 @@ export function landscapeTexture(time) {
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
   // Sky: top color down to the horizon color, in bands (PS1-style).
+  const skyAt = (y) => mix(sky.top, sky.horizon, Math.floor(Math.min(1, y / 45) ** 1.6 * 12) / 12);
   for (let y = 0; y < H; y++) {
-    const t = Math.min(1, y / 45);
-    g.fillStyle = rgb(mix(sky.top, sky.horizon, Math.floor(t ** 1.6 * 12) / 12));
+    g.fillStyle = rgb(skyAt(y));
     g.fillRect(0, y, W, 1);
   }
   if (sky.stars) {
@@ -169,17 +170,19 @@ export function landscapeTexture(time) {
       g.fillRect(Math.floor(rand() * W), Math.floor(rand() * 38), 1, 1);
     }
   }
+  // color: a color, or a function giving the color for each row.
   const disc = ({ rgb: color, x, y, r }) => {
-    g.fillStyle = rgb(color);
     for (let dy = -r; dy <= r; dy++) {
       const half = Math.floor(Math.sqrt(r * r - dy * dy));
+      g.fillStyle = rgb(typeof color === 'function' ? color(y + dy) : color);
       g.fillRect(x - half, y + dy, half * 2 + 1, 1);
     }
   };
   if (sky.sun) disc(sky.sun);
   if (sky.moon) {
     disc(sky.moon);
-    disc({ ...sky.moon, rgb: sky.top, x: sky.moon.x + 2, y: sky.moon.y - 1 }); // crescent
+    // Crescent: cover part of the moon with sky (matching the sky's bands).
+    disc({ ...sky.moon, rgb: skyAt, x: sky.moon.x + 2, y: sky.moon.y - 1 });
   }
 
   // Hills: a distant range, then nearer hills topped with trees.
