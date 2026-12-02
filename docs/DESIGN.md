@@ -63,19 +63,21 @@ scattered. A player should be able to reason: "this link is probably in the
   out, so it's hard to get lost:
 
   ```
-  spine ─┐  ┌──────────┐  ┌──────────┐
-         │  │ D D    D │  │ D      D │
-         └──┤ [¶]      ├──┤ [¶]      │     ¶ = text stand
-            │   D   D  │  │   D D D  │     D = door
-            └──────────┘  └──────────┘
+  spine ─┐  ┌──────────────┐  ┌──────────────┐
+         │  │  D D    P  D │  │  D    D    D │    ¶ = display block
+         └──┤     [¶]      ├──┤     [¶]      │    D = door
+            │P  D    D D  P│  │P   D D D    P│    P = picture
+            └──────────────┘  └──────────────┘
   ```
 
-  A stand near each room's entrance shows the start of the paragraph, on a
-  panel sized to fit its text (short text gets a small panel). The
-  doors for **that paragraph's links** line the room's side walls, with
-  space between them. A paragraph with more than 12 links continues in the
-  next room. An aisle holds up to 5 rooms; a longer subsection continues in a
-  "(cont.)" aisle.
+  A **display block** stands in the middle of each room. The side facing the
+  entrance shows the paragraph's text, on a panel sized to fit it. The back
+  shows the next part of a long paragraph, or a picture. The two ends show
+  pictures. The doors for **that paragraph's links** are **spread evenly
+  along the side walls** (not bunched at one end), so walls don't sit
+  empty. A paragraph with more than 12 links continues in the next room. An
+  aisle holds up to 5 rooms; a longer subsection continues in a "(cont.)"
+  aisle.
 - **Door clusters.** Links that sit right next to each other in the text
   (separated only by a comma, "and", "or", a slash, or a new list line, like
   "squid, cuttlefish and nautiloids") become **doors side by side**. Other
@@ -183,12 +185,19 @@ Commons). Aiming at an image shows its caption in the title box (range 9 m).
 
 How it works now:
 
-- Each image hangs **in the room of the paragraph it sits next to** in the
-  article. The first two go on the room's far wall, one on each side of the
-  doorway, so you see them as you walk in. Any more go on the side walls,
-  after the doors.
-- The infobox's main picture (e.g. the Mona Lisa itself) goes with the
-  intro's first paragraph.
+- Each wing's images are **spaced evenly through its rooms**, in article
+  order, so a gallery at the end of a section doesn't leave the rest of the
+  wing bare. The infobox's main picture (e.g. the Mona Lisa itself) stays
+  in the Introduction's first room.
+- Within a room, pictures fill spots in this order: beside the far doorway
+  (what you see walking in), the display block's back and ends, gaps
+  between doors on the side walls, beside the entrance, and only then extra
+  side-wall space (which makes the room longer). Doors always come first
+  on the side walls.
+- *Playtest note:* most articles have far fewer images than rooms (Mona
+  Lisa: 20 images, 59 rooms; Van Gogh: 76 images, 130 rooms), so many rooms
+  still have no picture. Images inside "multiple image" boxes are now
+  included (they were being missed).
 - On the wall, pictures are shrunk to at most 128 pixels across, in a dark
   frame. The frame shows right away; the picture loads when you're near.
 - Captions: the figure's caption, else the image's description, else its
@@ -273,3 +282,5 @@ kept reasonable (no request floods).
   fun to explore, or too much walking?
 - Should redirect links (e.g. "Octopi") show the real article's title on the
   door plaque? Needs one extra Wikipedia request per article.
+- Should short paragraphs share a room (one on each side of the display
+  block)? Fewer, fuller rooms, and more pictures per room.

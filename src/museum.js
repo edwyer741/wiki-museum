@@ -15,16 +15,18 @@
 //                             ├── aisle: subsection 2 (right) ...
 //
 // Each aisle is a "room chain": a row of small gallery rooms, one per
-// paragraph, connected by doorways. In each room, a stand near the entrance
-// shows the paragraph's text, and the doors for that paragraph's links line
-// the side walls. Links that sit right next to each other in the text (like
-// "squid, cuttlefish and nautilus") become doors side by side.
+// paragraph, connected by doorways. In the middle of each room, a display
+// block shows the paragraph's text (and pictures on its other sides). The
+// doors for that paragraph's links are spread along the side walls, and the
+// article's pictures fill the walls beside the doorways and any gaps. Links
+// that sit right next to each other in the text (like "squid, cuttlefish
+// and nautilus") become doors side by side.
 //
-//     spine ─┐  ┌──────────┐  ┌──────────┐
-//            │  │ D D    D │  │ D      D │
-//            └──┤ [¶]      ├──┤ [¶]      │   ¶ = text stand
-//               │   D   D  │  │   D D D  │   D = door
-//               └──────────┘  └──────────┘
+//     spine ─┐  ┌──────────────┐  ┌──────────────┐
+//            │  │  D D    P  D │  │  D    D    D │   ¶ = display block
+//            └──┤     [¶]      ├──┤     [¶]      │   D = door
+//               │P  D    D D  P│  │P   D D D    P│   P = picture
+//               └──────────────┘  └──────────────┘
 //
 // Wings would overlap each other if they were all real at once. Instead, only
 // the wing you're walking into exists. The corridors are long enough that the
@@ -60,13 +62,21 @@ const DOOR_PITCH = 1.8; // door spacing within a cluster
 const CLUSTER_GAP = 2.2; // extra space between clusters
 const DOOR_START = 1.0; // empty wall after a room's entrance
 const DOOR_END = 1.0; // empty wall before a room's far wall
-const MIN_ROOM = 6; // shortest room
-const STAND_AT = 2.4; // distance from a room's entrance to its text stand
+const MIN_ROOM = 7; // shortest room (room for the display in the middle)
 const IMAGE_SLOT = 2.4; // side-wall space for one picture
-const IMAGE_MAX = 2.0; // largest picture size (m), width or height
-const IMAGE_Y = 1.8; // height of a picture's center
+const CROSS_SLOT = OPENING + 1.15; // a picture beside a doorway: distance from its center
 
-const PANEL_W = 2.8; // width of a full-width text panel (m)
+// The display in the middle of each room: a block with a text panel on the
+// side facing the entrance, and text or pictures on its other sides.
+const KIOSK_W = 2.6; // across the room
+const KIOSK_D = 1.6; // along the room
+const KIOSK_H = 2.4;
+const PANEL_W = 2.4; // width of a full-width text panel (m)
+
+// How big a picture can be, and how high its center hangs, in each spot.
+const WALL_FIT = { w: 2.0, h: 2.0, y: 1.8 };
+const KIOSK_BACK_FIT = { w: 2.3, h: 1.7, y: 1.3 };
+const KIOSK_END_FIT = { w: 1.35, h: 1.7, y: 1.3 };
 
 // ---------------------------------------------------------------------------
 // Planning: decide what goes where, before building anything.
@@ -80,19 +90,27 @@ function blockText(block) {
     .trim();
 }
 
-// The text shown on a stand: the start of the paragraph. If it doesn't all
-// fit, the last line says so (press E to read the rest).
-function standLines(block, part) {
+// The text panels for one room of a paragraph: up to two pages (the front
+// and back of the display). If the text goes on, the last line says where.
+function roomPages(block, part, parts) {
   const lines = wrapText(blockText(block), PANEL.font, PANEL.w - PANEL.pad * 2);
-  const start = part * PANEL_LINES;
-  if (start >= lines.length) return null;
-  const shown = lines.slice(start, start + PANEL_LINES);
-  if (start + PANEL_LINES < lines.length) shown[PANEL_LINES - 1] = '… [E] to read more';
+  const per = PANEL_LINES - 1; // leave a line for "continued..."
+  const pages = [];
+  for (let i = 0; i < lines.length; i += per) pages.push(lines.slice(i, i + per));
+  if (!pages.length) return [];
+  // A later room of a long list may have no text left: repeat the start.
+  const repeat = part * 2 >= pages.length;
+  const first = repeat ? 0 : part * 2;
+  const shown = pages.slice(first, repeat ? 1 : first + 2).map((p) => [...p]);
+  if (first + shown.length < pages.length) {
+    const nextRoom = !repeat && part < parts - 1;
+    shown.at(-1).push(nextRoom ? '… continued in the next room' : '… [E] to read more');
+  }
   return shown;
 }
 
 // Splits a paragraph into rooms: up to DOORS_PER_ROOM doors each.
-// Each room puts its door clusters on whichever side wall is less full.
+// The paragraph's pictures start in its first room.
 function paragraphRooms(block) {
   const clusters = [];
   for (const c of block.clusters) {
@@ -108,34 +126,77 @@ function paragraphRooms(block) {
     groups.at(-1).push(c);
     count += c.length;
   }
-  // The paragraph's pictures go in its first room: two on the far wall (one
-  // each side of the doorway), any more on the side walls after the doors.
-  const images = block.images ?? [];
-  return groups.map((group, part) => {
-    const walls = [[], []];
-    const cursor = [0, 0];
-    const addItem = (item, width) => {
-      const w = cursor[0] <= cursor[1] ? 0 : 1;
-      walls[w].push({ ...item, t: cursor[w] });
-      cursor[w] += width + CLUSTER_GAP;
-    };
-    for (const cluster of group) addItem({ cluster }, cluster.length * DOOR_PITCH);
-    const roomImages = part === 0 ? images : [];
-    for (const image of roomImages.slice(2)) addItem({ image }, IMAGE_SLOT);
-    const used = Math.max(0, ...cursor.map((c) => c - CLUSTER_GAP));
-    return {
-      block,
-      lines: standLines(block, part),
-      walls,
-      farImages: roomImages.slice(0, 2),
-      length: Math.max(MIN_ROOM, DOOR_START + used + DOOR_END),
-    };
+  return groups.map((group, part) => ({
+    block,
+    clusters: group,
+    images: part === 0 ? [...(block.images ?? [])] : [],
+    pages: roomPages(block, part, groups.length),
+  }));
+}
+
+// Spaces a wing's pictures evenly through its rooms, in article order, so
+// a big gallery at the end of a section doesn't leave the rest bare. The
+// first picture stays in the first room (e.g. the painting itself in the
+// Introduction).
+function spreadImages(rooms) {
+  const images = rooms.flatMap((r) => r.images.splice(0));
+  images.forEach((image, j) => {
+    rooms[Math.floor((j * rooms.length) / images.length)].images.push(image);
   });
+}
+
+// Decides where everything in one room goes:
+//  1. Doors on the two side walls (each cluster on the emptier wall),
+//     spread evenly along the walls instead of bunched at one end.
+//  2. Pictures: beside the far doorway first (what you see walking in),
+//     then on the display, then in gaps between doors, then beside the
+//     entrance, and only then making the room longer.
+// deadEnd: the last room of an aisle has a solid far wall (3 picture spots).
+function layoutRoom(room, deadEnd) {
+  const walls = [[], []];
+  const used = [0, 0];
+  const emptier = () => (used[0] <= used[1] ? 0 : 1);
+  const put = (w, item, width) => {
+    used[w] += (walls[w].length ? CLUSTER_GAP : 0) + width;
+    walls[w].push({ ...item, width });
+  };
+  for (const cluster of room.clusters) put(emptier(), { cluster }, cluster.length * DOOR_PITCH);
+  let length = Math.max(MIN_ROOM, DOOR_START + Math.max(...used) + DOOR_END);
+  const fits = (w) => used[w] + (walls[w].length ? CLUSTER_GAP : 0) + IMAGE_SLOT
+    <= length - DOOR_START - DOOR_END;
+
+  const images = [...room.images];
+  const spots = (offsets) => {
+    const taken = [];
+    for (const z of offsets) if (images.length) taken.push({ z, image: images.shift() });
+    return taken;
+  };
+  room.far = spots(deadEnd ? [0, CROSS_SLOT, -CROSS_SLOT] : [CROSS_SLOT, -CROSS_SLOT]);
+  room.kiosk = { front: room.pages[0] ?? null, back: room.pages[1] ?? null, ends: [] };
+  if (!room.kiosk.back && images.length) room.kiosk.back = images.shift();
+  room.kiosk.ends = spots([1, -1]);
+  while (images.length && fits(emptier())) put(emptier(), { image: images.shift() }, IMAGE_SLOT);
+  room.entrance = spots([CROSS_SLOT, -CROSS_SLOT]);
+  while (images.length) put(emptier(), { image: images.shift() }, IMAGE_SLOT);
+  length = Math.max(length, DOOR_START + Math.max(...used) + DOOR_END);
+
+  // Spread each wall's items evenly over its length.
+  for (const items of walls) {
+    const total = items.reduce((sum, it) => sum + it.width, 0);
+    const gap = (length - DOOR_START - DOOR_END - total) / Math.max(1, items.length);
+    let t = DOOR_START + gap / 2;
+    for (const it of items) {
+      it.t = t;
+      t += it.width + gap;
+    }
+  }
+  room.walls = walls;
+  room.length = length;
 }
 
 // Groups a section's paragraphs into aisles: one per subsection, split into
 // "(cont.)" aisles when they get too long.
-function planRoomChains(section) {
+export function planRoomChains(section) {
   const groups = [];
   let group = { name: section.title, blocks: [] };
   for (const block of section.blocks) {
@@ -149,6 +210,7 @@ function planRoomChains(section) {
   if (group.blocks.length) groups.push(group);
 
   const aisles = [];
+  const rooms = [];
   for (const g of groups) {
     let aisle = null;
     for (const block of g.blocks) {
@@ -158,10 +220,15 @@ function planRoomChains(section) {
           aisles.push(aisle);
         }
         aisle.rooms.push(room);
+        rooms.push(room);
       }
     }
   }
-  for (const a of aisles) a.length = a.rooms.reduce((sum, r) => sum + r.length, 0);
+  spreadImages(rooms);
+  for (const a of aisles) {
+    a.rooms.forEach((room, r) => layoutRoom(room, r === a.rooms.length - 1));
+    a.length = a.rooms.reduce((sum, r) => sum + r.length, 0);
+  }
   return aisles;
 }
 
@@ -230,25 +297,10 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
     if (r < aisle.rooms.length - 1) doorway(ctx, x(u), top, bottom);
     else frame.wall(wallMat, x(u), top, x(u), bottom, H, colliders);
 
-    // The text stand, facing the room's entrance.
-    if (room.lines) {
-      // The panel is sized to its text and centered near eye level; the
-      // stand is just a bit wider and taller than the panel.
-      const size = panelSize(room.lines);
-      const pw = (PANEL_W * size.w) / PANEL.w;
-      const ph = (PANEL_W * size.h) / PANEL.w;
-      const panelTop = Math.min(2.2, 1.55 + ph / 2);
-      const standH = panelTop + 0.15;
-      const standX = x(start + STAND_AT);
-      frame.box(shared.stone, standX, standH / 2, mid, 0.25, standH, pw + 0.3, colliders);
-      const panel = labelMesh(new THREE.PlaneGeometry(pw, ph));
-      frame.place(panel, standX - s * 0.17, panelTop - ph / 2, mid, -s, 0);
-      labels.add(panel, () => drawPanel(room.lines));
-      panel.userData.read = { kind: 'text', title: aisle.name, section: section.title, block: room.block };
-      readables.push(panel);
-    }
+    // The display in the middle of the room.
+    buildKiosk(ctx, room, x(start + room.length / 2), mid, s, aisle.name);
 
-    // Doors (and extra pictures) on the two side walls.
+    // Doors (and some pictures) on the two side walls.
     const faces = [
       { z: top - ON_WALL, nz: -1 },
       { z: bottom + ON_WALL, nz: 1 },
@@ -257,39 +309,67 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
       const { z, nz } = faces[w];
       for (const { cluster, image, t } of items) {
         if (image) {
-          addPicture(ctx, image, x(start + DOOR_START + t + IMAGE_SLOT / 2), z, 0, nz);
+          addPicture(ctx, image, x(start + t + IMAGE_SLOT / 2), z, 0, nz);
           continue;
         }
         cluster.forEach((target, k) => {
-          const dx = x(start + DOOR_START + t + k * DOOR_PITCH + DOOR_PITCH / 2);
+          const dx = x(start + t + k * DOOR_PITCH + DOOR_PITCH / 2);
           addDoor(ctx, target, room.block, dx, z, nz);
         });
       }
     });
 
-    // Pictures on the far wall, either side of the doorway, facing you as
-    // you walk in.
-    const farX = x(u) - s * ON_WALL;
-    room.farImages.forEach((image, i) => {
-      const side = i === 0 ? 1 : -1;
-      addPicture(ctx, image, farX, mid + side * (OPENING + 1.15), -s, 0);
-    });
+    // Pictures beside the far doorway (facing you as you walk in) and beside
+    // the entrance (facing back the way you came).
+    for (const { image, z } of room.far) addPicture(ctx, image, x(u) - s * ON_WALL, mid + z, -s, 0);
+    for (const { image, z } of room.entrance) addPicture(ctx, image, x(start) + s * ON_WALL, mid + z, s, 0);
   });
 }
 
-// A framed picture on a wall at (x, z), facing (nx, nz).
-function addPicture(ctx, image, x, z, nx, nz) {
+// The display block in the middle of a room, at (kx, mid). The side facing
+// the entrance shows the paragraph's text; the back shows more text or a
+// picture; the two ends show pictures.
+function buildKiosk(ctx, room, kx, mid, s, name) {
+  const { frame, shared, colliders, section } = ctx;
+  const { front, back, ends } = room.kiosk;
+  frame.box(shared.stone, kx, KIOSK_H / 2, mid, KIOSK_D, KIOSK_H, KIOSK_W, colliders);
+  frame.box(shared.stone, kx, KIOSK_H + 0.06, mid, KIOSK_D + 0.24, 0.12, KIOSK_W + 0.24);
+  const fx = KIOSK_D / 2 + 0.04; // front and back faces
+  const fz = KIOSK_W / 2 + 0.04; // end faces
+  const read = { kind: 'text', title: name, section: section.title, block: room.block };
+  if (front) addPanel(ctx, front, kx - s * fx, mid, -s, 0, read);
+  if (Array.isArray(back)) addPanel(ctx, back, kx + s * fx, mid, s, 0, read);
+  else if (back) addPicture(ctx, back, kx + s * fx, mid, s, 0, KIOSK_BACK_FIT);
+  for (const { image, z } of ends) addPicture(ctx, image, kx, mid + z * fz, 0, z, KIOSK_END_FIT);
+}
+
+// A text panel sized to its lines, centered near eye level.
+function addPanel(ctx, lines, x, z, nx, nz, read) {
+  const { frame, readables, labels } = ctx;
+  const size = panelSize(lines);
+  const pw = (PANEL_W * size.w) / PANEL.w;
+  const ph = (PANEL_W * size.h) / PANEL.w;
+  const top = Math.min(KIOSK_H - 0.2, 1.55 + ph / 2);
+  const panel = labelMesh(new THREE.PlaneGeometry(pw, ph));
+  frame.place(panel, x, top - ph / 2, z, nx, nz);
+  labels.add(panel, () => drawPanel(lines));
+  panel.userData.read = read;
+  readables.push(panel);
+}
+
+// A framed picture at (x, z), facing (nx, nz), as big as `fit` allows.
+function addPicture(ctx, image, x, z, nx, nz, fit = WALL_FIT) {
   const { frame, shared, readables, labels, section } = ctx;
-  const w = image.aspect >= 1 ? IMAGE_MAX : IMAGE_MAX * image.aspect;
-  const h = image.aspect >= 1 ? IMAGE_MAX / image.aspect : IMAGE_MAX;
+  const w = Math.min(fit.w, fit.h * image.aspect);
+  const h = w / image.aspect;
   // A dark frame, always visible (it also stands in while the picture loads).
   const border = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, h + 0.16), shared.pictureFrame);
-  frame.place(border, x, IMAGE_Y, z, nx, nz);
+  frame.place(border, x, fit.y, z, nx, nz);
   const picture = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     onWall(ps1(new THREE.MeshBasicMaterial()), 2),
   );
-  frame.place(picture, x + nx * 0.01, IMAGE_Y, z + nz * 0.01, nx, nz);
+  frame.place(picture, x + nx * 0.01, fit.y, z + nz * 0.01, nx, nz);
   labels.add(picture, () => loadPicture(image.src));
   picture.userData.read = { kind: 'image', title: image.caption, section: section.title, image };
   readables.push(picture);

@@ -248,18 +248,27 @@ function readImage(img, caption) {
 
 // Finds the images inside an element (a figure, a gallery, ...) and removes
 // those elements so their captions don't end up in the paragraph text.
+// .tsingle = one picture inside a "multiple image" box (.tmulti).
+const FIGURE = 'figure, .gallerybox, .tsingle';
+
 function takeImages(el, found) {
-  const figures = el.matches('figure, .gallerybox')
-    ? [el]
-    : [...el.querySelectorAll('figure, .gallerybox')];
+  const figures = el.matches(FIGURE) ? [el] : [...el.querySelectorAll(FIGURE)];
   for (const fig of figures) {
     const isMedia = /Video|Audio/.test(fig.getAttribute('typeof') ?? '');
     const img = fig.querySelector('img');
-    const caption = fig.querySelector('figcaption, .gallerytext')?.textContent;
+    let caption = fig.querySelector('figcaption, .gallerytext, .thumbcaption')?.textContent;
+    if (!caption && fig.matches('.tsingle')) {
+      // No caption of its own: use the box's shared caption.
+      const box = fig.closest('.tmulti');
+      caption = [...(box?.querySelectorAll('.thumbcaption') ?? [])]
+        .find((c) => !c.closest('.tsingle'))?.textContent;
+    }
     const image = !isMedia && img && readImage(img, caption);
     if (image) found.push(image);
-    fig.remove();
   }
+  for (const fig of figures) fig.remove();
+  if (el.matches('.tmulti')) el.remove();
+  else el.querySelectorAll('.tmulti').forEach((box) => box.remove());
 }
 
 // --- Sections ----------------------------------------------------------------
@@ -329,7 +338,7 @@ export function parseArticle(title, html) {
       }
       return;
     }
-    if (el.matches('figure, .gallery, .gallerybox')) {
+    if (el.matches('figure, .gallery, .gallerybox, .tmulti')) {
       const found = [];
       takeImages(el, found);
       addImages(found);
