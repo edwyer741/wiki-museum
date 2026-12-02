@@ -87,7 +87,12 @@ scattered. A player should be able to reason: "this link is probably in the
   side), the rest are shared between the side walls. The display block
   stands in the center. Gaps between doors get **two pictures stacked**
   (salon-style), so the walls look full; in articles with few pictures, the
-  upper row stays empty. A paragraph with no links is a quiet reading room.
+  upper row stays empty.
+- **No links: a reading room.** A one-paragraph subsection with no links is
+  a shallower room (9 × 6 m) with a **wooden bench** in the middle instead of
+  a display block, so it's obvious from the doorway that there are no
+  doors. The paragraph's picture and text hang in the middle of the far
+  wall (E reads it), between stacked pairs of pictures.
 
   ```
   spine ─┐ ┌───────────┐
@@ -336,15 +341,22 @@ kept reasonable (no request floods).
    transition screen, a back door, and a path log. ✓
    - **Images** in the museum (see 5b). ✓
    - Path log shown as a framed trail on the pause screen. ✓
-4. **A race.** Start and goal, timer, path log, win screen.
-   - **Room variety by subsection size** (chosen 2026-12-02). Pillared
-     halls ✓ and cabinet rooms ✓ built.
-     Like an art museum: small rooms for focused viewing, opening into big
-     rooms for elaborate displays. A short subsection gets a single room, a
-     medium one a room chain, and a long one a pillared hall. Every room
-     still means one paragraph, so the article's structure holds.
-5. **Polish.** Full PS1 effects, sound, a minimap of the current article.
-6. **Multiplayer.** Lobbies and shared races.
+4. **Museum build-out** (chosen 2026-12-02: richer museum before the race).
+   - **Room variety by subsection size.** Pillared halls ✓ and cabinet
+     rooms ✓ built. Like an art museum: small rooms for focused viewing,
+     opening into big rooms for elaborate displays. A short subsection gets
+     a single room, a medium one a room chain, and a long one a pillared
+     hall. Every room still means one paragraph, so the structure holds.
+   - **Reading rooms** for paragraphs with no links ✓, and a **HUD** with
+     the current article and section ✓ (top left: the article, then
+     "Rotunda" or "5. Conservation"; it replaced the section sign at the end
+     of each wing's central hall).
+   - **Rewards at dead ends:** a portal back to the rotunda, windows. ← *next*
+   - **Decoration** for blank walls (benches, rope barriers, statues,
+     skylights, rugs, lamps). Later.
+5. **A race.** Start and goal, timer, path log, win screen.
+6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
+7. **Multiplayer.** Lobbies and shared races.
 
 ## 10. Open questions
 

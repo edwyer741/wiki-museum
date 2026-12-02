@@ -182,6 +182,33 @@ body {
    Its top edge is fixed a little below the center of the screen, so a long
    title wraps onto more lines downward, never up over the crosshair.
    It stays centered horizontally whatever its width. */
+/* Where you are: the article, and the section (wing) you're in. */
+#hud {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 6px 12px;
+  background: rgba(10, 6, 14, 0.72);
+  border-left: 3px solid #c89040;
+  color: #f0d080;
+  pointer-events: none;
+}
+
+.hud-article {
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  font-size: 18px;
+  line-height: 1.2;
+  color: #fff4d8;
+}
+
+.hud-section {
+  margin-top: 2px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
 #target {
   position: fixed;
   left: 50%;

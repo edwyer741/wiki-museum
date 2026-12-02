@@ -197,10 +197,23 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// The HUD in the top-left corner: the article, and the section you're in.
+const hudArticle = document.querySelector('.hud-article');
+const hudSection = document.querySelector('.hud-section');
+const hud = document.getElementById('hud');
+function updateHud() {
+  hud.classList.toggle('hidden', !museum);
+  const article = museum?.title ?? '';
+  const section = museum?.section ?? 'Rotunda';
+  if (hudArticle.textContent !== article) hudArticle.textContent = article;
+  if (hudSection.textContent !== section) hudSection.textContent = section;
+}
+
 function step(dt) {
   player.update(dt);
   museum?.update(camera.position, traveling ? undefined : player.yaw);
   reader.update();
+  updateHud();
 }
 
 const clock = new THREE.Clock();

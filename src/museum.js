@@ -114,6 +114,8 @@ const HALL_CROSS = (OPENING + PILLARED_HALF) / 2; // pictures beside the hall's 
 // Cabinet rooms: a one-paragraph subsection is one small square room.
 const CABINET_MIN = 9; // shortest (square: as deep as it is wide)
 const CABINET_FAR_MARGIN = 0.75; // empty far wall at each corner
+const READING_DEPTH = 6; // a reading room (no links) is shallower
+const READING_GAP_T = 0.9; // far-wall pictures, this far from each corner
 
 // The display in the middle of each room: a block with pictures on all
 // sides. The side facing the entrance also has the paragraph's text, under
@@ -135,6 +137,7 @@ const HIGH_FIT = { w: 2.4, h: 1.4, y: 5.4 }; // a hall's high row, above the pla
 const FIN_FIT = { w: 1.1, h: 1.6, y: 1.9 }; // on the face of a fin
 const SALON_LOW = { w: 1.8, h: 1.45, y: 1.25 }; // two pictures stacked in a cabinet
 const SALON_HIGH = { w: 1.8, h: 1.45, y: 3.1 };
+const FEATURE_FIT = { w: 2.6, h: 1.8, y: 2.8 }; // a reading room's main picture, above its text
 
 // ---------------------------------------------------------------------------
 // Planning: decide what goes where, before building anything.
@@ -315,6 +318,10 @@ function layoutSlice(room, first, last) {
 // see walking in) takes the first doors that fit (up to two); the rest go on the
 // side walls. Gaps between doors get two pictures stacked (salon-style).
 function layoutCabinet(room) {
+  if (!room.clusters.length) {
+    layoutReadingRoom(room);
+    return;
+  }
   const far = [];
   const walls = [[], []];
   const farSpan = HALF_IN * 2 - CABINET_FAR_MARGIN * 2;
@@ -355,6 +362,30 @@ function layoutCabinet(room) {
     ...alternate((it) => it),
     ...gaps(room.far).map((it) => it.upper),
     ...alternate((it) => it.upper),
+    { kind: 'entrance', z: CROSS_SLOT },
+    { kind: 'entrance', z: -CROSS_SLOT },
+  ];
+}
+
+// A paragraph with no links: a shallow reading room. A bench stands in the
+// middle instead of a display block, so it's clear at a glance there are no
+// doors. The paragraph's picture and text hang on the far wall, between two
+// stacked pairs of pictures; each side wall has one more pair.
+function layoutReadingRoom(room) {
+  room.reading = true;
+  room.length = READING_DEPTH;
+  room.walls = [0, 1].map(() => fillWall([], READING_DEPTH - DOOR_START - DOOR_END));
+  const inside = HALF_IN * 2;
+  room.far = [
+    { width: SIDE_SLOT, t: READING_GAP_T },
+    { width: SIDE_SLOT, t: inside - READING_GAP_T - SIDE_SLOT },
+  ];
+  for (const it of [...room.far, ...room.walls.flat()]) it.upper = { upper: true };
+  const lower = [...room.far, ...room.walls.flat()];
+  room.spots = [
+    { kind: 'feature' }, // above the text, in the middle of the far wall
+    ...lower,
+    ...lower.map((it) => it.upper),
     { kind: 'entrance', z: CROSS_SLOT },
     { kind: 'entrance', z: -CROSS_SLOT },
   ];
@@ -482,6 +513,7 @@ function makeShared() {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
     stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTexture() })),
+    wood: ps1(new THREE.MeshLambertMaterial({ color: 0x6a4424 })), // benches
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
     doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
     pictureFrame: onWall(ps1(new THREE.MeshLambertMaterial({ color: 0x4a3018 }))),
@@ -603,6 +635,16 @@ function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
   }
 }
 
+// A wooden bench on stone legs at (bx, bz), running across the room, so you
+// sit facing the far wall. (Dark wood, so it stands out from the floor.)
+function buildBench(ctx, bx, bz) {
+  const { frame, shared, colliders } = ctx;
+  frame.box(shared.wood, bx, 0.45, bz, 0.6, 0.12, 2.4, colliders); // seat
+  for (const side of [-1, 1]) {
+    frame.box(shared.stone, bx, 0.2, bz + side * 0.95, 0.45, 0.5, 0.2); // legs
+  }
+}
+
 // A text panel sized to its lines. Under a picture it's small and low;
 // otherwise bigger and near eye level.
 function addPanel(ctx, lines, x, z, nx, nz, read, underPicture) {
@@ -683,7 +725,18 @@ function buildCabinet(ctx, aisle, s, top, bottom) {
   readables.push(sign);
   frame.wall(wallMat, x(L), top, x(L), bottom, H, colliders);
 
-  buildKiosk(ctx, room, x(L / 2), mid, s, aisle.name);
+  if (room.reading) {
+    buildBench(ctx, x(L / 2), mid);
+    // The paragraph's picture in the middle of the far wall, its text below.
+    const feature = room.spots.find((sp) => sp.kind === 'feature')?.image;
+    const lines = room.pages[0] && [...room.pages[0]];
+    if (lines && room.pages.length > 1) lines.push('… [E] to read more');
+    const read = { kind: 'text', title: aisle.name, section: section.title, block: room.block };
+    if (lines) addPanel(ctx, lines, x(L) - s * ON_WALL, mid, -s, 0, read, !!feature);
+    if (feature) addPicture(ctx, feature, x(L) - s * ON_WALL, mid, -s, 0, FEATURE_FIT);
+  } else {
+    buildKiosk(ctx, room, x(L / 2), mid, s, aisle.name);
+  }
 
   // A wall gap: two pictures stacked, or one at the usual height if only
   // the lower spot got a picture.
@@ -874,13 +927,6 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool) {
   frame.wall(wallMat, MOUTH, z0, HALL + WALL_T / 2, z0, H, colliders);
   frame.wall(wallMat, -SPINE - WALL_T / 2, zEnd, SPINE + WALL_T / 2, zEnd, H, colliders);
 
-  // Section title on the far end wall, facing you as you walk in.
-  const endSign = labelMesh(new THREE.PlaneGeometry(3.6, 0.9));
-  frame.place(endSign, 0, 2.4, zEnd + ON_WALL, 0, 1);
-  labels.add(endSign, () => drawSign(section.title));
-  endSign.userData.read = { kind: 'sign', title: section.title };
-  readables.push(endSign);
-
   for (const side of [0, 1]) {
     const s = side === 0 ? -1 : 1; // -1 = left (-x), +1 = right (+x)
 
@@ -1060,7 +1106,7 @@ export function buildMuseum(scene, article, options = {}) {
     const roomFrame = new Frame(root, frame.group.rotation.y);
     const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool);
     roomFrame.group.visible = false;
-    rooms.push({ frame, roomFrame, ...room });
+    rooms.push({ frame, roomFrame, ...room, label: `${wingIndex + 1}. ${section.title}` });
 
     // Hallway out to the wing.
     buildHallway({
@@ -1128,6 +1174,9 @@ export function buildMuseum(scene, article, options = {}) {
     spawn: { x: 0, z: apothem - 2.5, yaw: 0 },
     fogFar: FOG_FAR,
     onDoor: null, // set by main.js: called with a door when you walk into it
+    // Where you are, for the HUD: "5. Conservation", or null in the rotunda.
+    title: article.title,
+    section: null,
 
     // Finds the door to `title` and returns a spot just in front of it,
     // facing away from it. Used when coming back to an article.
@@ -1157,6 +1206,8 @@ export function buildMuseum(scene, article, options = {}) {
           break;
         }
       }
+      const inRotunda = Math.hypot(playerPos.x, playerPos.z) < apothem;
+      this.section = inRotunda ? null : active?.label ?? null;
       // Walking into a door?
       if (this.onDoor && yaw !== undefined) {
         for (const door of [...staticDoors, ...(active?.doors ?? [])]) {
