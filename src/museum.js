@@ -1129,6 +1129,39 @@ function buildWindow(ctx, wallZ) {
   addFloorGlow(ctx, 0, wallZ + (near + far) / 2, across * 1.3, (far - near) * 1.3);
 }
 
+// Benches along the central hall's walls (the same bench as in the reading
+// rooms), on the long blank stretches between doorways. One per stretch at
+// most, alternating sides down the hall, and never two across from each
+// other, so there's always at least 3 m to walk past.
+// tops, sides: as in buildWingRoom.
+function placeHallBenches(ctx, tops, sides, z0, zEnd) {
+  const LEN = 2.4; // the bench's length (see buildBench)
+  const CLEAR = 0.6; // free wall it needs at each end
+  const SIGN_HALF = 2.4; // half the width of a doorway's sign, plus a little
+  // Candidate spots: the middle of each blank stretch long enough for a bench.
+  const spots = [];
+  for (const side of [0, 1]) {
+    const mids = sides[side].map((_, m) => (tops[side][m] + tops[side][m + 1]) / 2);
+    // From the hall's start (leaving the entrance clear) to its end wall,
+    // cut by each doorway and its sign.
+    const cuts = [z0 - 1.5, ...mids.flatMap((mid) => [mid + SIGN_HALF, mid - SIGN_HALF]), zEnd + 1];
+    for (let i = 0; i < cuts.length; i += 2) {
+      const [from, to] = [cuts[i], cuts[i + 1]];
+      if (from - to >= LEN + CLEAR * 2) spots.push({ side, z: (from + to) / 2 });
+    }
+  }
+  spots.sort((a, b) => b.z - a.z); // from the entrance toward the window
+  const placed = [];
+  for (const spot of spots) {
+    if (placed.at(-1)?.side === spot.side) continue; // alternate sides
+    if (placed.some((p) => Math.abs(p.z - spot.z) < LEN + 1)) continue; // never across
+    placed.push(spot);
+  }
+  // Against the wall: its back edge 10 cm from the wall's face.
+  const x = SPINE - WALL_T / 2 - 0.1 - 0.3;
+  for (const { side, z } of placed) buildBench(ctx, side === 0 ? -x : x, z);
+}
+
 function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   const ctx = {
     frame, section, wallMat, shared,
@@ -1194,6 +1227,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
       build(ctx, aisle, s, zs[m], zs[m + 1]);
     });
   }
+  placeHallBenches(ctx, tops, sides, z0, zEnd);
 
   return {
     colliders, readables, labels, doors: ctx.doors, solids: frame.solids, aisles, surfaces: ctx.surfaces,

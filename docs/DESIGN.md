@@ -145,6 +145,12 @@ scattered. A player should be able to reason: "this link is probably in the
   9 m) and each pillared hall (between the pillars); one over the display in
   every gallery room, cabinet and reading room; one in each chamber of the
   hallways from the rotunda.
+- **Benches in the central halls.** The reading-room bench (one design for
+  every bench), set lengthwise against the wall on long blank stretches
+  between doorways: never under a doorway's sign, at most one per stretch,
+  alternating sides, and never two across from each other, so at least 3 m
+  of the 3.7 m hall stays clear. No other objects fill blank walls (the
+  look is quiet; see 2).
 - **Door clusters.** Links that sit right next to each other in the text
   (separated only by a comma, "and", "or", a slash, or a new list line, like
   "squid, cuttlefish and nautiloids") become **doors side by side**. Other
@@ -378,6 +384,7 @@ kept reasonable (no request floods).
      central hall (see 3.1).
    - **Bright sky, skylights and warm haze** ✓ (replaced "decoration for
      blank walls": light, not objects; see 2 and 3.1).
+   - **Benches along the central halls** ✓ (see 3.1).
 5. **A race.** Start and goal, timer, path log, win screen.
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 7. **Multiplayer.** Lobbies and shared races.
