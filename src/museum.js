@@ -1130,32 +1130,46 @@ function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
   block(0, 0, (bottom + top) / 2, 0.1, height, 0.1);
   block(0, 0, bottom + height * 0.6, across, 0.1, 0.1);
 
-  // Light slanting in through the window onto the floor: a tube from the
-  // window's opening down to a patch on the floor in front of it.
+  // Light slanting in through the window onto the floor. Seen from the
+  // side, the beam fills the whole window: the lowest light lands on the
+  // sill, light that just clears the sill's inner edge reaches the floor
+  // nearest the wall, and light past the window's top edge lands furthest
+  // in.
   const slope = 1.2; // meters forward per meter down
   const corners = (y, out) => [-half, half].map((along) => {
     const [px, pz] = at(along, out);
     return [px, y, pz];
   });
-  const [a, b] = corners(top, 0); // top edge of the window
-  // The lowest light that gets in just skims the sill's inner edge (light
-  // any lower would land on the sill), so the bottom of the beam starts
-  // there, not at the window's bottom edge.
   const sillEdge = sillOut + sillDepth / 2;
-  const sillTop = sillY + sillH / 2;
-  const [c, d] = corners(sillTop, sillEdge);
+  const sillTop = sillY + sillH / 2 + 0.005; // just above, so it doesn't flicker
   const far = top * slope; // where the top edge's light lands
   const near = sillEdge + sillTop * slope;
+  const [a, b] = corners(top, 0); // the window's top edge
+  const [k, l] = corners(sillTop, 0); // its bottom edge, on the sill
+  const [c, d] = corners(sillTop, sillEdge); // the sill's inner edge
   const [e, f] = corners(0.01, far);
   const [g, h] = corners(0.01, near);
-  // Four sides (top, bottom, left, right), each from the window (bright,
-  // v = 1) to the floor (faded, v = 0).
-  const quads = [[a, b, e, f], [c, d, g, h], [a, c, e, g], [b, d, f, h]];
+  // Bright (v = 1) at the window and sill, faded (v = 0) at the floor.
   const positions = [];
   const uvs = [];
-  for (const [p1, p2, p3, p4] of quads) {
-    positions.push(...p1, ...p2, ...p3, ...p2, ...p4, ...p3);
-    uvs.push(0, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0);
+  const tri = (...pts) => {
+    for (const [p, u, v] of pts) {
+      positions.push(...p);
+      uvs.push(u, v);
+    }
+  };
+  const quad = (p1, p2, p3, p4, v1, v2) => {
+    tri([p1, 0, v1], [p2, 1, v1], [p3, 0, v2]);
+    tri([p2, 1, v1], [p4, 1, v2], [p3, 0, v2]);
+  };
+  quad(a, b, e, f, 1, 0); // top
+  quad(k, l, c, d, 1, 1); // along the sill
+  quad(c, d, g, h, 1, 0); // from the sill's edge to the floor
+  // The two ends: five-sided, fanned out from the window's top corner.
+  for (const [t, kk, cc, gg, ee] of [[a, k, c, g, e], [b, l, d, h, f]]) {
+    tri([t, 0.5, 1], [kk, 0.5, 1], [cc, 0.5, 1]);
+    tri([t, 0.5, 1], [cc, 0.5, 1], [gg, 0.5, 0]);
+    tri([t, 0.5, 1], [gg, 0.5, 0], [ee, 0.5, 0]);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
