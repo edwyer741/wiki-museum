@@ -70,46 +70,6 @@ export function ceilingTexture() {
   return pixelTexture(c);
 }
 
-// Smooth dark marble for the trim (pillars, display blocks, window frames,
-// portal arches, door frames, bench legs, skylight shafts): the same deep
-// brown as the floor's dark tiles. Soft, gentle clouding (no speckle) and
-// one or two faint pale veins, so it reads as one solid polished stone.
-// Everything repeats every 32 pixels, so the texture tiles without a seam.
-export function trimTexture() {
-  const c = makeCanvas();
-  const g = c.getContext('2d');
-  const rand = makeNoise(23);
-  const TAU = Math.PI * 2;
-  // Clouding: random values on a coarse 4x4 grid (wrapping round), blended
-  // smoothly between grid points.
-  const N = 4;
-  const cells = Array.from({ length: N * N }, () => rand());
-  const cell = (i, j) => cells[((j + N) % N) * N + ((i + N) % N)];
-  const ease = (t) => t * t * (3 - 2 * t);
-  const cloud = (x, y) => {
-    const fx = (x / 32) * N;
-    const fy = (y / 32) * N;
-    const i = Math.floor(fx);
-    const j = Math.floor(fy);
-    const tx = ease(fx - i);
-    const ty = ease(fy - j);
-    const top = cell(i, j) + (cell(i + 1, j) - cell(i, j)) * tx;
-    const bottom = cell(i, j + 1) + (cell(i + 1, j + 1) - cell(i, j + 1)) * tx;
-    return top + (bottom - top) * ty; // 0..1
-  };
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      // A faint diagonal vein that wanders a little.
-      const along = (x - y + 2.5 * Math.sin((TAU * 2 * y) / 32) + 64) % 32;
-      const vein = Math.abs(along - 16) < 0.8 ? 9 : 0;
-      const v = Math.round((cloud(x, y) - 0.5) * 12) + vein;
-      g.fillStyle = `rgb(${66 + v},${47 + v},${42 + v})`;
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-  return pixelTexture(c);
-}
-
 // The glowing surface inside a portal: a purple and gold spiral, brightest
 // in the middle. The edges are plain purple, so the texture can turn (it
 // spins slowly in the game) without its corners showing.
