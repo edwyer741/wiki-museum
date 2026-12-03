@@ -55,6 +55,8 @@ const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
 const WING_H = 4.5; // wing ceiling height (m)
 const MOUTH = 1.5; // half the width of rotunda doorways and corridors
+const ROTUNDA_SIGN_W = 5.2; // a wing's name above its rotunda doorway
+const ROTUNDA_SIGN_H = 2.0;
 const ROTUNDA_DOOR_TOP = WING_H - 0.05; // a little below the hallway ceiling (see buildHallway)
 const FOG_FAR = 28; // how far you can see (m): things fade into the haze by here
 
@@ -1453,11 +1455,18 @@ export function buildMuseum(scene, article, options = {}) {
     frame.wallWithDoorway(
       rotundaWall, 0, -apothem, 'x', wallEnd, ROTUNDA_H, MOUTH, ROTUNDA_DOOR_TOP, staticColliders,
     );
-    const signW = Math.min(sideHalf * 2 - 0.6, 4.6);
-    const sign = labelMesh(new THREE.PlaneGeometry(signW, signW / 4));
+    // Big and tall, so it reads from across the rotunda. Every side is at
+    // least 5.6 m long (to fit its doorway), so this never makes the
+    // rotunda bigger; it fills the wall between the doorway and the ceiling.
+    const signW = Math.min(sideHalf * 2 - 0.4, ROTUNDA_SIGN_W);
+    const sign = labelMesh(new THREE.PlaneGeometry(signW, ROTUNDA_SIGN_H));
     frame.place(sign, 0, (WING_H + ROTUNDA_H) / 2, -apothem + ON_WALL, 0, 1);
-    const signText = `${wingIndex + 1}. ${section.title}`;
-    staticLabels.add(sign, () => drawSign(signText), 40);
+    // (A no-break space keeps the number with the first word, so "1." is
+    // never left on a line of its own.)
+    const signText = `${wingIndex + 1}. ${section.title}`;
+    staticLabels.add(sign, () => drawSign(signText, {
+      w: 512, h: Math.round((512 * ROTUNDA_SIGN_H) / signW), maxSize: 72,
+    }), 40);
     sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
     staticPickables.push(sign);
 

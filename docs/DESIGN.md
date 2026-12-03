@@ -59,7 +59,8 @@ scattered. A player should be able to reason: "this link is probably in the
 
 - **Rotunda (main area).** Where you arrive. Short hallways (see 3.5) lead to the wings. It has a high ceiling. The
   article title hangs high in the middle (above the centerpiece picture) and
-  turns to face you wherever you stand. Each section of the article is a **numbered, labeled doorway** around
+  turns to face you wherever you stand. Each section of the article is a **numbered, labeled doorway** (its name on a big
+  5.2 × 2 m plaque above, which never makes the rotunda bigger) around
   the walls ("1. Introduction", "2. History", ...), in reading order from left
   to right, so you can see the sections at a glance and pick one.
 - **Section wings.** One wing per top-level section, including the
