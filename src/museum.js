@@ -1119,7 +1119,11 @@ function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
   const across = half * 2;
   // The frame: a deep sill, posts and a top, overlapping the hole's edges a
   // little so no gap shows.
-  block(0, 0.12, bottom - 0.06, across + 0.5, 0.14, WALL_T + 0.36);
+  const sillOut = 0.12; // the sill's middle, out from the wall's middle
+  const sillDepth = WALL_T + 0.36;
+  const sillH = 0.14;
+  const sillY = bottom - 0.06; // its middle
+  block(0, sillOut, sillY, across + 0.5, sillH, sillDepth);
   block(0, face + 0.08, top + 0.1, across + 0.5, 0.24, 0.2);
   for (const side of [-1, 1]) block(side * (half + 0.08), face + 0.08, (bottom + top) / 2, 0.2, height, 0.2);
   // The bars, in the middle of the wall.
@@ -1134,9 +1138,14 @@ function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
     return [px, y, pz];
   });
   const [a, b] = corners(top, 0); // top edge of the window
-  const [c, d] = corners(bottom, 0); // bottom edge
+  // The lowest light that gets in just skims the sill's inner edge (light
+  // any lower would land on the sill), so the bottom of the beam starts
+  // there, not at the window's bottom edge.
+  const sillEdge = sillOut + sillDepth / 2;
+  const sillTop = sillY + sillH / 2;
+  const [c, d] = corners(sillTop, sillEdge);
   const far = top * slope; // where the top edge's light lands
-  const near = bottom * slope;
+  const near = sillEdge + sillTop * slope;
   const [e, f] = corners(0.01, far);
   const [g, h] = corners(0.01, near);
   // Four sides (top, bottom, left, right), each from the window (bright,
