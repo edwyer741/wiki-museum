@@ -151,6 +151,10 @@ scattered. A player should be able to reason: "this link is probably in the
   alternating sides, and never two across from each other, so at least 3 m
   of the 3.7 m hall stays clear. No other objects fill blank walls (the
   look is quiet; see 2).
+- **Benches in pillared halls.** The same bench, in the open middle between
+  two pillars, under every other skylight, its long side parallel to the
+  door walls; only where there's room to walk around both ends. Sparse on
+  purpose: they're atmosphere, not function.
 - **Door clusters.** Links that sit right next to each other in the text
   (separated only by a comma, "and", "or", a slash, or a new list line, like
   "squid, cuttlefish and nautiloids") become **doors side by side**. Other
@@ -384,7 +388,7 @@ kept reasonable (no request floods).
      central hall (see 3.1).
    - **Bright sky, skylights and warm haze** ✓ (replaced "decoration for
      blank walls": light, not objects; see 2 and 3.1).
-   - **Benches along the central halls** ✓ (see 3.1).
+   - **Benches along the central halls and in pillared halls** ✓ (see 3.1).
 5. **A race.** Start and goal, timer, path log, win screen.
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 7. **Multiplayer.** Lobbies and shared races.

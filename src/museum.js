@@ -767,13 +767,16 @@ function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
   }
 }
 
-// A wooden bench on stone legs at (bx, bz), running across the room, so you
-// sit facing the far wall. (Dark wood, so it stands out from the floor.)
-function buildBench(ctx, bx, bz) {
+// A wooden bench on stone legs at (bx, bz), 2.4 m long. It runs along z
+// (across a reading room, so you sit facing the far wall), or along x if
+// alongX. (Dark wood, so it stands out from the floor.)
+function buildBench(ctx, bx, bz, alongX = false) {
   const { frame, shared, colliders } = ctx;
-  frame.box(shared.wood, bx, 0.45, bz, 0.6, 0.12, 2.4, colliders); // seat
+  const [w, d] = alongX ? [2.4, 0.6] : [0.6, 2.4];
+  frame.box(shared.wood, bx, 0.45, bz, w, 0.12, d, colliders); // seat
   for (const side of [-1, 1]) {
-    frame.box(shared.stone, bx, 0.2, bz + side * 0.95, 0.45, 0.5, 0.2); // legs
+    if (alongX) frame.box(shared.stone, bx + side * 0.95, 0.2, bz, 0.2, 0.5, 0.45); // legs
+    else frame.box(shared.stone, bx, 0.2, bz + side * 0.95, 0.45, 0.5, 0.2);
   }
 }
 
@@ -936,6 +939,17 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   });
   frame.ceiling(shared.ceiling, x(0), top, x(aisle.length), bottom, H, holes);
   addSkylights(ctx, holes, H);
+
+  // A few benches in the open middle, under every other skylight (between
+  // two pillars), running parallel to the door walls. Only where the gap
+  // between the pillars leaves room to walk around both ends.
+  at = 0;
+  aisle.rooms.slice(0, -1).forEach((room, i) => {
+    at += room.length;
+    // From the pillar's base trim (KIOSK_D + 0.24 across) to the skylight.
+    const gap = Math.min(room.length, aisle.rooms[i + 1].length) / 2 - (KIOSK_D + 0.24) / 2;
+    if (i % 2 === 0 && gap >= 1.2 + 0.6) buildBench(ctx, x(at), mid, true);
+  });
 
   // Doorway from the spine (as tall as the hall, above the spine's ceiling),
   // with the aisle's name above it, and a far wall with a portal.
