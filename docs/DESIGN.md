@@ -113,8 +113,8 @@ scattered. A player should be able to reason: "this link is probably in the
   rooms** is one large, open room instead, 12 m wide with a 6.5 m ceiling,
   so walking in from the central hall feels like it opens up. Each room's
   worth of paragraph is a **slice** across the hall: its display block is a
-  **stone pillar from floor to ceiling** in the middle, and a **bay** on
-  each side wall holds its doors. Short stone **fins** (1.5 m) jut from the
+  **bronze pillar from floor to ceiling** in the middle, and a **bay** on
+  each side wall holds its doors. Short bronze **fins** (1.5 m) jut from the
   walls between bays; nothing spans the hall, so each opening between bays
   runs floor to ceiling and the hall reads as one room. There's 3.2 m to
   walk between a pillar and the fins. Pictures hang between the doors, on
@@ -129,10 +129,15 @@ scattered. A player should be able to reason: "this link is probably in the
            │ D  │ D  │ D  │
            └────┴────┴────┘
   ```
+- **Dark bronze trim.** Pillars, fins, window frames and bars, portal
+  arches, door frames and bench legs are a dark bronze, the same deep brown
+  as the floor's dark tiles, so they stand out against the pale walls.
+  Display blocks, skylight shafts and the rotunda's centerpiece stay pale
+  stone.
 - **Wing layout.** Each side of the central hall stacks its own aisles, each
   as wide as it needs, so a 9 m room chain can sit across from a 12 m hall.
 - **Rewards at dead ends.** The far wall of every room chain and pillared
-  hall has a **portal**: a chunky stone arch around a glowing, slowly
+  hall has a **portal**: a chunky bronze arch around a glowing, slowly
   swirling purple and gold surface, with a "↩ Rotunda" plaque. The fog
   doesn't apply to it, so it glows from down the aisle. Walking in fades
   briefly and puts you in the rotunda, in front of the wing you left, facing
@@ -140,7 +145,7 @@ scattered. A player should be able to reason: "this link is probably in the
   each side of the portal (in place of pictures; 1.8 × 2.7 m in a room
   chain, 3 × 4.1 m in a pillared hall) lets in the sky and slanting light,
   like the central hall's window. The end of each
-  wing's central hall has a **window** (3 m wide, stone frame and bars, not
+  wing's central hall has a **window** (3 m wide, bronze frame and bars, not
   walkable) onto the sky, with a beam of light slanting in onto the floor.
   Cabinets and reading rooms have neither.
 - **Skylights.** A large round one (an oculus) over the rotunda's

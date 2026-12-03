@@ -43,7 +43,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T, gridLines, inHoles } from './geometry.js';
 import {
-  floorTexture, wallTexture, ceilingTexture, stoneTexture, portalTexture, glowTexture,
+  floorTexture, wallTexture, ceilingTexture, stoneTexture, trimTexture, portalTexture, glowTexture,
   beamTexture,
 } from './textures.js';
 import {
@@ -545,6 +545,7 @@ function makeShared() {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
     stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTex })),
+    trim: ps1(new THREE.MeshLambertMaterial({ map: trimTexture() })), // dark bronze
     wood: ps1(new THREE.MeshLambertMaterial({ color: 0x6a4424 })), // benches
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
     doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
@@ -746,10 +747,10 @@ function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
     // A pillar, with a wider band at the floor and at the ceiling. It pokes
     // into the ceiling (and the bands past the floor and ceiling), so no two
     // surfaces lie flat against each other and flicker.
-    frame.box(shared.stone, kx, (height + 0.25) / 2, mid, KIOSK_D, height + 0.25, KIOSK_W, colliders);
+    frame.box(shared.trim, kx, (height + 0.25) / 2, mid, KIOSK_D, height + 0.25, KIOSK_W, colliders);
     // (Low enough to stay under the lowest picture, at 0.3 m.)
-    frame.box(shared.stone, kx, 0.02, mid, KIOSK_D + 0.24, 0.24, KIOSK_W + 0.24);
-    frame.box(shared.stone, kx, height - 0.1, mid, KIOSK_D + 0.24, 0.4, KIOSK_W + 0.24);
+    frame.box(shared.trim, kx, 0.02, mid, KIOSK_D + 0.24, 0.24, KIOSK_W + 0.24);
+    frame.box(shared.trim, kx, height - 0.1, mid, KIOSK_D + 0.24, 0.4, KIOSK_W + 0.24);
   }
   const fx = KIOSK_D / 2 + 0.04; // front and back faces
   const fz = KIOSK_W / 2 + 0.04; // end faces
@@ -778,8 +779,8 @@ function buildBench(ctx, bx, bz, alongX = false) {
   const [w, d] = alongX ? [2.4, 0.6] : [0.6, 2.4];
   frame.box(shared.wood, bx, 0.45, bz, w, 0.12, d, colliders); // seat
   for (const side of [-1, 1]) {
-    if (alongX) frame.box(shared.stone, bx + side * 0.95, 0.2, bz, 0.2, 0.5, 0.45); // legs
-    else frame.box(shared.stone, bx, 0.2, bz + side * 0.95, 0.45, 0.5, 0.2);
+    if (alongX) frame.box(shared.trim, bx + side * 0.95, 0.2, bz, 0.2, 0.5, 0.45); // legs
+    else frame.box(shared.trim, bx, 0.2, bz + side * 0.95, 0.45, 0.5, 0.2);
   }
 }
 
@@ -982,7 +983,7 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
     if (r < aisle.rooms.length - 1) {
       for (const { nz } of faces) {
         const wallZ = nz < 0 ? top : bottom;
-        frame.box(shared.stone, x(u), H / 2, wallZ + nz * (finDepth / 2), FIN_T, H + 0.5, finDepth, colliders);
+        frame.box(shared.trim, x(u), H / 2, wallZ + nz * (finDepth / 2), FIN_T, H + 0.5, finDepth, colliders);
       }
     }
 
@@ -1023,7 +1024,7 @@ function addDoor(ctx, target, block, x, z, nz, nx = 0, extra = {}) {
   const { frame, shared, readables, labels, section, doors } = ctx;
   const info = { kind: 'door', title: target, section: section?.title, block, ...extra };
   frame.place(new THREE.Mesh(shared.doorVoidGeo, shared.doorVoid), x, 0, z, nx, nz);
-  frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.stone), x, 0, z, nx, nz);
+  frame.place(new THREE.Mesh(shared.doorFrameGeo, shared.trim), x, 0, z, nx, nz);
   const plaque = labelMesh(shared.doorLabelGeo);
   frame.place(plaque, x, PLAQUE_TOP - PLAQUE_H / 2, z, nx, nz);
   const plaqueText = extra.back ? `← ${target}` : target;
@@ -1041,7 +1042,7 @@ w: 384, h: 154, maxSize: 60 }));
 }
 
 // A portal back to the rotunda, in the wall whose middle is at (wx, wz),
-// facing (nx, nz) (along x or z): a chunky stone arch around a glowing,
+// facing (nx, nz) (along x or z): a chunky bronze arch around a glowing,
 // swirling surface, with a plaque above. Walking in works like a door
 // (see enteringDoor); main.js sends you to the rotunda instead of loading
 // an article.
@@ -1049,12 +1050,12 @@ function addPortal(ctx, wx, wz, nx, nz) {
   const { frame, shared, colliders, readables, labels, doors } = ctx;
   const face = WALL_T / 2; // from the wall's middle to its face
   const [tx, tz] = [Math.abs(nz), Math.abs(nx)]; // along the wall
-  // A stone block: `out` from the wall's face (to its middle), `side` along
+  // A bronze block: `out` from the wall's face (to its middle), `side` along
   // the wall, `depth` out from the wall and `width` along it.
   const block = (out, side, y, depth, width, h, collide) => {
     const [w, d] = nx !== 0 ? [depth, width] : [width, depth];
     frame.box(
-      shared.stone, wx + nx * (face + out) + tx * side, y, wz + nz * (face + out) + tz * side,
+      shared.trim, wx + nx * (face + out) + tx * side, y, wz + nz * (face + out) + tz * side,
       w, h, d, collide ? colliders : undefined,
     );
   };
@@ -1105,11 +1106,11 @@ function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
   const [tx, tz] = [Math.abs(nz), Math.abs(nx)]; // along the wall
   // A point `along` the wall from the middle, `out` into the room.
   const at = (along, out) => [wx + tx * along + nx * out, wz + tz * along + nz * out];
-  // A stone box `width` along the wall and `depth` out from it.
+  // A bronze box `width` along the wall and `depth` out from it.
   const block = (along, out, y, width, h, depth) => {
     const [px, pz] = at(along, out);
     const [w, d] = nx !== 0 ? [depth, width] : [width, depth];
-    frame.box(shared.stone, px, y, pz, w, h, d);
+    frame.box(shared.trim, px, y, pz, w, h, d);
   };
   const face = WALL_T / 2;
   const height = top - bottom;

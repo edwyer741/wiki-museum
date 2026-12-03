@@ -86,6 +86,23 @@ export function stoneTexture() {
   return pixelTexture(c);
 }
 
+// Dark bronze for the trim (pillars, window frames, portal arches, door
+// frames, bench legs): the same deep brown as the floor's dark tiles, with
+// faint vertical streaks, so it cuts through the pale walls.
+export function trimTexture() {
+  const c = makeCanvas();
+  const g = c.getContext('2d');
+  const rand = makeNoise(11);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const v = Math.floor(rand() * 10) + Math.round(Math.sin(x * 0.9) * 4);
+      g.fillStyle = `rgb(${64 + v},${45 + v},${38 + v})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  return pixelTexture(c);
+}
+
 // The glowing surface inside a portal: a purple and gold spiral, brightest
 // in the middle. The edges are plain purple, so the texture can turn (it
 // spins slowly in the game) without its corners showing.
