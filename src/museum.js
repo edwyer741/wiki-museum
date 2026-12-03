@@ -41,7 +41,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
-import { Frame, WALL_T } from './geometry.js';
+import { Frame, WALL_T, gridLines, inHoles } from './geometry.js';
 import {
   floorTexture, wallTexture, ceilingTexture, stoneTexture, portalTexture, glowTexture,
   beamTexture,
@@ -55,6 +55,7 @@ const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
 const WING_H = 4.5; // wing ceiling height (m)
 const MOUTH = 1.5; // half the width of rotunda doorways and corridors
+const ROTUNDA_DOOR_TOP = WING_H - 0.05; // a little below the hallway ceiling (see buildHallway)
 const FOG_FAR = 28; // how far you can see (m): things fade into the haze by here
 
 // Hallways from the rotunda to the wings: three small chambers, with two
@@ -606,6 +607,53 @@ function addSkylights(ctx, holes, y) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Floors and ceilings.
+//
+// A wing's floor and ceiling (hallway, central hall, and the aisles off it)
+// are built together on one grid, so wherever two parts meet, their corners
+// match. (Built separately, each part had its own grid, and the PS1 wobble
+// opened thin cracks along the joins.)
+
+// Adds a part of the wing with a floor and a ceiling at WING_H, from
+// (x1, z1) to (x2, z2), with skylight openings (see addSkylights).
+function addSurfaces(ctx, x1, z1, x2, z2, holes) {
+  ctx.surfaces.floors.push([x1, z1, x2, z2]);
+  ctx.surfaces.ceilings.push([x1, z1, x2, z2]);
+  ctx.surfaces.holes.push(...holes);
+}
+
+// Builds a wing's floor and ceiling: the hallway's part in hallFrame (always
+// shown) and the rest in roomFrame (shown once you walk in). surfaces: the
+// wing's parts (from addSurfaces); hall: the hallway's { floor, ceiling }
+// rectangles. Returns the grid's lines across the wing (xs).
+function buildWingSurfaces(hallFrame, roomFrame, shared, surfaces, hall) {
+  const { floors, ceilings, holes } = surfaces;
+  const rects = [...floors, ...ceilings, hall.floor, hall.ceiling];
+  const xs = gridLines([
+    ...rects.flatMap(([x1, , x2]) => [x1, x2]),
+    ...holes.flatMap((h) => [h.x - h.w / 2, h.x + h.w / 2]),
+  ]);
+  const zs = gridLines([
+    ...rects.flatMap(([, z1, , z2]) => [z1, z2]),
+    ...holes.flatMap((h) => [h.z - h.d / 2, h.z + h.d / 2]),
+  ]);
+  const inside = ([x1, z1, x2, z2], x, z) => (
+    x > Math.min(x1, x2) && x < Math.max(x1, x2) && z > Math.min(z1, z2) && z < Math.max(z1, z2)
+  );
+  const inAny = (list, x, z) => list.some((r) => inside(r, x, z));
+  const open = (x, z) => inHoles(holes, x, z);
+
+  hallFrame.grid(shared.floor, xs, zs, (x, z) => inside(hall.floor, x, z), 0, false);
+  roomFrame.grid(shared.floor, xs, zs, (x, z) => inAny(floors, x, z) && !inside(hall.floor, x, z), 0, false);
+  hallFrame.grid(shared.ceiling, xs, zs, (x, z) => inside(hall.ceiling, x, z) && !open(x, z), WING_H, true);
+  roomFrame.grid(
+    shared.ceiling, xs, zs,
+    (x, z) => inAny(ceilings, x, z) && !inside(hall.ceiling, x, z) && !open(x, z), WING_H, true,
+  );
+  return xs;
+}
+
 // A soft patch of light on the floor.
 function addFloorGlow(ctx, x, z, w, d) {
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), ctx.shared.floorGlow);
@@ -625,14 +673,13 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
   const mid = (top + bottom) / 2;
   const x = (u) => s * (SPINE + u);
 
-  frame.rect(shared.floor, x(0), top, x(aisle.length), bottom, 0);
   // A skylight over each room's display.
   let at = 0;
   const holes = aisle.rooms.map((room) => {
     at += room.length;
     return { x: x(at - room.length / 2), z: mid, w: 2, d: 2 };
   });
-  frame.ceiling(shared.ceiling, x(0), top, x(aisle.length), bottom, H, holes);
+  addSurfaces(ctx, x(0), top, x(aisle.length), bottom, holes);
   addSkylights(ctx, holes, H);
 
   // Doorway from the spine, with the aisle's name above it.
@@ -800,9 +847,8 @@ function buildCabinet(ctx, aisle, s, top, bottom) {
   const x = (u) => s * (SPINE + u);
   const L = room.length;
 
-  frame.rect(shared.floor, x(0), top, x(L), bottom, 0);
   const holes = [{ x: x(L / 2), z: mid, w: 2, d: 2 }]; // a skylight in the middle
-  frame.ceiling(shared.ceiling, x(0), top, x(L), bottom, H, holes);
+  addSurfaces(ctx, x(0), top, x(L), bottom, holes);
   addSkylights(ctx, holes, H);
   doorway(ctx, x(0), top, bottom);
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
@@ -880,7 +926,8 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   const mid = (top + bottom) / 2;
   const x = (u) => s * (SPINE + u);
 
-  frame.rect(shared.floor, x(0), top, x(aisle.length), bottom, 0);
+  // Its floor joins the wing's floor; its ceiling is higher, so it's its own.
+  ctx.surfaces.floors.push([x(0), top, x(aisle.length), bottom]);
   // Skylights down the middle, between the pillars.
   let at = 0;
   const holes = aisle.rooms.slice(0, -1).map((room) => {
@@ -1086,6 +1133,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   const ctx = {
     frame, section, wallMat, shared,
     colliders: [], readables: [], labels: new LabelSet(), doors: [],
+    surfaces: { floors: [], ceilings: [], holes: [] }, // built with the hallway's
   };
   const { colliders, readables, labels } = ctx;
   const H = WING_H;
@@ -1106,13 +1154,12 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   const height = (a) => (a?.kind === 'hall' ? PILLARED_H : a ? WING_H : 0);
 
   // Spine floor, ceiling, and its end walls.
-  frame.rect(shared.floor, -SPINE, z0, SPINE, zEnd, 0);
   // Skylights down the middle, evenly spaced.
   const count = Math.max(1, Math.round((z0 - zEnd) / SKYLIGHT_GAP));
   const holes = Array.from({ length: count }, (_, i) => (
     { x: 0, z: z0 - ((i + 0.5) * (z0 - zEnd)) / count, w: 1.6, d: 2.4 }
   ));
-  frame.ceiling(shared.ceiling, -SPINE, z0, SPINE, zEnd, H, holes);
+  addSurfaces(ctx, -SPINE, z0, SPINE, zEnd, holes);
   addSkylights(ctx, holes, H);
   // The wall where the hallway meets the hall (the hallway is a bit wider).
   frame.wall(wallMat, -HALL - WALL_T / 2, z0, -MOUTH, z0, H, colliders);
@@ -1148,7 +1195,9 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
     });
   }
 
-  return { colliders, readables, labels, doors: ctx.doors, solids: frame.solids, aisles };
+  return {
+    colliders, readables, labels, doors: ctx.doors, solids: frame.solids, aisles, surfaces: ctx.surfaces,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1174,12 +1223,23 @@ function buildHallway(ctx, apothem) {
   const zA = z0 - CHAMBER;
   const zB = zA - CHAMBER;
   const zEnd = z0 - CORRIDOR;
-  // The ceiling starts just past the rotunda wall, so it doesn't overlap the
-  // underside of the doorway's top (the two flickered against each other).
-  frame.rect(shared.floor, -HALL, z0, HALL, zEnd, 0);
+  // The ceiling starts inside the rotunda wall, just above the top of its
+  // doorway (ROTUNDA_DOOR_TOP), so if the wobble opens a crack at the
+  // doorway's top edge, it shows ceiling, not sky. (When the two were level,
+  // they flickered against each other.)
   const holes = [(z0 + zA) / 2, (zA + zB) / 2, (zB + zEnd) / 2].map((z) => ({ x: 0, z, w: 1.4, d: 1.4 }));
-  frame.ceiling(shared.ceiling, -HALL, z0 - WALL_T / 2, HALL, zEnd, WING_H, holes);
+  const hall = {
+    floor: [-HALL, z0, HALL, zEnd],
+    ceiling: [-HALL, z0, HALL, zEnd],
+  };
+  ctx.surfaces.holes.push(...holes);
   addSkylights(ctx, holes, WING_H);
+  const xs = buildWingSurfaces(frame, ctx.roomFrame, shared, ctx.surfaces, hall);
+  // The rotunda's floor on this side, split where the hallway's floor
+  // squares meet it, so their corners match.
+  const sideHalf = ctx.sideHalf;
+  const edge = [-sideHalf, ...xs.filter((x) => Math.abs(x) < sideHalf - 0.01), sideHalf];
+  frame.fan(shared.floor, [[0, 0], ...edge.map((x) => [x, z0])], 0);
   frame.wall(wallMat, -HALL, z0, -HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, HALL, z0, HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, -HALL, zA, BAFFLE_END, zA, WING_H, colliders);
@@ -1269,7 +1329,6 @@ export function buildMuseum(scene, article, options = {}) {
     // Side 0 is the entrance (south); the rest go clockwise from there, so
     // when you face into the rotunda, wings read left to right.
     const frame = new Frame(root, Math.PI - (k * 2 * Math.PI) / sides);
-    frame.triangle(shared.floor, [[0, 0], [-sideHalf, -apothem], [sideHalf, -apothem]], 0);
     const corner = frame.toWorld(sideHalf, -apothem);
     ceilingCorners.push([corner.x, corner.z]);
 
@@ -1277,6 +1336,8 @@ export function buildMuseum(scene, article, options = {}) {
     const section = wings[wingIndex];
     const wallEnd = sideHalf + 0.25;
     if (!section) {
+      // (A side with a wing gets its floor from buildHallway.)
+      frame.fan(shared.floor, [[0, 0], [-sideHalf, -apothem], [sideHalf, -apothem]], 0);
       frame.wall(rotundaWall, -wallEnd, -apothem, wallEnd, -apothem, ROTUNDA_H, staticColliders);
       staticPickables.push(...frame.solids);
       if (k === 0 && options.backTo) {
@@ -1291,7 +1352,7 @@ export function buildMuseum(scene, article, options = {}) {
 
     // Rotunda wall with a doorway, and the wing's name above it.
     frame.wallWithDoorway(
-      rotundaWall, 0, -apothem, 'x', wallEnd, ROTUNDA_H, MOUTH, WING_H, staticColliders,
+      rotundaWall, 0, -apothem, 'x', wallEnd, ROTUNDA_H, MOUTH, ROTUNDA_DOOR_TOP, staticColliders,
     );
     const signW = Math.min(sideHalf * 2 - 0.6, 4.6);
     const sign = labelMesh(new THREE.PlaneGeometry(signW, signW / 4));
@@ -1311,6 +1372,7 @@ export function buildMuseum(scene, article, options = {}) {
     // Hallway out to the wing.
     buildHallway({
       frame, shared, wallMat, section, wingIndex, pool, aisles: room.aisles,
+      roomFrame, surfaces: room.surfaces, sideHalf,
       colliders: staticColliders, readables: staticPickables, labels: staticLabels,
     }, apothem);
     staticPickables.push(...frame.solids);
@@ -1339,7 +1401,9 @@ export function buildMuseum(scene, article, options = {}) {
   // short stone drum above it, and a beam of light down onto the centerpiece.
   {
     const top = new Frame(root, 0);
-    top.ceiling(shared.ceiling, 0, 0, 0, 0, ROTUNDA_H, [{ x: 0, z: 0, r: OCULUS_R }], ceilingCorners);
+    // (The opening is a touch smaller than the 16-sided drum, so its flat
+    // sides never leave a gap at the edge.)
+    top.ringCeiling(shared.ceiling, ceilingCorners, OCULUS_R * Math.cos(Math.PI / 16), ROTUNDA_H);
     const drum = new THREE.CylinderGeometry(OCULUS_R, OCULUS_R, SHAFT_H + 0.4, 16, 1, true);
     const uv = drum.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 8); // stone blocks to scale
