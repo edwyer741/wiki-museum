@@ -1500,11 +1500,16 @@ export function buildMuseum(scene, article, options = {}) {
   // short marble drum above it, and a beam of light down onto the centerpiece.
   {
     const top = new Frame(root, 0);
-    // (The opening is a touch smaller than the 16-sided drum, so its flat
-    // sides never leave a gap at the edge.)
-    top.ringCeiling(shared.ceiling, ceilingCorners, OCULUS_R * Math.cos(Math.PI / 16), ROTUNDA_H);
-    const drum = new THREE.CylinderGeometry(OCULUS_R, OCULUS_R, SHAFT_H + 0.2, 16, 1, true);
-    top.place(new THREE.Mesh(drum, shared.trimInside), 0, ROTUNDA_H + (SHAFT_H + 0.2) / 2 - 0.1, 0, 0, 1);
+    // The drum has 64 sides, so it hugs the round opening (a drum with few
+    // sides had corners poking out past the edge, showing as a pale polygon).
+    // The opening is a touch smaller than the drum, so no gap shows.
+    const SIDES = 64;
+    top.ringCeiling(shared.ceiling, ceilingCorners, OCULUS_R * Math.cos(Math.PI / SIDES), ROTUNDA_H);
+    // It dips 2 cm below the ceiling: enough that no gap shows, too little
+    // to see.
+    const DIP = 0.02;
+    const drum = new THREE.CylinderGeometry(OCULUS_R, OCULUS_R, SHAFT_H + DIP, SIDES, 1, true);
+    top.place(new THREE.Mesh(drum, shared.trimInside), 0, ROTUNDA_H + (SHAFT_H + DIP) / 2 - DIP, 0, 0, 1);
     const beam = new THREE.CylinderGeometry(OCULUS_R * 0.92, OCULUS_R * 0.92, ROTUNDA_H, 16, 1, true);
     top.place(new THREE.Mesh(beam, shared.beam), 0, ROTUNDA_H / 2, 0, 0, 1);
     addFloorGlow({ frame: top, shared }, 0, 0, OCULUS_R * 2.6, OCULUS_R * 2.6);
