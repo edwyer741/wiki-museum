@@ -10,6 +10,7 @@ import { fetchArticle } from './wiki.js';
 import { buildMuseum } from './museum.js';
 import { PlayerControls } from './controls.js';
 import { Reader } from './reader.js';
+import { skyTexture, SKY_HORIZON } from './textures.js';
 
 const DEFAULT_ARTICLE = 'Octopus';
 
@@ -17,8 +18,10 @@ const DEFAULT_ARTICLE = 'Octopus';
 // window. 240 is the classic PS1 height.
 const INTERNAL_HEIGHT = 240;
 
-// Fog color = background color, so distant things fade into darkness.
-const FOG_COLOR = 0x140e18;
+// Outside is a bright, warm sky (the scene's background, seen through
+// windows and skylights). The fog is its horizon color, so distant things
+// fade into a warm haze that blends into the sky.
+const FOG_COLOR = new THREE.Color().setRGB(...SKY_HORIZON.map((v) => v / 255), THREE.SRGBColorSpace);
 
 const FADE_MS = 350; // must match the #transition fade in style.css
 const MIN_TRANSITION_MS = 900; // the title card stays up at least this long
@@ -39,8 +42,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.setPixelRatio(1);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(FOG_COLOR);
-scene.fog = new THREE.Fog(FOG_COLOR, 3, 17);
+const sky = skyTexture();
+sky.mapping = THREE.EquirectangularReflectionMapping;
+scene.background = sky;
+scene.fog = new THREE.Fog(FOG_COLOR, 6, 28);
 
 const camera = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 60);
 scene.add(camera);

@@ -121,95 +121,57 @@ export function portalTexture() {
   return pixelTexture(c, false);
 }
 
-// What you see through a window: sky, distant hills, near hills with a
-// tree line. One palette per time of day. It wraps once around a curved
-// panorama: x = 64 is straight out through the window.
-const SKIES = {
-  dawn: {
-    top: [70, 80, 150], horizon: [250, 170, 140], far: [125, 100, 150], near: [65, 60, 95],
-    trees: [38, 40, 64], sun: { rgb: [255, 228, 176], x: 54, y: 35, r: 5 },
-  },
-  midday: {
-    top: [60, 130, 220], horizon: [190, 222, 245], far: [110, 150, 150], near: [74, 132, 62],
-    trees: [40, 88, 42], sun: { rgb: [255, 250, 220], x: 74, y: 22, r: 4 },
-  },
-  dusk: {
-    top: [52, 30, 92], horizon: [245, 122, 62], far: [112, 60, 92], near: [62, 36, 62],
-    trees: [36, 20, 42], sun: { rgb: [255, 176, 84], x: 68, y: 40, r: 7 },
-  },
-  night: {
-    top: [6, 8, 24], horizon: [30, 42, 82], far: [26, 32, 58], near: [14, 18, 34],
-    trees: [8, 10, 20], moon: { rgb: [235, 235, 210], x: 56, y: 24, r: 4 }, stars: true,
-  },
-};
-export const TIMES_OF_DAY = Object.keys(SKIES);
+// --- The outside: a bright, warm, featureless sky -------------------------
 
-// 128x64. The horizon is about 30% up from the bottom (row 45), so it sits
-// near eye level on the backdrop behind a window (see buildWindow).
-export function landscapeTexture(time) {
-  const sky = SKIES[time];
-  const W = 128;
+// Warm white straight up, fading to light yellow at the horizon. Below the
+// horizon it stays light yellow (no ground: a warm void). The fog is the
+// horizon color, so distant things fade into the sky.
+export const SKY_TOP = [255, 251, 240];
+export const SKY_HORIZON = [246, 230, 178];
+const SKY_BANDS = 9; // visible steps in the gradient (PS1-style)
+
+// Wrapped around the whole scene as its background (equirectangular: the
+// top row is straight up, the middle row the horizon).
+export function skyTexture() {
   const H = 64;
-  const c = makeCanvas(W);
+  const c = makeCanvas(4);
   c.height = H;
   const g = c.getContext('2d');
-  const rand = makeNoise(17 + TIMES_OF_DAY.indexOf(time) * 101);
-  const rgb = (v) => `rgb(${v.map(Math.round).join(',')})`;
-  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-
-  // Sky: top color down to the horizon color, in bands (PS1-style).
-  const skyAt = (y) => mix(sky.top, sky.horizon, Math.floor(Math.min(1, y / 45) ** 1.6 * 12) / 12);
   for (let y = 0; y < H; y++) {
-    g.fillStyle = rgb(skyAt(y));
-    g.fillRect(0, y, W, 1);
-  }
-  if (sky.stars) {
-    for (let i = 0; i < 90; i++) {
-      const v = 120 + rand() * 135;
-      g.fillStyle = rgb([v, v, v * 0.95]);
-      g.fillRect(Math.floor(rand() * W), Math.floor(rand() * 38), 1, 1);
-    }
-  }
-  // color: a color, or a function giving the color for each row.
-  const disc = ({ rgb: color, x, y, r }) => {
-    for (let dy = -r; dy <= r; dy++) {
-      const half = Math.floor(Math.sqrt(r * r - dy * dy));
-      g.fillStyle = rgb(typeof color === 'function' ? color(y + dy) : color);
-      g.fillRect(x - half, y + dy, half * 2 + 1, 1);
-    }
-  };
-  if (sky.sun) disc(sky.sun);
-  if (sky.moon) {
-    disc(sky.moon);
-    // Crescent: cover part of the moon with sky (matching the sky's bands).
-    disc({ ...sky.moon, rgb: skyAt, x: sky.moon.x + 2, y: sky.moon.y - 1 });
-  }
-
-  // Hills: a distant range, then nearer hills topped with trees.
-  const ridge = (x, base, a, b, phase) =>
-    Math.round(base + a * Math.sin(x * 0.09 + phase) + b * Math.sin(x * 0.23 + phase * 2));
-  for (let x = 0; x < W; x++) {
-    const far = ridge(x, 37, 3, 1.5, 0.5);
-    g.fillStyle = rgb(sky.far);
-    g.fillRect(x, far, 1, H - far);
-    const near = ridge(x, 42, 2, 1, 2.1);
-    // Trees: little bumps along the near hills.
-    const tree = near - (x % 3 === 1 ? 3 : 2) - Math.floor(rand() * 2);
-    g.fillStyle = rgb(sky.trees);
-    g.fillRect(x, tree, 1, near - tree + 1);
-    g.fillStyle = rgb(sky.near);
-    g.fillRect(x, near + 1, 1, H - near - 1);
-  }
-  // A few darker speckles on the near hills.
-  for (let i = 0; i < 60; i++) {
-    g.fillStyle = rgb(mix(sky.near, sky.trees, 0.5));
-    g.fillRect(Math.floor(rand() * W), 46 + Math.floor(rand() * 18), 1, 1);
+    const up = Math.max(0, 1 - y / (H / 2)); // 1 straight up, 0 at the horizon
+    const t = Math.ceil(up ** 0.7 * SKY_BANDS) / SKY_BANDS;
+    const rgb = SKY_HORIZON.map((h, i) => Math.round(h + (SKY_TOP[i] - h) * t));
+    g.fillStyle = `rgb(${rgb.join(',')})`;
+    g.fillRect(0, y, 4, 1);
   }
   return pixelTexture(c, false);
 }
 
-// Plain-color edges for the window backdrop's top and bottom.
-export function skyColors(time) {
-  const sky = SKIES[time];
-  return { top: sky.top, ground: sky.near };
+// A soft round glow (patches of light on the floor).
+export function glowTexture() {
+  const c = makeCanvas(16);
+  const g = c.getContext('2d');
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const r = Math.hypot(x + 0.5 - 8, y + 0.5 - 8) / 8;
+      const a = Math.max(0, 1 - r) ** 1.5;
+      g.fillStyle = `rgba(255,240,200,${a.toFixed(3)})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  return pixelTexture(c, false);
+}
+
+// A beam of light: brightest where it comes in (the top of the texture),
+// fading out by the time it reaches the floor.
+export function beamTexture() {
+  const c = makeCanvas(4);
+  c.height = 32;
+  const g = c.getContext('2d');
+  for (let y = 0; y < 32; y++) {
+    const a = 0.2 * (1 - y / 32) ** 1.3;
+    g.fillStyle = `rgba(255,240,205,${a.toFixed(3)})`;
+    g.fillRect(0, y, 4, 1);
+  }
+  return pixelTexture(c, false);
 }

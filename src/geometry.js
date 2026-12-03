@@ -196,6 +196,36 @@ export class Frame {
     return mesh;
   }
 
+  // A ceiling from (x1, z1) to (x2, z2) at height y, with openings cut out
+  // of it (one piece, so no seams). holes: rectangles { x, z, w, d } (w
+  // along x, d along z) or circles { x, z, r }. outline: optional corner
+  // points [[x, z], ...] instead of a rectangle.
+  ceiling(material, x1, z1, x2, z2, y, holes = [], outline = null) {
+    const corners = outline ?? [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
+    const shape = new THREE.Shape(corners.map(([x, z]) => new THREE.Vector2(x, z)));
+    for (const h of holes) {
+      const path = new THREE.Path();
+      if (h.r) {
+        path.absarc(h.x, h.z, h.r, 0, Math.PI * 2, false);
+      } else {
+        const [hw, hd] = [h.w / 2, h.d / 2];
+        path.setFromPoints([
+          new THREE.Vector2(h.x - hw, h.z - hd), new THREE.Vector2(h.x + hw, h.z - hd),
+          new THREE.Vector2(h.x + hw, h.z + hd), new THREE.Vector2(h.x - hw, h.z + hd),
+        ]);
+      }
+      shape.holes.push(path);
+    }
+    const geometry = new THREE.ShapeGeometry(shape, 16);
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TILE, uv.getY(i) / TILE);
+    geometry.rotateX(Math.PI / 2); // flat, facing down
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = y;
+    this.group.add(mesh);
+    return mesh;
+  }
+
   // A triangle on the floor or ceiling (used for the rotunda's round floor).
   triangle(material, points, y) {
     const geometry = new THREE.BufferGeometry();

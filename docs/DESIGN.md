@@ -21,8 +21,16 @@ toward exploring — as long as the player always feels oriented.
   - Low internal resolution (about 320×240), scaled up with sharp pixels.
   - Vertex "wobble" (positions snapped to a coarse grid).
   - Low-poly geometry, small pixelated textures, limited colors and dithering.
-  - Thick distance fog. This is both authentic and practical: it hides how far
+  - Distance haze. This is both authentic and practical: it hides how far
     the player can see.
+- **Quiet, contemplative, bright and airy** (chosen 2026-12-02). The museum
+  sits in a bright, warm, featureless sky: warm white straight up, fading to
+  light yellow at the horizon, with no ground (a warm void). The haze is the
+  horizon's light yellow, so distant things fade into the sky instead of
+  into darkness. **Skylights** (openings with a short stone shaft) let the
+  sky in throughout the museum, each with a soft beam of light to the floor.
+  Negative space is fine: walls stay quiet, with no decorative objects that
+  would pull focus from the article.
 - First-person view. **WASD** to move, **mouse** to look (browser Pointer Lock).
   Shift to sprint.
 - Desktop only (keyboard and mouse). Phones and tablets aren't supported.
@@ -130,9 +138,13 @@ scattered. A player should be able to reason: "this link is probably in the
   briefly and puts you in the rotunda, in front of the wing you left, facing
   the middle (no loading; the path log doesn't change). The end of each
   wing's central hall has a **window** (3 m wide, stone frame and bars, not
-  walkable) onto a painted, fog-free landscape a few meters outside, so it
-  shifts as you move. Each wing shows a different time of day: dawn,
-  midday, dusk, night, in turn. Cabinets and reading rooms have neither.
+  walkable) onto the sky, with a beam of light slanting in onto the floor.
+  Cabinets and reading rooms have neither.
+- **Skylights.** A large round one (an oculus) over the rotunda's
+  centerpiece; a row down the middle of each central hall (about one every
+  9 m) and each pillared hall (between the pillars); one over the display in
+  every gallery room, cabinet and reading room; one in each chamber of the
+  hallways from the rotunda.
 - **Door clusters.** Links that sit right next to each other in the text
   (separated only by a comma, "and", "or", a slash, or a new list line, like
   "squid, cuttlefish and nautiloids") become **doors side by side**. Other
@@ -364,8 +376,8 @@ kept reasonable (no request floods).
    - **Rewards at dead ends** ✓: a portal back to the rotunda at the end of
      each room chain and pillared hall, and a window at the end of each
      central hall (see 3.1).
-   - **Decoration** for blank walls (benches, rope barriers, statues,
-     skylights, rugs, lamps). ← *next*
+   - **Bright sky, skylights and warm haze** ✓ (replaced "decoration for
+     blank walls": light, not objects; see 2 and 3.1).
 5. **A race.** Start and goal, timer, path log, win screen.
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 7. **Multiplayer.** Lobbies and shared races.

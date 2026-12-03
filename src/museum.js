@@ -29,8 +29,8 @@
 //               └──────────────┘  └──────────────┘
 //
 // Wings would overlap each other if they were all real at once. Instead, only
-// the wing you're walking into exists. The corridors are long enough that the
-// fog hides the switch.
+// the wing you're walking into exists. The hallways from the rotunda bend, so
+// no line of sight reaches a wing before it switches (see buildHallway).
 //
 // A big subsection (6+ rooms) is a "pillared hall" instead: one tall open
 // room, each paragraph's display block a pillar down the middle, its doors
@@ -43,8 +43,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T } from './geometry.js';
 import {
-  floorTexture, wallTexture, ceilingTexture, stoneTexture, portalTexture, landscapeTexture,
-  skyColors, TIMES_OF_DAY,
+  floorTexture, wallTexture, ceilingTexture, stoneTexture, portalTexture, glowTexture,
+  beamTexture,
 } from './textures.js';
 import {
   LabelSet, drawSign, drawPanel, panelSize, wrapText, loadPicture, PANEL, PANEL_LINES,
@@ -55,7 +55,7 @@ const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
 const WING_H = 4.5; // wing ceiling height (m)
 const MOUTH = 1.5; // half the width of rotunda doorways and corridors
-const FOG_FAR = 17; // how far you can see (m)
+const FOG_FAR = 28; // how far you can see (m): things fade into the haze by here
 
 // Hallways from the rotunda to the wings: three small chambers, with two
 // walls across the hallway that each leave a gap on alternate sides. You
@@ -109,7 +109,13 @@ const PORTAL_SPIN = 0.5; // how fast the swirl turns (radians per second)
 const WINDOW_HALF = 1.5; // half the window's width
 const WINDOW_BOTTOM = 0.9;
 const WINDOW_TOP = 3.5;
-const VIEW_FAR = 45; // how far fog-free things (portals, window views) can be seen
+// Skylights: openings in the ceiling with a short stone shaft above, so you
+// see depth and then sky. A soft beam of light falls from each.
+const SHAFT_H = 1.0; // how far the shaft goes up past the ceiling
+const SHAFT_T = 0.12; // its walls' thickness
+const OCULUS_R = 2.4; // the round opening over the rotunda
+const SKYLIGHT_GAP = 9; // spacing of skylights down a central hall
+const VIEW_FAR = 45; // how far fog-free things (portals) can be seen
 
 // Pillared halls: a long subsection is one big room instead of a room chain.
 // Each room's worth of a paragraph is a "slice" across the hall: a pillar
@@ -521,6 +527,7 @@ function makeShared() {
   const postX = (DOOR_W + DOOR_TRIM) / 2 - 0.01; // posts overlap the opening slightly
   const frameTop = DOOR_H + DOOR_TRIM;
   const portalTex = portalTexture();
+  const stoneTex = stoneTexture();
   portalTex.center.set(0.5, 0.5); // it turns around its middle
   const frameParts = [
     new THREE.BoxGeometry(DOOR_TRIM, frameTop, 0.12).translate(-postX, frameTop / 2, 0),
@@ -530,7 +537,7 @@ function makeShared() {
   return {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
-    stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTexture() })),
+    stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTex })),
     wood: ps1(new THREE.MeshLambertMaterial({ color: 0x6a4424 })), // benches
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
     doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
@@ -545,6 +552,17 @@ function makeShared() {
     // Portals glow: no lighting, and the fog doesn't apply, so you can see
     // one from the far end of a long aisle.
     portalTex,
+    // Light from skylights and windows: added on top of what's behind it,
+    // so it brightens without hiding anything.
+    beam: ps1(new THREE.MeshBasicMaterial({
+      map: beamTexture(), transparent: true, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })),
+    floorGlow: ps1(new THREE.MeshBasicMaterial({
+      map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending,
+      depthWrite: false, fog: false,
+    })),
+    stoneInside: ps1(new THREE.MeshLambertMaterial({ map: stoneTex, side: THREE.BackSide })),
     portalSwirl: onWall(ps1(new THREE.MeshBasicMaterial({ map: portalTex, fog: false }))),
     portalSwirlGeo: new THREE.PlaneGeometry(DOOR_W, PORTAL_H).translate(0, PORTAL_H / 2, 0),
     portalPlaqueGeo: new THREE.PlaneGeometry(PORTAL_PLAQUE_W, PORTAL_PLAQUE_H),
@@ -564,6 +582,38 @@ function wingColor(section, i, count) {
 }
 
 // ---------------------------------------------------------------------------
+// Skylights.
+
+// Rectangular skylights in a ceiling at height y: for each hole { x, z, w, d }
+// (frame coordinates; w along x, d along z), a stone shaft going up, a beam
+// of light down to the floor, and a patch of light where it lands. The
+// ceiling itself is cut with frame.ceiling(..., holes).
+function addSkylights(ctx, holes, y) {
+  const { frame, shared } = ctx;
+  for (const { x, z, w, d } of holes) {
+    const t = SHAFT_T;
+    const sy = y + SHAFT_H / 2;
+    frame.box(shared.stone, x, sy, z - d / 2 - t / 2, w + t * 2, SHAFT_H + 0.1, t);
+    frame.box(shared.stone, x, sy, z + d / 2 + t / 2, w + t * 2, SHAFT_H + 0.1, t);
+    frame.box(shared.stone, x - w / 2 - t / 2, sy, z, t, SHAFT_H + 0.1, d);
+    frame.box(shared.stone, x + w / 2 + t / 2, sy, z, t, SHAFT_H + 0.1, d);
+    // The beam: an open square tube, a little narrower than the opening.
+    const tube = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, y, 4, 1, true)
+      .rotateY(Math.PI / 4)
+      .scale(w * 0.92, 1, d * 0.92);
+    frame.place(new THREE.Mesh(tube, shared.beam), x, y / 2, z, 0, 1);
+    addFloorGlow(ctx, x, z, w * 1.5, d * 1.5);
+  }
+}
+
+// A soft patch of light on the floor.
+function addFloorGlow(ctx, x, z, w, d) {
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), ctx.shared.floorGlow);
+  glow.position.set(x, 0.02, z);
+  ctx.frame.group.add(glow);
+}
+
+// ---------------------------------------------------------------------------
 // Building one aisle as a room chain.
 //
 // The aisle runs away from the spine on side s (-1 = left, +1 = right),
@@ -576,7 +626,14 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
   const x = (u) => s * (SPINE + u);
 
   frame.rect(shared.floor, x(0), top, x(aisle.length), bottom, 0);
-  frame.rect(shared.ceiling, x(0), top, x(aisle.length), bottom, H, true);
+  // A skylight over each room's display.
+  let at = 0;
+  const holes = aisle.rooms.map((room) => {
+    at += room.length;
+    return { x: x(at - room.length / 2), z: mid, w: 2, d: 2 };
+  });
+  frame.ceiling(shared.ceiling, x(0), top, x(aisle.length), bottom, H, holes);
+  addSkylights(ctx, holes, H);
 
   // Doorway from the spine, with the aisle's name above it.
   doorway(ctx, x(0), top, bottom);
@@ -744,7 +801,9 @@ function buildCabinet(ctx, aisle, s, top, bottom) {
   const L = room.length;
 
   frame.rect(shared.floor, x(0), top, x(L), bottom, 0);
-  frame.rect(shared.ceiling, x(0), top, x(L), bottom, H, true);
+  const holes = [{ x: x(L / 2), z: mid, w: 2, d: 2 }]; // a skylight in the middle
+  frame.ceiling(shared.ceiling, x(0), top, x(L), bottom, H, holes);
+  addSkylights(ctx, holes, H);
   doorway(ctx, x(0), top, bottom);
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
   frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + H) / 2, mid, -s, 0);
@@ -822,7 +881,14 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   const x = (u) => s * (SPINE + u);
 
   frame.rect(shared.floor, x(0), top, x(aisle.length), bottom, 0);
-  frame.rect(shared.ceiling, x(0), top, x(aisle.length), bottom, H, true);
+  // Skylights down the middle, between the pillars.
+  let at = 0;
+  const holes = aisle.rooms.slice(0, -1).map((room) => {
+    at += room.length;
+    return { x: x(at), z: mid, w: 2, d: 3 };
+  });
+  frame.ceiling(shared.ceiling, x(0), top, x(aisle.length), bottom, H, holes);
+  addSkylights(ctx, holes, H);
 
   // Doorway from the spine (as tall as the hall, above the spine's ceiling),
   // with the aisle's name above it, and a far wall with a portal.
@@ -972,7 +1038,7 @@ function enteringDoor(door, pos, yaw) {
 // landscape at the given time of day. The landscape is the inside of a big
 // box behind the wall, so it shifts as you move like a real view. The fog
 // doesn't apply to it, so it stays crisp.
-function buildWindow(ctx, wallZ, time) {
+function buildWindow(ctx, wallZ) {
   const { frame, shared } = ctx;
   const face = wallZ + WALL_T / 2;
   const height = WINDOW_TOP - WINDOW_BOTTOM;
@@ -988,35 +1054,32 @@ function buildWindow(ctx, wallZ, time) {
   frame.box(shared.stone, 0, (WINDOW_BOTTOM + WINDOW_TOP) / 2, wallZ, 0.1, height, 0.1);
   frame.box(shared.stone, 0, WINDOW_BOTTOM + height * 0.6, wallZ, across, 0.1, 0.1);
 
-  // The view: a curved panorama (half a cylinder, seen from inside) around
-  // the window, with the landscape painted across it once, so there are no
-  // corners and the sun or moon appears once. Flat caps above and below,
-  // in the same plain colors as the painting's top and bottom edges, so you
-  // can't see where they meet.
-  const { top, ground } = skyColors(time);
-  const material = (opts) => ps1(new THREE.MeshBasicMaterial({ ...opts, fog: false }));
-  const color = (rgb) => new THREE.Color().setRGB(...rgb.map((v) => v / 255), THREE.SRGBColorSpace);
-  const view = new THREE.Group();
-  view.position.set(0, 0, wallZ - WALL_T / 2 - 0.05);
-  frame.group.add(view);
-  // 20 m tall; the horizon (30% up the painting) lands at eye level.
-  const R = 12;
-  const tall = 20;
-  const y0 = 1.6 - 0.3 * tall;
-  const panorama = new THREE.Mesh(
-    new THREE.CylinderGeometry(R, R, tall, 32, 4, true, Math.PI / 2, Math.PI),
-    material({ map: landscapeTexture(time), side: THREE.BackSide }),
-  );
-  panorama.position.y = y0 + tall / 2;
-  view.add(panorama);
-  for (const [rgb, y] of [[top, y0 + tall], [ground, y0]]) {
-    const cap = new THREE.Mesh(
-      new THREE.CircleGeometry(R + 0.2, 32, 0, Math.PI).rotateX(-Math.PI / 2),
-      material({ color: color(rgb), side: THREE.DoubleSide }),
-    );
-    cap.position.y = y;
-    view.add(cap);
+  // Light slanting in through the window onto the floor: a tube from the
+  // window's opening down to a patch on the floor in front of it.
+  const slope = 1.2; // meters forward per meter down
+  const corners = (y, dz) => [
+    [-WINDOW_HALF, y, wallZ + dz], [WINDOW_HALF, y, wallZ + dz],
+  ];
+  const [a, b] = corners(WINDOW_TOP, 0); // top edge of the window
+  const [c, d] = corners(WINDOW_BOTTOM, 0); // bottom edge
+  const far = WINDOW_TOP * slope; // where the top edge's light lands
+  const near = WINDOW_BOTTOM * slope;
+  const [e, f] = corners(0.01, far);
+  const [g, h] = corners(0.01, near);
+  // Four sides (top, bottom, left, right), each from the window (bright,
+  // v = 1) to the floor (faded, v = 0).
+  const quads = [[a, b, e, f], [c, d, g, h], [a, c, e, g], [b, d, f, h]];
+  const positions = [];
+  const uvs = [];
+  for (const [p1, p2, p3, p4] of quads) {
+    positions.push(...p1, ...p2, ...p3, ...p2, ...p4, ...p3);
+    uvs.push(0, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0);
   }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  frame.group.add(new THREE.Mesh(geometry, shared.beam));
+  addFloorGlow(ctx, 0, wallZ + (near + far) / 2, across * 1.3, (far - near) * 1.3);
 }
 
 function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
@@ -1044,7 +1107,13 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
 
   // Spine floor, ceiling, and its end walls.
   frame.rect(shared.floor, -SPINE, z0, SPINE, zEnd, 0);
-  frame.rect(shared.ceiling, -SPINE, z0, SPINE, zEnd, H, true);
+  // Skylights down the middle, evenly spaced.
+  const count = Math.max(1, Math.round((z0 - zEnd) / SKYLIGHT_GAP));
+  const holes = Array.from({ length: count }, (_, i) => (
+    { x: 0, z: z0 - ((i + 0.5) * (z0 - zEnd)) / count, w: 1.6, d: 2.4 }
+  ));
+  frame.ceiling(shared.ceiling, -SPINE, z0, SPINE, zEnd, H, holes);
+  addSkylights(ctx, holes, H);
   // The wall where the hallway meets the hall (the hallway is a bit wider).
   frame.wall(wallMat, -HALL - WALL_T / 2, z0, -MOUTH, z0, H, colliders);
   frame.wall(wallMat, MOUTH, z0, HALL + WALL_T / 2, z0, H, colliders);
@@ -1052,7 +1121,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   frame.wallWithWindow(
     wallMat, 0, zEnd, 'x', SPINE + WALL_T / 2, H, WINDOW_HALF, WINDOW_BOTTOM, WINDOW_TOP, colliders,
   );
-  buildWindow(ctx, zEnd, TIMES_OF_DAY[wingIndex % TIMES_OF_DAY.length]);
+  buildWindow(ctx, zEnd);
 
   for (const side of [0, 1]) {
     const s = side === 0 ? -1 : 1; // -1 = left (-x), +1 = right (+x)
@@ -1108,7 +1177,9 @@ function buildHallway(ctx, apothem) {
   // The ceiling starts just past the rotunda wall, so it doesn't overlap the
   // underside of the doorway's top (the two flickered against each other).
   frame.rect(shared.floor, -HALL, z0, HALL, zEnd, 0);
-  frame.rect(shared.ceiling, -HALL, z0 - WALL_T / 2, HALL, zEnd, WING_H, true);
+  const holes = [(z0 + zA) / 2, (zA + zB) / 2, (zB + zEnd) / 2].map((z) => ({ x: 0, z, w: 1.4, d: 1.4 }));
+  frame.ceiling(shared.ceiling, -HALL, z0 - WALL_T / 2, HALL, zEnd, WING_H, holes);
+  addSkylights(ctx, holes, WING_H);
   frame.wall(wallMat, -HALL, z0, -HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, HALL, z0, HALL, zEnd, WING_H, colliders);
   frame.wall(wallMat, -HALL, zA, BAFFLE_END, zA, WING_H, colliders);
@@ -1192,13 +1263,15 @@ export function buildMuseum(scene, article, options = {}) {
   const staticDoors = [];
   const rotundaWall = ps1(new THREE.MeshLambertMaterial({ map: wallTexture(), color: 0xd8c8a8 }));
   const rooms = [];
+  const ceilingCorners = []; // the rotunda ceiling's outline
 
   for (let k = 0; k < sides; k++) {
     // Side 0 is the entrance (south); the rest go clockwise from there, so
     // when you face into the rotunda, wings read left to right.
     const frame = new Frame(root, Math.PI - (k * 2 * Math.PI) / sides);
     frame.triangle(shared.floor, [[0, 0], [-sideHalf, -apothem], [sideHalf, -apothem]], 0);
-    frame.triangle(shared.ceiling, [[0, 0], [-sideHalf, -apothem], [sideHalf, -apothem]], ROTUNDA_H);
+    const corner = frame.toWorld(sideHalf, -apothem);
+    ceilingCorners.push([corner.x, corner.z]);
 
     const wingIndex = k - 1;
     const section = wings[wingIndex];
@@ -1262,6 +1335,20 @@ export function buildMuseum(scene, article, options = {}) {
     staticPickables.push(...center.solids);
   }
 
+  // The rotunda's ceiling, with a round opening (an oculus) in the middle: a
+  // short stone drum above it, and a beam of light down onto the centerpiece.
+  {
+    const top = new Frame(root, 0);
+    top.ceiling(shared.ceiling, 0, 0, 0, 0, ROTUNDA_H, [{ x: 0, z: 0, r: OCULUS_R }], ceilingCorners);
+    const drum = new THREE.CylinderGeometry(OCULUS_R, OCULUS_R, SHAFT_H + 0.4, 16, 1, true);
+    const uv = drum.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 8); // stone blocks to scale
+    top.place(new THREE.Mesh(drum, shared.stoneInside), 0, ROTUNDA_H + (SHAFT_H + 0.4) / 2 - 0.1, 0, 0, 1);
+    const beam = new THREE.CylinderGeometry(OCULUS_R * 0.92, OCULUS_R * 0.92, ROTUNDA_H, 16, 1, true);
+    top.place(new THREE.Mesh(beam, shared.beam), 0, ROTUNDA_H / 2, 0, 0, 1);
+    addFloorGlow({ frame: top, shared }, 0, 0, OCULUS_R * 3.2, OCULUS_R * 3.2);
+  }
+
   // The article title hangs high in the middle of the rotunda, above the
   // centerpiece, and turns to face you wherever you stand (see update()).
   const banner = labelMesh(new THREE.PlaneGeometry(6, 1.5));
@@ -1270,8 +1357,8 @@ export function buildMuseum(scene, article, options = {}) {
   staticLabels.add(banner, () => drawSign(article.title, { w: 512, h: 128, maxSize: 64 }), 60);
 
   // Lighting: a soft base light. The player also carries a lantern (main.js).
-  root.add(new THREE.AmbientLight(0x8a80a0, 1.6));
-  root.add(new THREE.HemisphereLight(0xfff0d0, 0x403038, 1.2));
+  root.add(new THREE.AmbientLight(0xfff0dc, 2.2));
+  root.add(new THREE.HemisphereLight(0xfff6e4, 0x806850, 1.4));
   const chandelier = new THREE.PointLight(0xffd090, 40, apothem * 2.2, 1.2);
   chandelier.position.set(0, ROTUNDA_H - 0.5, 0);
   root.add(chandelier);
