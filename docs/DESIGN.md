@@ -132,7 +132,7 @@ scattered. A player should be able to reason: "this link is probably in the
 - **Dark bronze trim.** Pillars, fins, window frames and bars, portal
   arches, door frames, bench legs and skylight shafts are a dark bronze, the same deep brown
   as the floor's dark tiles, so they stand out against the pale walls.
-  Display blocks and the rotunda's centerpiece stay pale
+  The display blocks in rooms are bronze too; only the rotunda's centerpiece stays pale
   stone.
 - **Wing layout.** Each side of the central hall stacks its own aisles, each
   as wide as it needs, so a 9 m room chain can sit across from a 12 m hall.

@@ -742,8 +742,8 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
 function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
   const { frame, shared, colliders, section } = ctx;
   if (height === KIOSK_H) {
-    frame.box(shared.stone, kx, KIOSK_H / 2, mid, KIOSK_D, KIOSK_H, KIOSK_W, colliders);
-    frame.box(shared.stone, kx, KIOSK_H + 0.06, mid, KIOSK_D + 0.24, 0.12, KIOSK_W + 0.24);
+    frame.box(shared.trim, kx, KIOSK_H / 2, mid, KIOSK_D, KIOSK_H, KIOSK_W, colliders);
+    frame.box(shared.trim, kx, KIOSK_H + 0.06, mid, KIOSK_D + 0.24, 0.12, KIOSK_W + 0.24);
   } else {
     // A pillar, with a wider band at the floor and at the ceiling. It pokes
     // into the ceiling (and the bands past the floor and ceiling), so no two
