@@ -70,28 +70,40 @@ export function ceilingTexture() {
   return pixelTexture(c);
 }
 
-// Dark wood grain for the trim (pillars, display blocks, window frames,
+// Smooth dark marble for the trim (pillars, display blocks, window frames,
 // portal arches, door frames, bench legs, skylight shafts): the same deep
-// brown as the floor's dark tiles, with wavy grain lines running up it.
-// No board edges: it reads as one solid piece of wood. The waves repeat
-// every 32 pixels, so the texture tiles without a seam.
+// brown as the floor's dark tiles. Soft, gentle clouding (no speckle) and
+// one or two faint pale veins, so it reads as one solid polished stone.
+// Everything repeats every 32 pixels, so the texture tiles without a seam.
 export function trimTexture() {
   const c = makeCanvas();
   const g = c.getContext('2d');
-  const rand = makeNoise(11);
+  const rand = makeNoise(23);
   const TAU = Math.PI * 2;
-  // A slight lighter or darker tone for each column: fine streaks.
-  const streak = Array.from({ length: 32 }, () => Math.floor(rand() * 7) - 3);
+  // Clouding: random values on a coarse 4x4 grid (wrapping round), blended
+  // smoothly between grid points.
+  const N = 4;
+  const cells = Array.from({ length: N * N }, () => rand());
+  const cell = (i, j) => cells[((j + N) % N) * N + ((i + N) % N)];
+  const ease = (t) => t * t * (3 - 2 * t);
+  const cloud = (x, y) => {
+    const fx = (x / 32) * N;
+    const fy = (y / 32) * N;
+    const i = Math.floor(fx);
+    const j = Math.floor(fy);
+    const tx = ease(fx - i);
+    const ty = ease(fy - j);
+    const top = cell(i, j) + (cell(i + 1, j) - cell(i, j)) * tx;
+    const bottom = cell(i, j + 1) + (cell(i + 1, j + 1) - cell(i, j + 1)) * tx;
+    return top + (bottom - top) * ty; // 0..1
+  };
   for (let y = 0; y < 32; y++) {
-    // How far the grain sways sideways at this height.
-    const sway = 2.4 * Math.sin((TAU * y) / 32) + 1.1 * Math.sin((TAU * 2 * y) / 32 + 1.3);
     for (let x = 0; x < 32; x++) {
-      // 5 grain lines across; each is a dark line with a lighter edge.
-      const phase = (((x + sway) * 5) / 32) % 1;
-      const ring = phase < 0 ? phase + 1 : phase;
-      const grain = ring < 0.16 ? -16 : ring < 0.3 ? 8 : ring > 0.85 ? -6 : 0;
-      const v = grain + streak[x] + Math.floor(rand() * 5) - 2;
-      g.fillStyle = `rgb(${68 + v},${48 + v},${40 + v})`;
+      // A faint diagonal vein that wanders a little.
+      const along = (x - y + 2.5 * Math.sin((TAU * 2 * y) / 32) + 64) % 32;
+      const vein = Math.abs(along - 16) < 0.8 ? 9 : 0;
+      const v = Math.round((cloud(x, y) - 0.5) * 12) + vein;
+      g.fillStyle = `rgb(${66 + v},${47 + v},${42 + v})`;
       g.fillRect(x, y, 1, 1);
     }
   }
