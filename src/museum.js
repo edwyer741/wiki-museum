@@ -97,7 +97,7 @@ const MIN_ROOM = 7; // shortest room (room for the display in the middle)
 const SIDE_SLOT = 2.0; // side-wall space for one picture
 const PICTURE_GAP = 0.5; // space between a picture and its neighbors on a wall
 const CROSS_SLOT = (OPENING + HALF_IN) / 2; // a picture beside a doorway
-const DEAD_END_SLOT = HALF_IN - 1.35; // side pictures on a solid end wall
+const DEAD_END_SLOT = HALF_IN - 1.35; // windows beside a dead end's portal
 const MAX_REPEATS = 4; // most times one picture appears in one wing
 
 // Rewards at dead ends: a portal back to the rotunda at the end of each
@@ -110,6 +110,11 @@ const PORTAL_SPIN = 0.5; // how fast the swirl turns (radians per second)
 const WINDOW_HALF = 1.5; // half the window's width
 const WINDOW_BOTTOM = 0.9;
 const WINDOW_TOP = 3.5;
+// Big windows on both sides of each portal (the same bottom as above).
+const DEAD_END_WINDOW_HALF = 0.9; // room chains: 1.8 m wide...
+const DEAD_END_WINDOW_TOP = 3.6; // ...and 2.7 m tall
+const HALL_WINDOW_HALF = 1.5; // pillared halls (taller): 3 m wide...
+const HALL_WINDOW_TOP = 5.0; // ...and 4.1 m tall
 // Skylights: openings in the ceiling with a short stone shaft above, so you
 // see depth and then sky. A soft beam of light falls from each.
 const SHAFT_H = 1.0; // how far the shaft goes up past the ceiling
@@ -131,7 +136,7 @@ const FIN_D = 1.5; // how far fins jut out from the side walls
 const FIN_T = 0.4; // fin thickness
 const MIN_SLICE = 7; // shortest slice (keeps 5.4 m between pillars)
 const HIGH_GAP = 3.5; // spacing of the high row of pictures above the doors
-const HALL_CROSS = (OPENING + PILLARED_HALF) / 2; // pictures beside the hall's entrance
+const HALL_CROSS = (OPENING + PILLARED_HALF) / 2; // pictures beside the entrance, windows beside the portal
 
 // Cabinet rooms: a one-paragraph subsection is one small square room.
 const CABINET_MIN = 9; // shortest (square: as deep as it is wide)
@@ -260,7 +265,7 @@ function fillWall(clusters, span) {
 
 // Decides where the doors go, and lists the room's picture spots from most
 // to least prominent. deadEnd: the last room of an aisle has a solid far
-// wall, with a portal in the middle and a picture on each side.
+// wall, with a portal in the middle and a window on each side.
 function layoutRoom(room, deadEnd) {
   // Doors: each cluster on the emptier side wall.
   const walls = [[], []];
@@ -271,10 +276,11 @@ function layoutRoom(room, deadEnd) {
   room.length = Math.max(MIN_ROOM, DOOR_START + Math.max(...walls.map(wallLength)) + DOOR_END);
   room.walls = walls.map((items) => fillWall(items, room.length - DOOR_START - DOOR_END));
 
-  // (A dead end's middle is the portal back to the rotunda.)
-  const far = deadEnd ? [DEAD_END_SLOT, -DEAD_END_SLOT] : [CROSS_SLOT, -CROSS_SLOT];
+  // (A dead end's far wall is the portal back to the rotunda, with a window
+  // on each side, so no pictures.)
+  const far = deadEnd ? [] : [CROSS_SLOT, -CROSS_SLOT];
   room.spots = [
-    { kind: 'far', z: far[0] }, // what you see as you walk in
+    ...far.slice(0, 1).map((z) => ({ kind: 'far', z })), // what you see as you walk in
     { kind: 'kiosk', face: 'front' },
     ...far.slice(1).map((z) => ({ kind: 'far', z })),
     { kind: 'kiosk', face: 'back' },
@@ -320,8 +326,8 @@ function layoutSlice(room, first, last) {
   room.spots = [
     { kind: 'kiosk', face: 'front' },
     { kind: 'kiosk', face: 'back' },
-    // (The far wall's middle is the portal back to the rotunda.)
-    ...(last ? [{ kind: 'far', z: HALL_CROSS }, { kind: 'far', z: -HALL_CROSS }] : []),
+    // (The far wall is the portal back to the rotunda, with a window on
+    // each side, so no pictures.)
     { kind: 'kiosk', face: 'end', side: 1 },
     { kind: 'kiosk', face: 'end', side: -1 },
     ...fins,
@@ -696,10 +702,7 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
     u += room.length;
     // Wall at the far end of the room: a doorway on, or a dead end.
     if (r < aisle.rooms.length - 1) doorway(ctx, x(u), top, bottom);
-    else {
-      frame.wall(wallMat, x(u), top, x(u), bottom, H, colliders);
-      addPortal(ctx, x(u), mid, -s, 0);
-    }
+    else portalWallWithWindows(ctx, x(u), top, bottom, s, H, DEAD_END_SLOT, DEAD_END_WINDOW_HALF, DEAD_END_WINDOW_TOP);
 
     // The display in the middle of the room.
     buildKiosk(ctx, room, x(start + room.length / 2), mid, s, aisle.name);
@@ -952,15 +955,15 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   });
 
   // Doorway from the spine (as tall as the hall, above the spine's ceiling),
-  // with the aisle's name above it, and a far wall with a portal.
+  // with the aisle's name above it, and a far wall with a portal between
+  // two big windows.
   doorway(ctx, x(0), top, bottom, H);
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
   frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + WING_H) / 2, mid, -s, 0);
   labels.add(sign, () => drawSign(aisle.name));
   sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
   readables.push(sign);
-  frame.wall(wallMat, x(aisle.length), top, x(aisle.length), bottom, H, colliders);
-  addPortal(ctx, x(aisle.length), mid, -s, 0);
+  portalWallWithWindows(ctx, x(aisle.length), top, bottom, s, H, HALL_CROSS, HALL_WINDOW_HALF, HALL_WINDOW_TOP);
 
   // The two bay walls: where their faces are, and which way they face.
   const faces = [
@@ -998,7 +1001,6 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
     for (const spot of room.spots) {
       if (!spot.image) continue;
       const { kind } = spot;
-      if (kind === 'far') addPicture(ctx, spot.image, x(u) - s * ON_WALL, mid + spot.z, -s, 0, CROSS_FIT);
       if (kind === 'entrance') addPicture(ctx, spot.image, x(start) + s * ON_WALL, mid + spot.z, s, 0, CROSS_FIT);
       if (kind === 'high') {
         const { z, nz } = faces[spot.wall];
@@ -1094,37 +1096,44 @@ function enteringDoor(door, pos, yaw) {
 // ---------------------------------------------------------------------------
 // Building one wing's hall.
 
-// A window in the central hall's end wall (at z = wallZ; the hall is at
-// larger z): a stone frame with a cross of bars, and outside, a painted
-// landscape at the given time of day. The landscape is the inside of a big
-// box behind the wall, so it shifts as you move like a real view. The fog
-// doesn't apply to it, so it stays crisp.
-function buildWindow(ctx, wallZ) {
+// A window in a wall (cut with frame.wallWithWindows): a stone frame with a
+// cross of bars, the sky outside, and light slanting in onto the floor.
+// (wx, wz): the window's middle, in the middle of the wall; (nx, nz): the
+// way into the room (along x or z); half, bottom, top: its size.
+function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
   const { frame, shared } = ctx;
-  const face = wallZ + WALL_T / 2;
-  const height = WINDOW_TOP - WINDOW_BOTTOM;
-  const across = WINDOW_HALF * 2;
+  const [tx, tz] = [Math.abs(nz), Math.abs(nx)]; // along the wall
+  // A point `along` the wall from the middle, `out` into the room.
+  const at = (along, out) => [wx + tx * along + nx * out, wz + tz * along + nz * out];
+  // A stone box `width` along the wall and `depth` out from it.
+  const block = (along, out, y, width, h, depth) => {
+    const [px, pz] = at(along, out);
+    const [w, d] = nx !== 0 ? [depth, width] : [width, depth];
+    frame.box(shared.stone, px, y, pz, w, h, d);
+  };
+  const face = WALL_T / 2;
+  const height = top - bottom;
+  const across = half * 2;
   // The frame: a deep sill, posts and a top, overlapping the hole's edges a
   // little so no gap shows.
-  frame.box(shared.stone, 0, WINDOW_BOTTOM - 0.06, wallZ + 0.12, across + 0.5, 0.14, WALL_T + 0.36);
-  frame.box(shared.stone, 0, WINDOW_TOP + 0.1, face + 0.08, across + 0.5, 0.24, 0.2);
-  for (const side of [-1, 1]) {
-    frame.box(shared.stone, side * (WINDOW_HALF + 0.08), (WINDOW_BOTTOM + WINDOW_TOP) / 2, face + 0.08, 0.2, height, 0.2);
-  }
+  block(0, 0.12, bottom - 0.06, across + 0.5, 0.14, WALL_T + 0.36);
+  block(0, face + 0.08, top + 0.1, across + 0.5, 0.24, 0.2);
+  for (const side of [-1, 1]) block(side * (half + 0.08), face + 0.08, (bottom + top) / 2, 0.2, height, 0.2);
   // The bars, in the middle of the wall.
-  frame.box(shared.stone, 0, (WINDOW_BOTTOM + WINDOW_TOP) / 2, wallZ, 0.1, height, 0.1);
-  frame.box(shared.stone, 0, WINDOW_BOTTOM + height * 0.6, wallZ, across, 0.1, 0.1);
+  block(0, 0, (bottom + top) / 2, 0.1, height, 0.1);
+  block(0, 0, bottom + height * 0.6, across, 0.1, 0.1);
 
   // Light slanting in through the window onto the floor: a tube from the
   // window's opening down to a patch on the floor in front of it.
   const slope = 1.2; // meters forward per meter down
-  const corners = (y, dz) => [
-    [-WINDOW_HALF, y, wallZ + dz], [WINDOW_HALF, y, wallZ + dz],
-  ];
-  const [a, b] = corners(WINDOW_TOP, 0); // top edge of the window
-  const [c, d] = corners(WINDOW_BOTTOM, 0); // bottom edge
-  const far = WINDOW_TOP * slope; // where the top edge's light lands
-  const near = WINDOW_BOTTOM * slope;
+  const corners = (y, out) => [-half, half].map((along) => {
+    const [px, pz] = at(along, out);
+    return [px, y, pz];
+  });
+  const [a, b] = corners(top, 0); // top edge of the window
+  const [c, d] = corners(bottom, 0); // bottom edge
+  const far = top * slope; // where the top edge's light lands
+  const near = bottom * slope;
   const [e, f] = corners(0.01, far);
   const [g, h] = corners(0.01, near);
   // Four sides (top, bottom, left, right), each from the window (bright,
@@ -1140,7 +1149,23 @@ function buildWindow(ctx, wallZ) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   frame.group.add(new THREE.Mesh(geometry, shared.beam));
-  addFloorGlow(ctx, 0, wallZ + (near + far) / 2, across * 1.3, (far - near) * 1.3);
+  const [gx, gz] = at(0, (near + far) / 2);
+  const [gw, gd] = [across * 1.3, (far - near) * 1.3]; // along the wall, out from it
+  addFloorGlow(ctx, gx, gz, nx !== 0 ? gd : gw, nx !== 0 ? gw : gd);
+}
+
+// Windows on both sides of a dead end's portal, in the wall at x = wx from
+// z = top to bottom (the room is on side s), each `half` wide around
+// `at` from the middle and `windowTop` high.
+function portalWallWithWindows(ctx, wx, top, bottom, s, height, at, half, windowTop) {
+  const { frame, wallMat, colliders } = ctx;
+  const mid = (top + bottom) / 2;
+  const windows = [-at, at].map((a) => ({ at: a, half, bottom: WINDOW_BOTTOM, top: windowTop }));
+  frame.wallWithWindows(wallMat, wx, mid, 'z', Math.abs(top - bottom) / 2, height, windows, colliders);
+  for (const a of [-at, at]) {
+    buildWindow(ctx, { wx, wz: mid + a, nx: -s, nz: 0, half, bottom: WINDOW_BOTTOM, top: windowTop });
+  }
+  addPortal(ctx, wx, mid, -s, 0);
 }
 
 // Benches along the central hall's walls (the same bench as in the reading
@@ -1212,10 +1237,9 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   frame.wall(wallMat, -HALL - WALL_T / 2, z0, -MOUTH, z0, H, colliders);
   frame.wall(wallMat, MOUTH, z0, HALL + WALL_T / 2, z0, H, colliders);
   // The end wall, with a window looking outside.
-  frame.wallWithWindow(
-    wallMat, 0, zEnd, 'x', SPINE + WALL_T / 2, H, WINDOW_HALF, WINDOW_BOTTOM, WINDOW_TOP, colliders,
-  );
-  buildWindow(ctx, zEnd);
+  const size = { half: WINDOW_HALF, bottom: WINDOW_BOTTOM, top: WINDOW_TOP };
+  frame.wallWithWindows(wallMat, 0, zEnd, 'x', SPINE + WALL_T / 2, H, [{ at: 0, ...size }], colliders);
+  buildWindow(ctx, { wx: 0, wz: zEnd, nx: 0, nz: 1, ...size });
 
   for (const side of [0, 1]) {
     const s = side === 0 ? -1 : 1; // -1 = left (-x), +1 = right (+x)

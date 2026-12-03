@@ -127,62 +127,96 @@ export class Frame {
   // halfLength: half its length; doorHalf: half the doorway's width;
   // doorTop: the doorway's height.
   wallWithDoorway(material, cx, cz, along, halfLength, height, doorHalf, doorTop, colliders) {
-    const bottom = -OVERLAP;
-    const top = height + OVERLAP;
-    const shape = new THREE.Shape([
-      new THREE.Vector2(-halfLength, bottom),
-      new THREE.Vector2(-doorHalf, bottom),
-      new THREE.Vector2(-doorHalf, doorTop),
-      new THREE.Vector2(doorHalf, doorTop),
-      new THREE.Vector2(doorHalf, bottom),
-      new THREE.Vector2(halfLength, bottom),
-      new THREE.Vector2(halfLength, top),
-      new THREE.Vector2(-halfLength, top),
-    ]);
+    const hole = { at: 0, half: doorHalf, bottom: -OVERLAP, top: doorTop };
     // The two solid parts beside the doorway block walking.
     const parts = [[-halfLength, -doorHalf], [doorHalf, halfLength]];
-    return this.extrudeWall(material, cx, cz, along, shape, parts, colliders);
+    return this.holedWall(material, cx, cz, along, halfLength, height, [hole], parts, colliders);
   }
 
-  // A wall with a window hole in it, also one solid piece. The hole is
-  // holeHalf wide on each side of the center, from holeBottom to holeTop.
-  // You can't walk through a window, so it collides along its whole length.
-  wallWithWindow(material, cx, cz, along, halfLength, height, holeHalf, holeBottom, holeTop, colliders) {
-    const bottom = -OVERLAP;
-    const top = height + OVERLAP;
-    const shape = new THREE.Shape([
-      new THREE.Vector2(-halfLength, bottom),
-      new THREE.Vector2(halfLength, bottom),
-      new THREE.Vector2(halfLength, top),
-      new THREE.Vector2(-halfLength, top),
-    ]);
-    shape.holes.push(new THREE.Path([
-      new THREE.Vector2(-holeHalf, holeBottom),
-      new THREE.Vector2(-holeHalf, holeTop),
-      new THREE.Vector2(holeHalf, holeTop),
-      new THREE.Vector2(holeHalf, holeBottom),
-    ]));
+  // A wall with window holes in it, also one solid piece. windows:
+  // [{ at, half, bottom, top }]: each hole is `half` wide on each side of
+  // `at` (along the wall, from its center; the holes are placed in pairs
+  // around the center, so which end is + doesn't matter), from `bottom` to
+  // `top`. You can't walk through a window, so it collides along its whole
+  // length.
+  wallWithWindows(material, cx, cz, along, halfLength, height, windows, colliders) {
     const parts = [[-halfLength, halfLength]];
-    return this.extrudeWall(material, cx, cz, along, shape, parts, colliders);
+    return this.holedWall(material, cx, cz, along, halfLength, height, windows, parts, colliders);
   }
 
-  // Shared by the two walls above: turns a flat outline into a wall.
-  // parts: [from, to] stretches along the wall that block walking.
-  extrudeWall(material, cx, cz, along, shape, parts, colliders) {
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: WALL_T, bevelEnabled: false });
-    geometry.translate(0, 0, -WALL_T / 2);
+  // Shared by the two walls above: a wall with rectangular holes (same
+  // shape as windows above), built as a grid of rectangles with the holes
+  // left out, so it has no long thin triangles for the PS1 wobble to crack
+  // open. The holes' inner sides are cut on the same grid lines, so their
+  // corners match the faces'. parts: [from, to] stretches along the wall
+  // that block walking.
+  holedWall(material, cx, cz, along, halfLength, height, holes, parts, colliders) {
+    const [x0, x1] = [-halfLength, halfLength];
+    const [y0, y1] = [-OVERLAP, height + OVERLAP];
+    const [zb, zf] = [-WALL_T / 2, WALL_T / 2]; // back and front faces
+    const xs = gridLines([x0, x1, ...holes.flatMap((h) => [h.at - h.half, h.at + h.half])]);
+    const ys = gridLines([y0, y1, ...holes.flatMap((h) => [Math.max(h.bottom, y0), h.top])]);
+    const inHole = (x, y) => holes.some((h) => Math.abs(x - h.at) < h.half && y > h.bottom && y < h.top);
     // Texture coordinates from position, matching the other walls.
-    const pos = geometry.attributes.position;
-    const normal = geometry.attributes.normal;
-    const uv = geometry.attributes.uv;
     const sign = along === 'x' ? 1 : -1; // turning the wall flips its x
     const offset = along === 'x' ? cx : cz;
-    for (let i = 0; i < pos.count; i++) {
-      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
-      const u = Math.abs(normal.getX(i)) > 0.5 ? z : offset + sign * x;
-      const v = Math.abs(normal.getY(i)) > 0.5 ? z : y;
-      uv.setXY(i, u / TILE, v / TILE);
+    const pos = [];
+    const nor = [];
+    const uv = [];
+    // A flat four-cornered piece (corners in order around it) facing n.
+    const quad = (corners, n) => {
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const [x, y, z] = corners[i];
+        pos.push(x, y, z);
+        nor.push(...n);
+        const u = n[0] !== 0 ? z : offset + sign * x;
+        const v = n[1] !== 0 ? z : y;
+        uv.push(u / TILE, v / TILE);
+      }
+    };
+    // Both faces, square by square.
+    for (let j = 0; j < ys.length - 1; j++) {
+      for (let i = 0; i < xs.length - 1; i++) {
+        const [a, b, c, d] = [xs[i], xs[i + 1], ys[j], ys[j + 1]];
+        if (inHole((a + b) / 2, (c + d) / 2)) continue;
+        quad([[a, c, zf], [b, c, zf], [b, d, zf], [a, d, zf]], [0, 0, 1]);
+        quad([[b, c, zb], [a, c, zb], [a, d, zb], [b, d, zb]], [0, 0, -1]);
+      }
     }
+    // A strip across the wall's thickness at x (facing nx) from y = c to d...
+    const sideX = (x, c, d, nx) => quad(nx > 0
+      ? [[x, c, zb], [x, d, zb], [x, d, zf], [x, c, zf]]
+      : [[x, c, zf], [x, d, zf], [x, d, zb], [x, c, zb]], [nx, 0, 0]);
+    // ...or at height y (facing ny) from x = a to b.
+    const sideY = (y, a, b, ny) => quad(ny > 0
+      ? [[a, y, zf], [b, y, zf], [b, y, zb], [a, y, zb]]
+      : [[a, y, zb], [b, y, zb], [b, y, zf], [a, y, zf]], [0, ny, 0]);
+    const between = (lines, lo, hi) => lines.filter((v) => v >= lo - 1e-6 && v <= hi + 1e-6);
+    const strips = (lines, fn) => {
+      for (let k = 0; k < lines.length - 1; k++) fn(lines[k], lines[k + 1]);
+    };
+    // The holes' inner sides.
+    for (const h of holes) {
+      const [l, r] = [h.at - h.half, h.at + h.half];
+      const hy = between(ys, Math.max(h.bottom, y0), h.top);
+      strips(hy, (c, d) => { sideX(l, c, d, 1); sideX(r, c, d, -1); });
+      const hx = between(xs, l, r);
+      strips(hx, (a, b) => {
+        sideY(h.top, a, b, -1);
+        if (h.bottom > y0) sideY(h.bottom, a, b, 1);
+      });
+    }
+    // The wall's ends and top.
+    strips(ys, (c, d) => {
+      if (!inHole(x0 + 1e-3, (c + d) / 2)) sideX(x0, c, d, -1);
+      if (!inHole(x1 - 1e-3, (c + d) / 2)) sideX(x1, c, d, 1);
+    });
+    strips(xs, (a, b) => sideY(y1, a, b, 1));
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(cx, 0, cz);
     if (along === 'z') mesh.rotation.y = Math.PI / 2;

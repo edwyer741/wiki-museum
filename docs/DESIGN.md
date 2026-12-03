@@ -136,7 +136,10 @@ scattered. A player should be able to reason: "this link is probably in the
   swirling purple and gold surface, with a "↩ Rotunda" plaque. The fog
   doesn't apply to it, so it glows from down the aisle. Walking in fades
   briefly and puts you in the rotunda, in front of the wing you left, facing
-  the middle (no loading; the path log doesn't change). The end of each
+  the middle (no loading; the path log doesn't change). A big window on
+  each side of the portal (in place of pictures; 1.8 × 2.7 m in a room
+  chain, 3 × 4.1 m in a pillared hall) lets in the sky and slanting light,
+  like the central hall's window. The end of each
   wing's central hall has a **window** (3 m wide, stone frame and bars, not
   walkable) onto the sky, with a beam of light slanting in onto the floor.
   Cabinets and reading rooms have neither.
