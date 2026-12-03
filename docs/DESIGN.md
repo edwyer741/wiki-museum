@@ -27,7 +27,7 @@ toward exploring — as long as the player always feels oriented.
   sits in a bright, warm, featureless sky: warm white straight up, fading to
   light yellow at the horizon, with no ground (a warm void). The haze is the
   horizon's light yellow, so distant things fade into the sky instead of
-  into darkness. **Skylights** (openings with a short stone shaft) let the
+  into darkness. **Skylights** (openings with a short bronze shaft, 0.5 m deep) let the
   sky in throughout the museum, each with a soft beam of light to the floor.
   Negative space is fine: walls stay quiet, with no decorative objects that
   would pull focus from the article.
@@ -130,9 +130,9 @@ scattered. A player should be able to reason: "this link is probably in the
            └────┴────┴────┘
   ```
 - **Dark bronze trim.** Pillars, fins, window frames and bars, portal
-  arches, door frames and bench legs are a dark bronze, the same deep brown
+  arches, door frames, bench legs and skylight shafts are a dark bronze, the same deep brown
   as the floor's dark tiles, so they stand out against the pale walls.
-  Display blocks, skylight shafts and the rotunda's centerpiece stay pale
+  Display blocks and the rotunda's centerpiece stay pale
   stone.
 - **Wing layout.** Each side of the central hall stacks its own aisles, each
   as wide as it needs, so a 9 m room chain can sit across from a 12 m hall.

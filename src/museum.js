@@ -115,9 +115,9 @@ const DEAD_END_WINDOW_HALF = 0.9; // room chains: 1.8 m wide...
 const DEAD_END_WINDOW_TOP = 3.6; // ...and 2.7 m tall
 const HALL_WINDOW_HALF = 1.5; // pillared halls (taller): 3 m wide...
 const HALL_WINDOW_TOP = 5.0; // ...and 4.1 m tall
-// Skylights: openings in the ceiling with a short stone shaft above, so you
+// Skylights: openings in the ceiling with a short bronze shaft above, so you
 // see depth and then sky. A soft beam of light falls from each.
-const SHAFT_H = 1.0; // how far the shaft goes up past the ceiling
+const SHAFT_H = 0.5; // how far the shaft goes up past the ceiling
 const SHAFT_T = 0.12; // its walls' thickness
 const OCULUS_R = 2.4; // the round opening over the rotunda
 const SKYLIGHT_GAP = 9; // spacing of skylights down a central hall
@@ -535,6 +535,7 @@ function makeShared() {
   const frameTop = DOOR_H + DOOR_TRIM;
   const portalTex = portalTexture();
   const stoneTex = stoneTexture();
+  const trimTex = trimTexture();
   portalTex.center.set(0.5, 0.5); // it turns around its middle
   const frameParts = [
     new THREE.BoxGeometry(DOOR_TRIM, frameTop, 0.12).translate(-postX, frameTop / 2, 0),
@@ -545,7 +546,7 @@ function makeShared() {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
     stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTex })),
-    trim: ps1(new THREE.MeshLambertMaterial({ map: trimTexture() })), // dark bronze
+    trim: ps1(new THREE.MeshLambertMaterial({ map: trimTex })), // dark bronze
     wood: ps1(new THREE.MeshLambertMaterial({ color: 0x6a4424 })), // benches
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
     doorVoid: onWall(ps1(new THREE.MeshBasicMaterial({ color: 0x0a0610 }))),
@@ -570,7 +571,7 @@ function makeShared() {
       map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending,
       depthWrite: false, fog: false,
     })),
-    stoneInside: ps1(new THREE.MeshLambertMaterial({ map: stoneTex, side: THREE.BackSide })),
+    trimInside: ps1(new THREE.MeshLambertMaterial({ map: trimTex, side: THREE.BackSide })),
     portalSwirl: onWall(ps1(new THREE.MeshBasicMaterial({ map: portalTex, fog: false }))),
     portalSwirlGeo: new THREE.PlaneGeometry(DOOR_W, PORTAL_H).translate(0, PORTAL_H / 2, 0),
     portalPlaqueGeo: new THREE.PlaneGeometry(PORTAL_PLAQUE_W, PORTAL_PLAQUE_H),
@@ -593,7 +594,7 @@ function wingColor(section, i, count) {
 // Skylights.
 
 // Rectangular skylights in a ceiling at height y: for each hole { x, z, w, d }
-// (frame coordinates; w along x, d along z), a stone shaft going up, a beam
+// (frame coordinates; w along x, d along z), a bronze shaft going up, a beam
 // of light down to the floor, and a patch of light where it lands. The
 // ceiling itself is cut with frame.ceiling(..., holes).
 function addSkylights(ctx, holes, y) {
@@ -601,10 +602,10 @@ function addSkylights(ctx, holes, y) {
   for (const { x, z, w, d } of holes) {
     const t = SHAFT_T;
     const sy = y + SHAFT_H / 2;
-    frame.box(shared.stone, x, sy, z - d / 2 - t / 2, w + t * 2, SHAFT_H + 0.1, t);
-    frame.box(shared.stone, x, sy, z + d / 2 + t / 2, w + t * 2, SHAFT_H + 0.1, t);
-    frame.box(shared.stone, x - w / 2 - t / 2, sy, z, t, SHAFT_H + 0.1, d);
-    frame.box(shared.stone, x + w / 2 + t / 2, sy, z, t, SHAFT_H + 0.1, d);
+    frame.box(shared.trim, x, sy, z - d / 2 - t / 2, w + t * 2, SHAFT_H + 0.1, t);
+    frame.box(shared.trim, x, sy, z + d / 2 + t / 2, w + t * 2, SHAFT_H + 0.1, t);
+    frame.box(shared.trim, x - w / 2 - t / 2, sy, z, t, SHAFT_H + 0.1, d);
+    frame.box(shared.trim, x + w / 2 + t / 2, sy, z, t, SHAFT_H + 0.1, d);
     // The beam: an open square tube, a little narrower than the opening.
     const tube = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, y, 4, 1, true)
       .rotateY(Math.PI / 4)
@@ -1477,10 +1478,10 @@ export function buildMuseum(scene, article, options = {}) {
     // (The opening is a touch smaller than the 16-sided drum, so its flat
     // sides never leave a gap at the edge.)
     top.ringCeiling(shared.ceiling, ceilingCorners, OCULUS_R * Math.cos(Math.PI / 16), ROTUNDA_H);
-    const drum = new THREE.CylinderGeometry(OCULUS_R, OCULUS_R, SHAFT_H + 0.4, 16, 1, true);
+    const drum = new THREE.CylinderGeometry(OCULUS_R, OCULUS_R, SHAFT_H + 0.2, 16, 1, true);
     const uv = drum.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 8); // stone blocks to scale
-    top.place(new THREE.Mesh(drum, shared.stoneInside), 0, ROTUNDA_H + (SHAFT_H + 0.4) / 2 - 0.1, 0, 0, 1);
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 8); // texture to scale
+    top.place(new THREE.Mesh(drum, shared.trimInside), 0, ROTUNDA_H + (SHAFT_H + 0.2) / 2 - 0.1, 0, 0, 1);
     const beam = new THREE.CylinderGeometry(OCULUS_R * 0.92, OCULUS_R * 0.92, ROTUNDA_H, 16, 1, true);
     top.place(new THREE.Mesh(beam, shared.beam), 0, ROTUNDA_H / 2, 0, 0, 1);
     addFloorGlow({ frame: top, shared }, 0, 0, OCULUS_R * 3.2, OCULUS_R * 3.2);
