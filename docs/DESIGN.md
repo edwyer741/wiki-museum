@@ -397,6 +397,9 @@ kept reasonable (no request floods).
    - **Bright sky, skylights and warm haze** ✓ (replaced "decoration for
      blank walls": light, not objects; see 2 and 3.1).
    - **Benches along the central halls and in pillared halls** ✓ (see 3.1).
+   - **Windows beside portals** ✓, **seamless floors and ceilings** ✓, and
+     **one solid, warm light marble** for pillars, display blocks, frames,
+     arches and skylight shafts ✓ (see 3.1).
 5. **A race.** Start and goal, timer, path log, win screen.
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 7. **Multiplayer.** Lobbies and shared races.
