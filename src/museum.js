@@ -43,7 +43,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1, onWall } from './ps1.js';
 import { Frame, WALL_T, gridLines, inHoles } from './geometry.js';
 import {
-  floorTexture, wallTexture, ceilingTexture, stoneTexture, trimTexture, portalTexture, glowTexture,
+  floorTexture, wallTexture, ceilingTexture, trimTexture, portalTexture, glowTexture,
   beamTexture,
 } from './textures.js';
 import {
@@ -85,7 +85,7 @@ const MAX_CLUSTER = 5; // longest row of side-by-side doors
 // letters be read from a distance. Plaques sit just under the ceiling.
 const DOOR_W = 2.2; // the dark opening
 const DOOR_H = 2.7;
-const DOOR_TRIM = 0.15; // width of the stone frame around it
+const DOOR_TRIM = 0.15; // width of the bronze frame around it
 const PLAQUE_W = 3.5;
 const PLAQUE_H = 1.4;
 const PLAQUE_TOP = DOOR_H + DOOR_TRIM + 0.05 + PLAQUE_H; // height of a plaque's top edge (4.3)
@@ -103,7 +103,7 @@ const MAX_REPEATS = 4; // most times one picture appears in one wing
 // Rewards at dead ends: a portal back to the rotunda at the end of each
 // room chain and pillared hall, and a window at the end of each central hall.
 const PORTAL_H = 2.5; // the glowing opening (as wide as a door)
-const PORTAL_TOP = 3.0; // top of the stone arch
+const PORTAL_TOP = 3.0; // top of the bronze arch
 const PORTAL_PLAQUE_W = 3.0;
 const PORTAL_PLAQUE_H = 1.1;
 const PORTAL_SPIN = 0.5; // how fast the swirl turns (radians per second)
@@ -534,7 +534,6 @@ function makeShared() {
   const postX = (DOOR_W + DOOR_TRIM) / 2 - 0.01; // posts overlap the opening slightly
   const frameTop = DOOR_H + DOOR_TRIM;
   const portalTex = portalTexture();
-  const stoneTex = stoneTexture();
   const trimTex = trimTexture();
   portalTex.center.set(0.5, 0.5); // it turns around its middle
   const frameParts = [
@@ -545,7 +544,6 @@ function makeShared() {
   return {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
-    stone: ps1(new THREE.MeshLambertMaterial({ map: stoneTex })),
     trim: ps1(new THREE.MeshLambertMaterial({ map: trimTex })), // dark bronze
     wood: ps1(new THREE.MeshLambertMaterial({ color: 0x6a4424 })), // benches
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
@@ -772,7 +770,7 @@ function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
   }
 }
 
-// A wooden bench on stone legs at (bx, bz), 2.4 m long. It runs along z
+// A wooden bench on bronze legs at (bx, bz), 2.4 m long. It runs along z
 // (across a reading room, so you sit facing the far wall), or along x if
 // alongX. (Dark wood, so it stands out from the floor.)
 function buildBench(ctx, bx, bz, alongX = false) {
@@ -979,12 +977,12 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
     const start = u;
     u += room.length;
 
-    // Fins at the end of this slice (not after the last one), in stone like
-    // the pillars (in the wall color, they blended into the wall).
+    // Fins at the end of this slice (not after the last one): short bits of
+    // wall, in the same finish as the walls they jut from.
     if (r < aisle.rooms.length - 1) {
       for (const { nz } of faces) {
         const wallZ = nz < 0 ? top : bottom;
-        frame.box(shared.trim, x(u), H / 2, wallZ + nz * (finDepth / 2), FIN_T, H + 0.5, finDepth, colliders);
+        frame.box(wallMat, x(u), H / 2, wallZ + nz * (finDepth / 2), FIN_T, H + 0.5, finDepth, colliders);
       }
     }
 
@@ -1098,7 +1096,7 @@ function enteringDoor(door, pos, yaw) {
 // ---------------------------------------------------------------------------
 // Building one wing's hall.
 
-// A window in a wall (cut with frame.wallWithWindows): a stone frame with a
+// A window in a wall (cut with frame.wallWithWindows): a bronze frame with a
 // cross of bars, the sky outside, and light slanting in onto the floor.
 // (wx, wz): the window's middle, in the middle of the wall; (nx, nz): the
 // way into the room (along x or z); half, bottom, top: its size.
@@ -1459,8 +1457,8 @@ export function buildMuseum(scene, article, options = {}) {
     : null;
   if (lead) {
     const center = new Frame(root, 0);
-    center.box(shared.stone, 0, 1.6, 0, 2.2, 3.2, 2.2, staticColliders);
-    center.box(shared.stone, 0, 3.26, 0, 2.5, 0.12, 2.5);
+    center.box(shared.trim, 0, 1.6, 0, 2.2, 3.2, 2.2, staticColliders);
+    center.box(shared.trim, 0, 3.26, 0, 2.5, 0.12, 2.5);
     const ctx = {
       frame: center, shared, readables: staticPickables, labels: staticLabels,
       section: { title: article.title },
@@ -1472,7 +1470,7 @@ export function buildMuseum(scene, article, options = {}) {
   }
 
   // The rotunda's ceiling, with a round opening (an oculus) in the middle: a
-  // short stone drum above it, and a beam of light down onto the centerpiece.
+  // short bronze drum above it, and a beam of light down onto the centerpiece.
   {
     const top = new Frame(root, 0);
     // (The opening is a touch smaller than the 16-sided drum, so its flat

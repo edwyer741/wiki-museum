@@ -114,7 +114,7 @@ scattered. A player should be able to reason: "this link is probably in the
   so walking in from the central hall feels like it opens up. Each room's
   worth of paragraph is a **slice** across the hall: its display block is a
   **bronze pillar from floor to ceiling** in the middle, and a **bay** on
-  each side wall holds its doors. Short bronze **fins** (1.5 m) jut from the
+  each side wall holds its doors. Short **fins** of wall (1.5 m) jut from the
   walls between bays; nothing spans the hall, so each opening between bays
   runs floor to ceiling and the hall reads as one room. There's 3.2 m to
   walk between a pillar and the fins. Pictures hang between the doors, on
@@ -129,11 +129,11 @@ scattered. A player should be able to reason: "this link is probably in the
            │ D  │ D  │ D  │
            └────┴────┴────┘
   ```
-- **Dark bronze trim.** Pillars, fins, window frames and bars, portal
-  arches, door frames, bench legs and skylight shafts are a dark bronze, the same deep brown
-  as the floor's dark tiles, so they stand out against the pale walls.
-  The display blocks in rooms are bronze too; only the rotunda's centerpiece stays pale
-  stone.
+- **Dark bronze trim.** Pillars, display blocks, the rotunda's
+  centerpiece, window frames and bars, portal arches, door frames, bench
+  legs and skylight shafts are a dark bronze, the same deep brown as the
+  floor's dark tiles, so they stand out against the pale walls. The fins
+  between bays in pillared halls are plain wall.
 - **Wing layout.** Each side of the central hall stacks its own aisles, each
   as wide as it needs, so a 9 m room chain can sit across from a 12 m hall.
 - **Rewards at dead ends.** The far wall of every room chain and pillared

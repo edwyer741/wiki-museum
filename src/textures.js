@@ -70,22 +70,6 @@ export function ceilingTexture() {
   return pixelTexture(c);
 }
 
-// Stone for pillars and pedestals.
-export function stoneTexture() {
-  const c = makeCanvas();
-  const g = c.getContext('2d');
-  const rand = makeNoise(5);
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      const n = Math.floor(rand() * 30);
-      const line = y % 16 === 0 ? -40 : 0;
-      g.fillStyle = `rgb(${170 + n + line},${165 + n + line},${150 + n + line})`;
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-  return pixelTexture(c);
-}
-
 // Dark bronze for the trim (pillars, window frames, portal arches, door
 // frames, bench legs): the same deep brown as the floor's dark tiles, with
 // faint vertical streaks, so it cuts through the pale walls.
