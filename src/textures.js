@@ -70,17 +70,28 @@ export function ceilingTexture() {
   return pixelTexture(c);
 }
 
-// Dark bronze for the trim (pillars, window frames, portal arches, door
-// frames, bench legs): the same deep brown as the floor's dark tiles, with
-// faint vertical streaks, so it cuts through the pale walls.
+// Dark wood grain for the trim (pillars, display blocks, window frames,
+// portal arches, door frames, bench legs, skylight shafts): the same deep
+// brown as the floor's dark tiles, with wavy grain lines running up it.
+// No board edges: it reads as one solid piece of wood. The waves repeat
+// every 32 pixels, so the texture tiles without a seam.
 export function trimTexture() {
   const c = makeCanvas();
   const g = c.getContext('2d');
   const rand = makeNoise(11);
+  const TAU = Math.PI * 2;
+  // A slight lighter or darker tone for each column: fine streaks.
+  const streak = Array.from({ length: 32 }, () => Math.floor(rand() * 7) - 3);
   for (let y = 0; y < 32; y++) {
+    // How far the grain sways sideways at this height.
+    const sway = 2.4 * Math.sin((TAU * y) / 32) + 1.1 * Math.sin((TAU * 2 * y) / 32 + 1.3);
     for (let x = 0; x < 32; x++) {
-      const v = Math.floor(rand() * 10) + Math.round(Math.sin(x * 0.9) * 4);
-      g.fillStyle = `rgb(${64 + v},${45 + v},${38 + v})`;
+      // 5 grain lines across; each is a dark line with a lighter edge.
+      const phase = (((x + sway) * 5) / 32) % 1;
+      const ring = phase < 0 ? phase + 1 : phase;
+      const grain = ring < 0.16 ? -16 : ring < 0.3 ? 8 : ring > 0.85 ? -6 : 0;
+      const v = grain + streak[x] + Math.floor(rand() * 5) - 2;
+      g.fillStyle = `rgb(${68 + v},${48 + v},${40 + v})`;
       g.fillRect(x, y, 1, 1);
     }
   }
