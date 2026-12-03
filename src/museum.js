@@ -119,7 +119,8 @@ const HALL_WINDOW_TOP = 5.0; // ...and 4.1 m tall
 // see depth and then sky. A soft beam of light falls from each.
 const SHAFT_H = 0.5; // how far the shaft goes up past the ceiling
 const SHAFT_T = 0.12; // its walls' thickness
-const OCULUS_R = 2.4; // the round opening over the rotunda
+const OCULUS_R = 4.0; // the round opening over the rotunda: its light covers
+// the whole title plaque (6 m wide) with room to spare, whichever way it turns
 const SKYLIGHT_GAP = 9; // spacing of skylights down a central hall
 const VIEW_FAR = 45; // how far fog-free things (portals) can be seen
 
@@ -1506,7 +1507,7 @@ export function buildMuseum(scene, article, options = {}) {
     top.place(new THREE.Mesh(drum, shared.trimInside), 0, ROTUNDA_H + (SHAFT_H + 0.2) / 2 - 0.1, 0, 0, 1);
     const beam = new THREE.CylinderGeometry(OCULUS_R * 0.92, OCULUS_R * 0.92, ROTUNDA_H, 16, 1, true);
     top.place(new THREE.Mesh(beam, shared.beam), 0, ROTUNDA_H / 2, 0, 0, 1);
-    addFloorGlow({ frame: top, shared }, 0, 0, OCULUS_R * 3.2, OCULUS_R * 3.2);
+    addFloorGlow({ frame: top, shared }, 0, 0, OCULUS_R * 2.6, OCULUS_R * 2.6);
   }
 
   // The article title hangs high in the middle of the rotunda, above the

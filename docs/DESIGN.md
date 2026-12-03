@@ -148,7 +148,8 @@ scattered. A player should be able to reason: "this link is probably in the
   wing's central hall has a **window** (3 m wide, marble frame and bars, not
   walkable) onto the sky, with a beam of light slanting in onto the floor.
   Cabinets and reading rooms have neither.
-- **Skylights.** A large round one (an oculus) over the rotunda's
+- **Skylights.** A large round one (an oculus, 8 m across, so its light takes in the
+  whole title plaque) over the rotunda's
   centerpiece; a row down the middle of each central hall (about one every
   9 m) and each pillared hall (between the pillars); one over the display in
   every gallery room, cabinet and reading room; one in each chamber of the
