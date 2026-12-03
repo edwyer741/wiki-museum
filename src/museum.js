@@ -85,7 +85,7 @@ const MAX_CLUSTER = 5; // longest row of side-by-side doors
 // letters be read from a distance. Plaques sit just under the ceiling.
 const DOOR_W = 2.2; // the dark opening
 const DOOR_H = 2.7;
-const DOOR_TRIM = 0.15; // width of the dark brown frame around it
+const DOOR_TRIM = 0.15; // width of the marble frame around it
 const PLAQUE_W = 3.5;
 const PLAQUE_H = 1.4;
 const PLAQUE_TOP = DOOR_H + DOOR_TRIM + 0.05 + PLAQUE_H; // height of a plaque's top edge (4.3)
@@ -103,7 +103,7 @@ const MAX_REPEATS = 4; // most times one picture appears in one wing
 // Rewards at dead ends: a portal back to the rotunda at the end of each
 // room chain and pillared hall, and a window at the end of each central hall.
 const PORTAL_H = 2.5; // the glowing opening (as wide as a door)
-const PORTAL_TOP = 3.0; // top of the dark brown arch
+const PORTAL_TOP = 3.0; // top of the marble arch
 const PORTAL_PLAQUE_W = 3.0;
 const PORTAL_PLAQUE_H = 1.1;
 const PORTAL_SPIN = 0.5; // how fast the swirl turns (radians per second)
@@ -115,7 +115,7 @@ const DEAD_END_WINDOW_HALF = 0.9; // room chains: 1.8 m wide...
 const DEAD_END_WINDOW_TOP = 3.6; // ...and 2.7 m tall
 const HALL_WINDOW_HALF = 1.5; // pillared halls (taller): 3 m wide...
 const HALL_WINDOW_TOP = 5.0; // ...and 4.1 m tall
-// Skylights: openings in the ceiling with a short dark brown shaft above, so you
+// Skylights: openings in the ceiling with a short marble shaft above, so you
 // see depth and then sky. A soft beam of light falls from each.
 const SHAFT_H = 0.5; // how far the shaft goes up past the ceiling
 const SHAFT_T = 0.12; // its walls' thickness
@@ -529,7 +529,7 @@ export function planAisles(section, pool = []) {
 // ---------------------------------------------------------------------------
 // Shared materials and shapes (made once, used by every wing).
 
-const TRIM_COLOR = 0x3e2c27; // dark brown
+const TRIM_COLOR = 0xe8dcc4; // warm light marble
 
 function makeShared() {
   const wallTex = wallTexture();
@@ -546,7 +546,7 @@ function makeShared() {
     floor: ps1(new THREE.MeshLambertMaterial({ map: floorTexture(), side: THREE.DoubleSide })),
     ceiling: ps1(new THREE.MeshLambertMaterial({ map: ceilingTexture(), side: THREE.DoubleSide })),
     // Pillars, display blocks, frames, arches, bench legs, skylight shafts:
-    // one solid dark brown, like the floor's dark tiles.
+    // one solid, warm light marble.
     trim: ps1(new THREE.MeshLambertMaterial({ color: TRIM_COLOR })),
     wood: ps1(new THREE.MeshLambertMaterial({ color: 0x6a4424 })), // benches
     wall: (color) => ps1(new THREE.MeshLambertMaterial({ map: wallTex, color })),
@@ -595,7 +595,7 @@ function wingColor(section, i, count) {
 // Skylights.
 
 // Rectangular skylights in a ceiling at height y: for each hole { x, z, w, d }
-// (frame coordinates; w along x, d along z), a dark brown shaft going up, a beam
+// (frame coordinates; w along x, d along z), a marble shaft going up, a beam
 // of light down to the floor, and a patch of light where it lands. The
 // ceiling itself is cut with frame.ceiling(..., holes).
 function addSkylights(ctx, holes, y) {
@@ -773,7 +773,7 @@ function buildKiosk(ctx, room, kx, mid, s, name, height = KIOSK_H) {
   }
 }
 
-// A wooden bench on dark brown legs at (bx, bz), 2.4 m long. It runs along z
+// A wooden bench on marble legs at (bx, bz), 2.4 m long. It runs along z
 // (across a reading room, so you sit facing the far wall), or along x if
 // alongX. (Dark wood, so it stands out from the floor.)
 function buildBench(ctx, bx, bz, alongX = false) {
@@ -1044,7 +1044,7 @@ w: 384, h: 154, maxSize: 60 }));
 }
 
 // A portal back to the rotunda, in the wall whose middle is at (wx, wz),
-// facing (nx, nz) (along x or z): a chunky dark brown arch around a glowing,
+// facing (nx, nz) (along x or z): a chunky marble arch around a glowing,
 // swirling surface, with a plaque above. Walking in works like a door
 // (see enteringDoor); main.js sends you to the rotunda instead of loading
 // an article.
@@ -1052,7 +1052,7 @@ function addPortal(ctx, wx, wz, nx, nz) {
   const { frame, shared, colliders, readables, labels, doors } = ctx;
   const face = WALL_T / 2; // from the wall's middle to its face
   const [tx, tz] = [Math.abs(nz), Math.abs(nx)]; // along the wall
-  // A dark brown block: `out` from the wall's face (to its middle), `side` along
+  // A marble block: `out` from the wall's face (to its middle), `side` along
   // the wall, `depth` out from the wall and `width` along it.
   const block = (out, side, y, depth, width, h, collide) => {
     const [w, d] = nx !== 0 ? [depth, width] : [width, depth];
@@ -1099,7 +1099,7 @@ function enteringDoor(door, pos, yaw) {
 // ---------------------------------------------------------------------------
 // Building one wing's hall.
 
-// A window in a wall (cut with frame.wallWithWindows): a dark brown frame with a
+// A window in a wall (cut with frame.wallWithWindows): a marble frame with a
 // cross of bars, the sky outside, and light slanting in onto the floor.
 // (wx, wz): the window's middle, in the middle of the wall; (nx, nz): the
 // way into the room (along x or z); half, bottom, top: its size.
@@ -1108,7 +1108,7 @@ function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
   const [tx, tz] = [Math.abs(nz), Math.abs(nx)]; // along the wall
   // A point `along` the wall from the middle, `out` into the room.
   const at = (along, out) => [wx + tx * along + nx * out, wz + tz * along + nz * out];
-  // A dark brown box `width` along the wall and `depth` out from it.
+  // A marble box `width` along the wall and `depth` out from it.
   const block = (along, out, y, width, h, depth) => {
     const [px, pz] = at(along, out);
     const [w, d] = nx !== 0 ? [depth, width] : [width, depth];
@@ -1473,7 +1473,7 @@ export function buildMuseum(scene, article, options = {}) {
   }
 
   // The rotunda's ceiling, with a round opening (an oculus) in the middle: a
-  // short dark brown drum above it, and a beam of light down onto the centerpiece.
+  // short marble drum above it, and a beam of light down onto the centerpiece.
   {
     const top = new Frame(root, 0);
     // (The opening is a touch smaller than the 16-sided drum, so its flat
