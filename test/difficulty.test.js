@@ -17,3 +17,4 @@ test('level distance', () => {
   assert.equal(levelDistance('easy', 'hard'), 2);
   assert.equal(levelDistance('extreme', 'extreme'), 0);
 });
+test('a direct link is not extreme', () => assert.equal(classify(1, 1, rules), 'easy'));

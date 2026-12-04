@@ -16,6 +16,7 @@
     <div id="hud">
       <div class="hud-article"></div>
       <div class="hud-section"></div>
+      <div class="hud-goal hidden"></div>
     </div>
     <div id="target" class="hidden">
       <div class="target-kicker"></div>
@@ -39,24 +40,72 @@
       <div class="transition-title"></div>
     </div>
 
-    <!-- Shown until the player clicks; shown again on pause (Esc). -->
+    <!-- Shown until the player clicks; shown again on pause (Esc). Before a
+         race it's the race setup. -->
     <div id="start-screen">
       <h1>WIKI MUSEUM</h1>
+
+      <!-- Race setup: pick a start and a goal (or roll random ones). -->
+      <div id="setup" class="hidden">
+        <div class="setup-row">
+          <label for="start-input">Start</label>
+          <input id="start-input" type="text" autocomplete="off" spellcheck="false" placeholder="Any article" />
+          <button type="button" class="dice" data-side="start" title="Random start">🎲</button>
+        </div>
+        <div class="setup-row">
+          <label for="goal-input">Goal</label>
+          <input id="goal-input" type="text" autocomplete="off" spellcheck="false" placeholder="Any article" />
+          <button type="button" class="dice" data-side="goal" title="Random goal">🎲</button>
+        </div>
+        <div class="setup-row levels" role="radiogroup" aria-label="Difficulty for random picks">
+          <button type="button" class="level" data-level="easy">Easy</button>
+          <button type="button" class="level selected" data-level="medium">Medium</button>
+          <button type="button" class="level" data-level="hard">Hard</button>
+          <button type="button" class="level" data-level="extreme">Extreme</button>
+          <button type="button" id="random-pair">Random pair</button>
+        </div>
+        <p id="race-stats">&nbsp;</p>
+        <p id="setup-note" class="hidden"></p>
+        <div class="setup-row">
+          <button type="button" id="start-race" disabled>Start race</button>
+          <button type="button" id="copy-link" disabled>Copy race link</button>
+        </div>
+        <p id="map-date" class="small"></p>
+      </div>
+
       <p id="status">Loading…</p>
+      <p id="race-status" class="hidden"></p>
       <div id="path" class="hidden">
         <div class="path-heading">Your path</div>
         <ol class="path-list"></ol>
       </div>
       <p id="enter" class="blink hidden">CLICK TO ENTER</p>
+      <button type="button" id="leave-race" class="hidden">Back to race setup</button>
       <p class="hint">WASD move &middot; Mouse look &middot; Shift sprint &middot; E read &middot; Esc pause</p>
-      <form id="article-form">
-        <input id="article-input" type="text" placeholder="Visit another article…" aria-label="Article title" />
-        <button type="submit">Go</button>
-      </form>
       <p class="credit">
         Article text from <a id="source-link" href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>,
         available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
       </p>
+    </div>
+
+    <!-- You reached the goal. -->
+    <div id="win" class="hidden">
+      <div class="win-box">
+        <div class="win-kicker">You made it to</div>
+        <div class="win-title"></div>
+        <div class="win-time"></div>
+        <p class="win-trips"></p>
+        <div class="path-heading">Your route</div>
+        <ol class="path-list win-route"></ol>
+        <div class="win-shortest hidden">
+          <div class="path-heading">One shortest route</div>
+          <ol class="path-list win-best"></ol>
+        </div>
+        <div class="win-buttons">
+          <button type="button" id="new-race">New race</button>
+          <button type="button" id="keep-exploring">Keep exploring</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="/src/main.js"></script>

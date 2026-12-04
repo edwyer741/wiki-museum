@@ -36,11 +36,88 @@ body {
   display: none !important;
 }
 
-#start-screen form {
+/* Race setup: start and goal fields, difficulty, the pair's stats. */
+#setup {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, 100%);
+  margin: 8px 0;
+  cursor: default;
+}
+
+.setup-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
-  width: min(420px, 100%);
+  width: 100%;
+}
+
+.setup-row label {
+  width: 56px;
+  text-align: right;
+  color: #c89040;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 14px;
+}
+
+#start-screen .level {
+  padding: 6px 10px;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+#start-screen .level.selected {
+  opacity: 1;
+  background: #c89040;
+  color: #1a1018;
+}
+
+#start-screen .dice {
+  padding: 6px 10px;
+}
+
+#race-stats {
+  margin: 4px 0 0;
+  font-size: 18px;
+  color: #fff4d8;
+  min-height: 1.3em;
+}
+
+#setup-note {
+  margin: 0;
+  font-size: 14px;
+  color: #f0a070;
+}
+
+#start-screen button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#start-race {
+  font-weight: bold;
+  padding: 10px 22px !important;
+}
+
+#race-status {
+  margin: 0;
+  font-size: 20px;
+  color: #fff4d8;
+}
+
+#setup input:read-only {
+  border-style: dashed;
+}
+
+.small {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.6;
 }
 
 #start-screen input,
@@ -113,6 +190,12 @@ body {
   padding: 3px 8px;
   border: 1px solid rgba(200, 144, 64, 0.5);
   background: rgba(200, 144, 64, 0.08);
+}
+
+/* A trip back through a back door. */
+.path-list .step.back::before {
+  content: "↩ ";
+  color: #c89040;
 }
 
 /* The article you're in now. */
@@ -207,6 +290,80 @@ body {
   margin-top: 6px;
   font-size: 39px;
   letter-spacing: 0.04em;
+}
+
+.hud-goal {
+  margin-top: 6px;
+  font-family: Arial, sans-serif;
+  font-size: 28px;
+  color: #c89040;
+}
+
+/* The win screen. */
+#win {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 6, 14, 0.8);
+}
+
+.win-box {
+  width: min(680px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 20px 24px;
+  text-align: center;
+  background: rgba(10, 6, 14, 0.92);
+  border: 2px solid #c89040;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
+}
+
+.win-kicker {
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #c89040;
+}
+
+.win-title {
+  font-size: clamp(28px, 6vw, 48px);
+  color: #f0d080;
+  text-shadow: 3px 3px 0 #602010;
+}
+
+.win-time {
+  margin-top: 8px;
+  font-size: 40px;
+  color: #fff4d8;
+}
+
+.win-trips {
+  font-size: 18px;
+}
+
+.win-box .path-list {
+  margin-bottom: 14px;
+}
+
+.win-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+#win button,
+#leave-race {
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 14px;
+  border: 2px solid #c89040;
+  background: #1a1018;
+  color: #f0d080;
+  cursor: pointer;
 }
 
 #target {

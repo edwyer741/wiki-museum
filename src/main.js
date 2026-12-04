@@ -1,8 +1,11 @@
 // Entry point: loads an article, builds its museum, runs the game loop, and
-// handles traveling through doors to other articles.
+// handles traveling through doors to other articles. Also runs races (the
+// rules themselves are in race.js, the setup screen in setup.js).
 //
-// Pick the starting article with the address bar, for example:
-//   http://localhost:5173/?article=Tea
+// The address bar decides what happens:
+//   ?start=Camera&goal=Nikon&…   a race (from a race link)
+//   ?article=Tea                 just explore one article (for testing)
+//   nothing                      the race setup screen
 
 import * as THREE from 'three';
 import { ps1Uniforms } from './ps1.js';
@@ -11,8 +14,11 @@ import { buildMuseum } from './museum.js';
 import { PlayerControls } from './controls.js';
 import { Reader } from './reader.js';
 import { skyTexture, SKY_HORIZON } from './textures.js';
-
-const DEFAULT_ARTICLE = 'Octopus';
+import {
+  readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal,
+  formatTime, saveState, loadState, clearState, spotIsClear,
+} from './race.js';
+import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -31,8 +37,9 @@ const startScreen = document.getElementById('start-screen');
 const statusText = document.getElementById('status');
 const enterText = document.getElementById('enter');
 const pathText = document.getElementById('path');
-const form = document.getElementById('article-form');
-const input = document.getElementById('article-input');
+const raceStatus = document.getElementById('race-status');
+const leaveRace = document.getElementById('leave-race');
+const winScreen = document.getElementById('win');
 const sourceLink = document.getElementById('source-link');
 const transition = document.getElementById('transition');
 const transitionKicker = transition.querySelector('.transition-kicker');
@@ -65,6 +72,9 @@ let museum = null;
 //   [{ title: 'Octopus', door: 'Squid' }, { title: 'Squid', door: null }]
 const path = [];
 
+// The race being run, if any: { race, startedAt, trips, finished } (race.js).
+let run = null;
+
 // Articles already downloaded this session (so going back is instant).
 const cache = new Map();
 
@@ -79,34 +89,59 @@ async function getArticle(title) {
 // --- Start screen ---------------------------------------------------------
 
 startScreen.addEventListener('click', () => {
-  if (museum) player.lock();
+  if (museum && !run?.finished) player.lock();
 });
 player.onLockChange = (locked) => {
-  startScreen.classList.toggle('hidden', locked);
+  startScreen.classList.toggle('hidden', locked || !winScreen.classList.contains('hidden'));
+  // The race clock starts the first time you step into the start museum.
+  if (locked && run && !run.finished) beginTimer(run, Date.now());
+  showPath();
 };
 
-// Typing an article and pressing Go starts over from that article.
-form.addEventListener('click', (e) => e.stopPropagation());
-form.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const title = input.value.trim();
-  if (title) location.search = new URLSearchParams({ article: title }).toString();
-});
-
-function showPath() {
-  pathText.classList.toggle('hidden', path.length < 2);
-  const list = pathText.querySelector('.path-list');
+// Fills a list with steps: [{ title, back }].
+function fillSteps(list, steps) {
   list.replaceChildren(
-    ...path.map((p) => {
+    ...steps.map((p) => {
       const li = document.createElement('li');
       const step = document.createElement('span');
-      step.className = 'step';
+      step.className = p.back ? 'step back' : 'step';
       step.textContent = p.title;
       li.append(step);
       return li;
     }),
   );
 }
+
+// The pause screen's trail: in a race, every trip (backtracks marked);
+// otherwise the articles you've walked through.
+function raceSteps() {
+  return [{ title: run.race.start, back: false }, ...run.trips];
+}
+
+function showPath() {
+  const list = pathText.querySelector('.path-list');
+  if (run && !run.finished) {
+    pathText.querySelector('.path-heading').textContent = 'Your route';
+    fillSteps(list, raceSteps());
+    pathText.classList.toggle('hidden', run.trips.length === 0);
+    raceStatus.textContent = `Time ${formatTime(elapsed(run, Date.now()))} · Goal: ${run.race.goal}`;
+    raceStatus.classList.remove('hidden');
+    leaveRace.classList.remove('hidden');
+  } else {
+    pathText.querySelector('.path-heading').textContent = 'Your path';
+    fillSteps(list, path);
+    pathText.classList.toggle('hidden', path.length < 2);
+    raceStatus.classList.add('hidden');
+    leaveRace.classList.add('hidden');
+  }
+}
+
+// "Back to race setup": the race ends; the setup shows this race again.
+leaveRace.addEventListener('click', (e) => {
+  e.stopPropagation();
+  clearState(sessionStorage);
+  location.reload();
+});
 
 // --- Building a museum and traveling --------------------------------------
 
@@ -130,7 +165,10 @@ function enterMuseum(article, backTo, arriveAtDoor) {
   statusText.textContent = article.title;
   sourceLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replace(/ /g, '_'))}`;
   document.title = `${article.title} · Wiki Museum`;
-  history.replaceState(null, '', `?${new URLSearchParams({ article: article.title })}`);
+  // In a race the address bar keeps the race link (so a refresh finds it);
+  // otherwise it shows the article, so a refresh reloads it.
+  const query = run ? makeRaceLink(run.race, '') : `?${new URLSearchParams({ article: article.title })}`;
+  history.replaceState(null, '', query);
   showPath();
 }
 
@@ -164,6 +202,13 @@ async function travel(door) {
       enterMuseum(article, path.at(-2).title);
     }
     transitionTitle.textContent = article.title;
+    if (run && !run.finished) {
+      recordTrip(run, article.title, door.back);
+      // The real title (after redirects): a door to "Octopi" reaches "Octopus".
+      if (isGoal(run, article.title)) finishRace();
+      showPath();
+      save();
+    }
   } catch (err) {
     console.error(err);
     transitionKicker.textContent = "Couldn't open this door";
@@ -196,13 +241,119 @@ async function returnToRotunda() {
 
 async function start(title) {
   statusText.textContent = `Loading "${title}"…`;
+  statusText.classList.remove('hidden');
   try {
     const article = await getArticle(title);
     path.push({ title: article.title, door: null });
     enterMuseum(article, null);
     enterText.classList.remove('hidden');
+    save();
   } catch (err) {
     statusText.textContent = `Couldn't load "${title}": ${err.message}`;
+    console.error(err);
+  }
+}
+
+// --- Races -----------------------------------------------------------------
+
+function startRace(race) {
+  hideSetup();
+  run = newRun(race);
+  start(race.start);
+}
+
+function finishRace() {
+  run.finished ??= Date.now();
+  document.exitPointerLock?.();
+  const best = run.race.trips;
+  winScreen.querySelector('.win-title').textContent = run.race.goal;
+  winScreen.querySelector('.win-time').textContent = formatTime(elapsed(run, run.finished));
+  const n = run.trips.length;
+  winScreen.querySelector('.win-trips').textContent =
+    `Your route: ${n} ${n === 1 ? 'trip' : 'trips'}${best != null ? ` · Shortest possible: ${best}` : ''}`;
+  fillSteps(winScreen.querySelector('.win-route'), raceSteps());
+  const shortest = run.race.route ?? [];
+  winScreen.querySelector('.win-shortest').classList.toggle('hidden', shortest.length < 2);
+  fillSteps(winScreen.querySelector('.win-best'), shortest.map((title) => ({ title, back: false })));
+  winScreen.classList.remove('hidden');
+  startScreen.classList.add('hidden');
+}
+
+// New race: back to the setup, with this race filled in.
+document.getElementById('new-race').addEventListener('click', () => {
+  clearState(sessionStorage);
+  location.reload();
+});
+
+// Keep exploring: the race is over; wander the goal museum.
+document.getElementById('keep-exploring').addEventListener('click', () => {
+  run = null;
+  winScreen.classList.add('hidden');
+  history.replaceState(null, '', `?${new URLSearchParams({ article: museum.title })}`);
+  save();
+  showPath();
+  startScreen.classList.remove('hidden');
+});
+
+// --- Surviving a refresh ---------------------------------------------------
+// Your race and your spot are saved about once a second (and when the page
+// unloads), in this tab only. A refresh puts you back where you were.
+
+// A wing's rooms only switch on when you walk in through its corridor. To
+// put you back inside one after a refresh, the save also notes the doors
+// nearest to you: finding one of them switches its wing on.
+const doorPos = new THREE.Vector3();
+function nearestDoors(count = 3) {
+  if (!museum.section) return [];
+  const found = [];
+  for (const p of museum.pickables) {
+    const info = p.userData.read;
+    if (info?.kind !== 'door' || info.back) continue;
+    p.getWorldPosition(doorPos);
+    found.push({ title: info.title, d: Math.hypot(doorPos.x - player.x, doorPos.z - player.z) });
+  }
+  return found.sort((a, b) => a.d - b.d).slice(0, count).map((f) => f.title);
+}
+
+function save() {
+  if (!museum || traveling) return;
+  saveState(sessionStorage, {
+    run,
+    explore: !run,
+    path,
+    spot: {
+      article: museum.title, x: player.x, z: player.z, yaw: player.yaw,
+      section: museum.section, doors: nearestDoors(),
+    },
+  });
+}
+setInterval(save, 1000);
+addEventListener('pagehide', save);
+
+async function restore(saved) {
+  const { spot } = saved;
+  statusText.textContent = `Loading "${spot.article}"…`;
+  try {
+    const article = await getArticle(spot.article);
+    path.push(...saved.path);
+    enterMuseum(article, path.at(-2)?.title);
+    // Back on your spot, unless the article changed and it's now in a wall
+    // or another wing: then the rotunda.
+    for (const title of spot.doors ?? []) {
+      if (!museum.spotBeforeDoor(title)) continue;
+      museum.update({ x: spot.x, z: spot.z }, undefined);
+      if (museum.section === spot.section) break;
+    }
+    museum.update({ x: spot.x, z: spot.z }, undefined);
+    if (spotIsClear(museum.colliders, spot.x, spot.z) && museum.section === spot.section) {
+      player.setPosition(spot.x, spot.z, spot.yaw);
+    } else {
+      museum.update({ x: museum.spawn.x, z: museum.spawn.z }, undefined);
+    }
+    enterText.classList.remove('hidden');
+    if (run?.finished) finishRace();
+  } catch (err) {
+    statusText.textContent = `Couldn't load "${spot.article}": ${err.message}`;
     console.error(err);
   }
 }
@@ -226,12 +377,16 @@ resize();
 const hudArticle = document.querySelector('.hud-article');
 const hudSection = document.querySelector('.hud-section');
 const hud = document.getElementById('hud');
+const hudGoal = document.querySelector('.hud-goal');
 function updateHud() {
   hud.classList.toggle('hidden', !museum);
   const article = museum?.title ?? '';
   const section = museum?.section ?? 'Rotunda';
+  const goal = run && !run.finished ? `Goal: ${run.race.goal}` : '';
   if (hudArticle.textContent !== article) hudArticle.textContent = article;
   if (hudSection.textContent !== section) hudSection.textContent = section;
+  if (hudGoal.textContent !== goal) hudGoal.textContent = goal;
+  hudGoal.classList.toggle('hidden', !goal);
 }
 
 function step(dt) {
@@ -254,7 +409,7 @@ frame();
 if (import.meta.env.DEV) {
   window.player = player;
   window.getMuseum = () => museum;
-  window.debug = { renderer, scene, camera, reader, path };
+  window.debug = { renderer, scene, camera, reader, path, travel, getRun: () => run };
   // Runs n frames immediately (for tests where the page isn't on screen).
   window.debug.step = (n = 1, dt = 1 / 60) => {
     for (let i = 0; i < n; i++) step(dt);
@@ -262,5 +417,28 @@ if (import.meta.env.DEV) {
   };
 }
 
+// --- What to do on opening the page ----------------------------------------
+
 const params = new URLSearchParams(location.search);
-start(params.get('article') || DEFAULT_ARTICLE);
+const linkRace = readRaceLink(params);
+const exploreTitle = params.get('article');
+const saved = loadState(sessionStorage);
+
+if (linkRace && saved?.run && saved.run.race.start === linkRace.start && saved.run.race.goal === linkRace.goal) {
+  // A race in progress (the page was refreshed): carry on.
+  run = saved.run;
+  restore(saved);
+} else if (exploreTitle) {
+  if (saved?.explore && saved.spot?.article === exploreTitle) restore(saved);
+  else start(exploreTitle);
+} else {
+  // The race setup.
+  statusText.classList.add('hidden');
+  findServer().then((info) => {
+    showSetup({ race: linkRace, info, onStart: startRace });
+    if (linkRace && !info) statusText.classList.add('hidden');
+  });
+}
+
+// For a quick look at the stats line from the console.
+if (import.meta.env.DEV) window.debug.statsLine = statsLine;

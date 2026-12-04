@@ -9,8 +9,10 @@ export const DEFAULT_RULES = JSON.parse(readFileSync(new URL('./difficulty.json'
 
 // The first rule the pair meets wins: at most `maxTrips` trips and at least
 // `minRoutes` routes. Anything else is Extreme, and so is a single route
-// (only one way through: a needle in a haystack), however short.
+// (only one way through: a needle in a haystack), unless the goal's door is
+// right there in the start museum.
 export function classify(trips, routes, rules = DEFAULT_RULES) {
+  if (trips === 1) return rules.levels[0]?.level ?? 'easy'; // a door right there
   if (routes <= 1) return 'extreme';
   for (const r of rules.levels) {
     if (trips <= r.maxTrips && routes >= r.minRoutes) return r.level;
