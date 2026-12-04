@@ -14,14 +14,22 @@ import { SEVEN_ZIP } from './paths.js';
 const BATCH = 500;
 
 const XML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
-const decodeXml = (s) => s.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, e) => {
+export const decodeXml = (s) => s.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, e) => {
   if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
   return XML_ENTITIES[e];
 });
 
 // Streams the uncompressed XML out of the .bz2 dump with 7-Zip.
-export function openDump(file) {
-  const child = spawn(SEVEN_ZIP, ['e', '-so', '-mmt=on', file], { stdio: ['ignore', 'pipe', 'inherit'] });
+export function openDump(file, { allowTruncated = false } = {}) {
+  const child = spawn(SEVEN_ZIP, ['e', '-so', '-mmt=on', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let errors = '';
+  child.stderr.on('data', (d) => (errors += d));
+  // If 7-Zip fails, the build must stop, not carry on with half a dump.
+  child.on('close', (code) => {
+    if (code !== 0 && !allowTruncated) {
+      child.stdout.destroy(new Error(`7-Zip failed (exit code ${code}): ${errors.trim()}`));
+    }
+  });
   return child.stdout;
 }
 
@@ -32,7 +40,7 @@ function readPage(xml) {
   const redirect = /<redirect title="([^"]*)"/.exec(xml)?.[1];
   if (redirect !== undefined) return { title, redirect: decodeXml(redirect) };
   const text = /<text[^>]*?(?:\/>|>([\s\S]*?)<\/text>)/.exec(xml)?.[1] ?? '';
-  return { title, text: decodeXml(text) };
+  return { title, text }; // still XML-escaped: the helper threads decode it
 }
 
 export async function scanDump(xmlStream, outDir, { workers = 12, onProgress } = {}) {
@@ -68,9 +76,13 @@ export async function scanDump(xmlStream, outDir, { workers = 12, onProgress } =
     if (pending >= maxPending) xmlStream.pause();
   };
   const write = (stream, line) => {
-    if (!stream.write(line)) {
+    if (!stream.write(line) && !stream.waiting) {
+      stream.waiting = true;
       xmlStream.pause();
-      stream.once('drain', () => xmlStream.resume());
+      stream.once('drain', () => {
+        stream.waiting = false;
+        xmlStream.resume();
+      });
     }
   };
 
@@ -98,7 +110,11 @@ export async function scanDump(xmlStream, outDir, { workers = 12, onProgress } =
     }
     if (start === -1 && buf.length > 7) buf = buf.slice(-7); // keep a possible partial "<page>"
   });
-  await once(xmlStream, 'end');
+  await new Promise((resolve, reject) => {
+    xmlStream.on('end', resolve);
+    xmlStream.on('error', reject);
+    xmlStream.on('close', () => (xmlStream.readableEnded ? resolve() : reject(failed ?? new Error('The dump stream closed early'))));
+  });
   if (failed) throw failed;
   send();
 

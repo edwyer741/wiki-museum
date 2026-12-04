@@ -35,6 +35,7 @@ if (!existsSync(scanDone)) {
   await rm(STAGE_DIR, { recursive: true, force: true });
   const workers = Math.max(2, availableParallelism() - 3);
   const r = await scanDump(openDump(DUMP_FILE), STAGE_DIR, { workers, onProgress: (n) => log(`  ${n.toLocaleString()} articles`) });
+  if (r.pages < 1000000) throw new Error(`Only ${r.pages} articles found: the dump looks incomplete.`);
   const { writeFile } = await import('node:fs/promises');
   await writeFile(scanDone, JSON.stringify(r));
   log(`Stage 1 done: ${r.pages.toLocaleString()} articles, ${r.redirects.toLocaleString()} redirects`);
