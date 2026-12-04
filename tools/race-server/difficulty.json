@@ -1,0 +1,11 @@
+{
+  "note": "Starting guess. Replaced after calibration (npm run linkmap:calibrate).",
+  "levels": [
+    { "level": "easy", "maxTrips": 2, "minRoutes": 2 },
+    { "level": "easy", "maxTrips": 3, "minRoutes": 100 },
+    { "level": "medium", "maxTrips": 3, "minRoutes": 6 },
+    { "level": "medium", "maxTrips": 4, "minRoutes": 100 },
+    { "level": "hard", "maxTrips": 4, "minRoutes": 6 },
+    { "level": "hard", "maxTrips": 5, "minRoutes": 50 }
+  ]
+}

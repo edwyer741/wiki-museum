@@ -1,0 +1,108 @@
+// The race server: runs on the host's PC while you set up races.
+//   npm run race      then open http://localhost:8787
+// It loads the link map, answers the setup screen's questions, and serves
+// the game itself from the same address.
+//   /api/info                         map date and size
+//   /api/lookup?title=octopi          → { title: "Octopus" }
+//   /api/rate?start=…&goal=…          shortest path, routes, difficulty
+//   /api/random?level=…[&start=…|&goal=…]
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, normalize, extname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ratePair } from './search.js';
+import { classify } from './difficulty.js';
+import { pickRandom } from './random.js';
+
+const PORT = Number(process.env.PORT) || 8787;
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
+};
+
+function describe(graph, r, startId, goalId, exact = true) {
+  const base = { start: graph.titles[startId], goal: graph.titles[goalId], connected: r.connected };
+  if (!r.connected) return { ...base, exact };
+  return {
+    ...base,
+    trips: r.trips,
+    routes: r.routes,
+    capped: Boolean(r.capped),
+    level: r.level ?? classify(r.trips, r.routes),
+    route: r.route.map((id) => graph.titles[id]),
+    exact,
+  };
+}
+
+export function createServer(graph, { distDir = 'dist' } = {}) {
+  const root = resolve(distDir);
+  const json = (res, status, body) => {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+  const find = (res, text) => {
+    const id = graph.idOf(text);
+    if (id === -1) json(res, 404, { error: `No article called "${text ?? ''}"` });
+    return id;
+  };
+
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const q = url.searchParams;
+    try {
+      switch (url.pathname) {
+        case '/api/info':
+          return json(res, 200, { dumpDate: graph.info.dumpDate, articles: graph.n });
+        case '/api/lookup': {
+          const id = find(res, q.get('title'));
+          if (id !== -1) json(res, 200, { title: graph.titles[id] });
+          return;
+        }
+        case '/api/rate': {
+          const s = find(res, q.get('start'));
+          if (s === -1) return;
+          const g = find(res, q.get('goal'));
+          if (g === -1) return;
+          return json(res, 200, describe(graph, ratePair(graph, s, g), s, g));
+        }
+        case '/api/random': {
+          let startId = -1;
+          let goalId = -1;
+          if (q.get('start')) { startId = find(res, q.get('start')); if (startId === -1) return; }
+          if (q.get('goal')) { goalId = find(res, q.get('goal')); if (goalId === -1) return; }
+          const r = pickRandom(graph, { level: q.get('level'), startId, goalId });
+          if (!r.connected) return json(res, 200, { connected: false, error: 'No connected article found' });
+          return json(res, 200, describe(graph, r, r.startId, r.goalId, r.exact));
+        }
+      }
+      // Anything else: a file of the built game.
+      const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).slice(1);
+      const file = normalize(join(root, rel));
+      if (!file.startsWith(root)) return json(res, 403, { error: 'Forbidden' });
+      const body = await readFile(file);
+      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
+      res.end(body);
+    } catch (err) {
+      if (err.code === 'ENOENT') return json(res, 404, { error: 'Not found' });
+      console.error(err);
+      json(res, 500, { error: err.message });
+    }
+  });
+}
+
+// Started from the command line: load the real map and listen.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const { loadGraph } = await import('../linkmap/graph.js');
+  const { MAP_DIR } = await import('../linkmap/paths.js');
+  console.log('Loading link map…');
+  const t = Date.now();
+  const graph = await loadGraph(MAP_DIR).catch((err) => {
+    console.error(`Couldn't load the link map from ${MAP_DIR}.\nBuild it first: npm run linkmap:build\n(${err.message})`);
+    process.exit(1);
+  });
+  console.log(`Loaded ${graph.n.toLocaleString()} articles in ${Math.round((Date.now() - t) / 1000)} s.`);
+  createServer(graph).listen(PORT, () => {
+    console.log(`Race server ready: http://localhost:${PORT}`);
+    console.log('Leave this window open while you set up races. Press Ctrl+C to stop.');
+  });
+}
