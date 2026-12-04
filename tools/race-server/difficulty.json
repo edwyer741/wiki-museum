@@ -1,11 +1,10 @@
 {
-  "note": "Starting guess. Replaced after calibration (npm run linkmap:calibrate).",
+  "note": "Set 2026-12-04 from 20,000 random Vital pairs (npm run linkmap:calibrate). 96% of pairs are 2-3 trips apart, so routes decide most levels. Share of pairs: easy 20%, medium 29%, hard 24%, extreme 27%. First matching rule wins; anything else is extreme.",
   "levels": [
     { "level": "easy", "maxTrips": 2, "minRoutes": 2 },
-    { "level": "easy", "maxTrips": 3, "minRoutes": 100 },
-    { "level": "medium", "maxTrips": 3, "minRoutes": 6 },
-    { "level": "medium", "maxTrips": 4, "minRoutes": 100 },
-    { "level": "hard", "maxTrips": 4, "minRoutes": 6 },
-    { "level": "hard", "maxTrips": 5, "minRoutes": 50 }
+    { "level": "easy", "maxTrips": 3, "minRoutes": 101 },
+    { "level": "medium", "maxTrips": 3, "minRoutes": 21 },
+    { "level": "hard", "maxTrips": 3, "minRoutes": 6 },
+    { "level": "hard", "maxTrips": 4, "minRoutes": 101 }
   ]
 }

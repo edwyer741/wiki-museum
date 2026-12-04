@@ -374,6 +374,18 @@ Built in Milestone 5 (design: `docs/superpowers/specs/2026-12-03-race-design.md`
   (`tools/race-server/difficulty.json`) were set by measuring random pairs
   (`npm run linkmap:calibrate`).
 
+  | Level | Shortest path | Shortest routes | Share of random pairs |
+  |---|---|---|---|
+  | Easy | 1 trip, or 2 trips | any, or 2+ | 20% |
+  |  | 3 trips | 101+ | |
+  | Medium | 3 trips | 21–100 | 29% |
+  | Hard | 3 trips | 6–20 | 24% |
+  |  | 4 trips | 101+ | |
+  | Extreme | everything else (one route, 3 trips with 2–5 routes, longer paths) | | 27% |
+
+  Measured on 20,000 random pairs of well-known articles (December 2026 map):
+  96% are 2 or 3 trips apart, so the number of routes decides most levels.
+
 ## 7. Multiplayer (later)
 
 - Lobbies with a shared start and goal.
