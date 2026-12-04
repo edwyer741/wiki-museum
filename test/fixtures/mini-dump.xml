@@ -1,0 +1,53 @@
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="en">
+  <siteinfo>
+    <sitename>Wikipedia</sitename>
+  </siteinfo>
+  <page>
+    <title>Tea</title>
+    <ns>0</ns>
+    <id>1</id>
+    <revision>
+      <id>10</id>
+      <text bytes="60" xml:space="preserve">Tea goes well with [[Green tea]].
+{{Infobox|x=[[China]]}}
+&lt;ref&gt;[[Cited]]&lt;/ref&gt;</text>
+    </revision>
+  </page>
+  <page>
+    <title>Green tea</title>
+    <ns>0</ns>
+    <id>2</id>
+    <revision>
+      <id>20</id>
+      <text bytes="10" xml:space="preserve">See [[tea]].</text>
+    </revision>
+  </page>
+  <page>
+    <title>Teas</title>
+    <ns>0</ns>
+    <id>3</id>
+    <redirect title="Tea" />
+    <revision>
+      <id>30</id>
+      <text bytes="14" xml:space="preserve">#REDIRECT [[Tea]]</text>
+    </revision>
+  </page>
+  <page>
+    <title>Talk:Tea</title>
+    <ns>1</ns>
+    <id>4</id>
+    <revision>
+      <id>40</id>
+      <text bytes="9" xml:space="preserve">[[Coffee]]</text>
+    </revision>
+  </page>
+  <page>
+    <title>Empty</title>
+    <ns>0</ns>
+    <id>5</id>
+    <revision>
+      <id>50</id>
+      <text bytes="0" xml:space="preserve" />
+    </revision>
+  </page>
+</mediawiki>
