@@ -253,7 +253,20 @@ Link map from Nov 2026
   - one shortest route;
   - "New race" (back to setup) and "Keep exploring" (stay in the goal museum;
     the race is over).
-- **Refreshing mid-race** restarts that race from its start article.
+- **Refreshing mid-race** carries on where you were. The game saves the race
+  (start, goal, stats, start time, trips, path log) and your spot (article,
+  position, facing) in the browser tab's session storage. It saves about once
+  a second and again just before the page unloads.
+  - After a refresh, it rebuilds the same article's museum and puts you back
+    on your spot.
+  - If that spot is no longer valid (inside a wall or outside the museum,
+    because the article was edited and the layout changed), you start in that
+    article's rotunda instead.
+  - The back door, the timer and the trip count carry on as before. The
+    timer counts the time spent refreshing.
+  - Closing the tab ends the race. Session storage belongs to one tab.
+  - Free exploring (`?article=…`) gets the same treatment: a refresh puts you
+    back on your spot.
 
 ### Part 6: Putting the game online (GitHub Pages)
 
@@ -272,7 +285,8 @@ Friends need the game in their own browsers for a race link to work.
 
 ### Where the code goes
 
-- **Game:** a new `src/race.js` (race state, timer, trips, finish check), plus
+- **Game:** a new `src/race.js` (race state, timer, trips, finish check,
+  saving and restoring after a refresh), plus
   changes to `src/main.js`, `index.html` and `src/style.css` for the setup
   screen, the HUD line, the pause screen and the win screen.
   `museum.js`, `geometry.js` and `textures.js` are not touched. If a race
