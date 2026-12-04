@@ -205,7 +205,7 @@ layout only needs its own planning and building functions (see
   walkable corridor instead of a fade.*
 - **Back door.** The rotunda's entrance wall has a door back to the previous
   article ("← Octopus"). Going back puts you in front of the door you left
-  through, facing into its room. *Race rules (Milestone 4) may limit this.*
+  through, facing into its room. In a race it works too, and counts as a trip.
 - **Path log.** The pause screen shows the articles visited so far
   ("Octopus → Squid → ..."). The address bar also updates, so refreshing the
   page reloads the current article.
@@ -343,11 +343,36 @@ Background research:
 
 ## 6. Race rules
 
-- Everyone gets the same start and goal article.
-- A timer and a path log (the list of articles you visited).
-- The race ends when a player walks into the goal article.
-- Start/goal pairs are chosen so a path is known to exist.
-- End screen shows each player's path, so people can compare routes.
+Built in Milestone 5 (design: `docs/superpowers/specs/2026-12-03-race-design.md`).
+
+- **Same race for everyone.** The host sets up a race on their PC and pastes
+  the race link into Discord. Friends open it; everyone says "go" in voice.
+- **Setting up** (host only, with the race server running): type a start and
+  a goal, or roll random ones with 🎲 (one side) or **Random pair** (both), at
+  the chosen difficulty. Random articles come from Wikipedia's Level 4 Vital
+  articles (about 10,000 well-known topics).
+- **Before starting**, the setup shows the **shortest path** (door trips), the
+  **number of shortest routes**, and the **difficulty**. Pairs that don't
+  connect can't be started.
+- **Trips:** every door you walk through counts, back door included. Portals
+  don't (same article).
+- **Timer:** starts on your first click into the start museum and runs until
+  you reach the goal, through pauses and loading screens. It isn't shown
+  while you play: only on the pause screen (Esc) and the win screen.
+- **The HUD** adds one line during a race: "Goal: …". The goal door looks
+  like every other door: the museum's layout is the only hint.
+- **The race ends** when you walk into the goal article. A door to a redirect
+  (like "Octopi" for "Octopus") counts.
+- **The win screen** shows your time, your trips against the shortest
+  possible, your whole route (backtracks marked ↩), and one shortest route.
+- **Refreshing** the page carries on where you were: same spot, same timer.
+  If the article changed and your spot no longer fits, you start in its
+  rotunda. Closing the tab ends the race.
+- **Difficulty** comes from the shortest path's length and how many shortest
+  routes there are (fewer routes is harder). A direct door is never Extreme;
+  a single route of 2 or more trips always is. The cut-offs
+  (`tools/race-server/difficulty.json`) were set by measuring random pairs
+  (`npm run linkmap:calibrate`).
 
 ## 7. Multiplayer (later)
 
@@ -366,7 +391,9 @@ Background research:
 | 3D engine | Three.js |
 | Dev server / build | Vite |
 | Article data | Wikipedia public API, called from the browser |
-| Hosting (single-player) | Static hosting, such as GitHub Pages |
+| Hosting | GitHub Pages (public repository), published on every push to `main` |
+| Race setup | A link map built from a Wikipedia dump (`tools/linkmap/`), answered by a small Node server on the host's PC (`tools/race-server/`) |
+| Tests | `npm test` (Node's built-in test runner) |
 | Multiplayer server | Node.js + WebSockets (decided later) |
 
 **Wikipedia etiquette and licensing:** article text is CC BY-SA, so the game
@@ -402,7 +429,12 @@ kept reasonable (no request floods).
    - **Windows beside portals** ✓, **seamless floors and ceilings** ✓, and
      **one solid, warm light marble** for pillars, display blocks, frames,
      arches and skylight shafts ✓ (see 3.1).
-5. **A race.** Start and goal, timer, path log, win screen.
+5. **A race.** (chosen 2026-12-03; see §6)
+   - **Link map** from a Wikipedia dump, following the museum's door rules,
+     checked against the real museum doors ✓
+   - **Race server** on the host's PC: look up, rate and randomize pairs ✓
+   - **Setup screen**, HUD goal line, pause and win screens, refresh-safe ✓
+   - **Game online** on GitHub Pages ✓
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
 7. **Multiplayer.** Lobbies and shared races.
 
@@ -418,3 +450,38 @@ kept reasonable (no request floods).
   door plaque? Needs one extra Wikipedia request per article.
 - Should short paragraphs share a room (one on each side of the display
   block)? Fewer, fuller rooms, and more pictures per room.
+
+## How to run a race
+
+You need: this project on your PC, the link map built once, and the race
+server running while you set up races. Friends only need the race link.
+
+**Once (a few hours, mostly unattended):** in PowerShell, in the project
+folder, run these one after the other:
+
+```powershell
+npm run linkmap:download
+```
+
+```powershell
+npm run linkmap:build
+```
+
+The first downloads Wikipedia (about 27 GB, into a `wiki-museum-data` folder
+in your user folder). The second turns it into the link map and checks it
+against the museum's real doors.
+
+**Each time you play:**
+
+```powershell
+npm run race
+```
+
+Wait for "Race server ready", then open http://localhost:8787. Set up a race,
+press **Copy race link**, and paste it into Discord. Everyone (you too) opens
+the link, and someone says "go".
+
+**Now and then** (every few months), rebuild the map so it matches today's
+Wikipedia: run `npm run linkmap:download`, then
+`npm run linkmap:build -- --force-links`. To re-measure difficulty after a
+rebuild: `npm run linkmap:calibrate`.
