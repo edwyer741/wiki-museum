@@ -1,0 +1,197 @@
+// Pulls an article's door links out of its wikitext (the source text editors
+// type), following the same rules as src/wiki.js uses on the finished page:
+// links in paragraphs, lists, quotes and "Main article" lines become doors;
+// infoboxes, navigation boxes, tables, pictures, references and the
+// reference sections at the end don't.
+
+// Same list as src/wiki.js (copied: that file needs a browser to run).
+const NAMESPACES = new Set([
+  'media', 'special', 'talk', 'user', 'user talk', 'wikipedia',
+  'wikipedia talk', 'wp', 'project', 'file', 'file talk', 'image',
+  'mediawiki', 'mediawiki talk', 'template', 'template talk', 'help',
+  'help talk', 'category', 'category talk', 'portal', 'portal talk', 'draft',
+  'draft talk', 'timedtext', 'timedtext talk', 'module', 'module talk',
+  'book', 'education program', 'gadget', 'gadget definition', 'topic', 'mos',
+  'wiktionary', 'wikt', 'w', 's', 'q', 'n', 'b', 'v', 'c', 'commons', 'meta',
+]);
+
+// Same words as src/wiki.js: a section named only with these is skipped.
+const REFERENCE_WORDS = new Set([
+  'references', 'reference', 'notes', 'note', 'citations', 'citation',
+  'sources', 'source', 'bibliography', 'further', 'reading', 'external',
+  'links', 'footnotes', 'works', 'cited', 'general', 'and', 'explanatory',
+  'literature', 'selected', 'primary', 'secondary',
+]);
+
+// "Main article: X" style lines. The game turns these into doors.
+const HATNOTES = new Set([
+  'main', 'main article', 'main articles', 'see also', 'seealso', 'further',
+  'further information', 'details',
+]);
+
+// Templates that are boxes beside or below the text, never doors.
+const BLOCK_NAME = /^(infobox|navbox|sidebar|taxobox|speciesbox|automatic taxobox|ambox|multiple issues|short description|use |good article|featured article|coord|portal|sister|commons|reflist|cite)/i;
+
+// Multi-line templates that still sit in the text (the game keeps quotes).
+const INLINE_ANYWAY = /^(quote|blockquote|quotation|cquote|quote box)$/i;
+
+// Tags whose whole content is left out.
+const DROP_TAGS = ['ref', 'nowiki', 'math', 'gallery', 'syntaxhighlight', 'source',
+  'pre', 'score', 'timeline', 'imagemap', 'graph', 'chem', 'ce', 'mapframe', 'templatedata'];
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—' };
+
+export function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
+// Interwiki prefixes look like language codes: "fr:", "zh-yue:", "simple:".
+const LANGUAGE = /^([a-z]{2,3}(-[a-z]{2,8})*|simple)$/;
+
+export function normalizeTitle(raw) {
+  let t = decodeEntities(raw).replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t.startsWith(':')) t = t.slice(1).trim();
+  t = t.split('#')[0].trim();
+  if (!t) return null;
+  const colon = t.indexOf(':');
+  if (colon > 0) {
+    const prefix = t.slice(0, colon).trim();
+    if (NAMESPACES.has(prefix.toLowerCase()) || LANGUAGE.test(prefix)) return null;
+  }
+  const first = String.fromCodePoint(t.codePointAt(0));
+  return first.toUpperCase() + t.slice(first.length);
+}
+
+function isReferenceSection(name) {
+  const words = name.toLowerCase().split(/[\s,&]+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => REFERENCE_WORDS.has(w));
+}
+
+// Removes comments and tags whose content never becomes doors.
+function stripTags(text) {
+  let t = text.replace(/<!--[\s\S]*?(-->|$)/g, '');
+  for (const tag of DROP_TAGS) {
+    t = t.replace(new RegExp(`<${tag}(\\s[^>]*)?/>`, 'gi'), '');
+    t = t.replace(new RegExp(`<${tag}(\\s[^>]*)?>[\\s\\S]*?(</${tag}\\s*>|$)`, 'gi'), '');
+  }
+  return t;
+}
+
+// Keeps only the text of sections the game shows (drops "References" etc.).
+function keepShownSections(text) {
+  const out = [];
+  let skipping = false;
+  for (const line of text.split('\n')) {
+    const h = /^==([^=].*?)==\s*$/.exec(line);
+    if (h) skipping = isReferenceSection(h[1].trim());
+    else if (!skipping) out.push(line);
+  }
+  return out.join('\n');
+}
+
+// Index just past the "}}" matching the "{{" at i, or text.length.
+function templateEnd(text, i) {
+  let depth = 0;
+  for (let j = i; j < text.length - 1; j++) {
+    if (text[j] === '{' && text[j + 1] === '{') { depth++; j++; }
+    else if (text[j] === '}' && text[j + 1] === '}') { depth--; j++; if (depth === 0) return j + 1; }
+  }
+  return text.length;
+}
+
+// Index just past the "]]" matching the "[[" at i, or -1.
+function linkEnd(text, i) {
+  let depth = 0;
+  for (let j = i; j < text.length - 1; j++) {
+    if (text[j] === '[' && text[j + 1] === '[') { depth++; j++; }
+    else if (text[j] === ']' && text[j + 1] === ']') { depth--; j++; if (depth === 0) return j + 1; }
+    else if (text[j] === '\n' && depth === 1 && text[j + 1] === '\n') return -1; // unclosed
+  }
+  return -1;
+}
+
+// Index just past the "|}" line closing the table opened at i.
+function tableEnd(text, i) {
+  let depth = 0;
+  let j = i;
+  while (j < text.length) {
+    const lineEnd = text.indexOf('\n', j);
+    const line = text.slice(j, lineEnd === -1 ? text.length : lineEnd).trimStart();
+    if (line.startsWith('{|')) depth++;
+    else if (line.startsWith('|}')) depth--;
+    j = lineEnd === -1 ? text.length : lineEnd + 1;
+    if (depth === 0) return j;
+  }
+  return text.length;
+}
+
+// Splits a template's inside on its top-level "|" characters.
+function splitArgs(inner) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let j = 0; j < inner.length; j++) {
+    const two = inner.slice(j, j + 2);
+    if (two === '{{' || two === '[[') { depth++; j++; }
+    else if (two === '}}' || two === ']]') { depth--; j++; }
+    else if (inner[j] === '|' && depth === 0) { parts.push(inner.slice(start, j)); start = j + 1; }
+  }
+  parts.push(inner.slice(start));
+  return parts;
+}
+
+function scan(text, emit) {
+  let i = 0;
+  while (i < text.length) {
+    const atLineStart = i === 0 || text[i - 1] === '\n';
+    if (text.startsWith('{|', i) && atLineStart) {
+      i = tableEnd(text, i);
+    } else if (text.startsWith('{{', i)) {
+      const end = templateEnd(text, i);
+      const inner = text.slice(i + 2, end - 2);
+      const args = splitArgs(inner);
+      const name = args[0].replace(/_/g, ' ').replace(/\s+/g, ' ').trim().replace(/^template:/i, '');
+      const lower = name.toLowerCase();
+      if (HATNOTES.has(lower)) {
+        for (const a of args.slice(1)) if (!/^\s*[\w ]+\s*=/.test(a)) emit(a);
+      } else if (BLOCK_NAME.test(name)) {
+        // a box: no doors
+      } else if (atLineStart && inner.includes('\n') && !INLINE_ANYWAY.test(name)) {
+        // a multi-line template starting its own line: a box
+      } else {
+        scan(inner, emit);
+      }
+      i = end;
+    } else if (text.startsWith('[[', i)) {
+      const end = linkEnd(text, i);
+      if (end === -1) { i += 2; continue; }
+      const inner = text.slice(i + 2, end - 2);
+      const target = inner.split('|')[0];
+      if (!/^\s*:?\s*(file|image|category|media)\s*:/i.test(target)) emit(target);
+      i = end;
+    } else {
+      i++;
+    }
+  }
+}
+
+// Returns the article's door links, normalized, in first-seen order.
+export function extractLinks(wikitext) {
+  const text = keepShownSections(stripTags(wikitext));
+  const seen = new Set();
+  const out = [];
+  scan(text, (raw) => {
+    const t = normalizeTitle(raw);
+    if (t && !seen.has(t)) {
+      seen.add(t);
+      out.push(t);
+    }
+  });
+  return out;
+}
