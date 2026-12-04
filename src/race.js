@@ -112,3 +112,30 @@ export function spotIsClear(colliders, x, z, radius = 0.35) {
   }
   return true;
 }
+
+// Distance from point (px, pz) to the segment a–b.
+function pointToSegment(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len2 = dx * dx + dz * dz;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2)) : 0;
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+}
+
+// True if you could walk in a straight line from (ax, az) to (bx, bz)
+// without going through a wall or pillar.
+export function lineIsClear(colliders, ax, az, bx, bz) {
+  const cross = (ox, oz, px, pz, qx, qz) => (px - ox) * (qz - oz) - (pz - oz) * (qx - ox);
+  for (const s of colliders) {
+    const d1 = cross(ax, az, bx, bz, s.ax, s.az);
+    const d2 = cross(ax, az, bx, bz, s.bx, s.bz);
+    const d3 = cross(s.ax, s.az, s.bx, s.bz, ax, az);
+    const d4 = cross(s.ax, s.az, s.bx, s.bz, bx, bz);
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return false;
+    const r = s.r ?? 0;
+    if (r > 0 && Math.min(
+      pointToSegment(s.ax, s.az, ax, az, bx, bz), pointToSegment(s.bx, s.bz, ax, az, bx, bz),
+    ) < r) return false;
+  }
+  return true;
+}

@@ -16,7 +16,7 @@ import { Reader } from './reader.js';
 import { skyTexture, SKY_HORIZON } from './textures.js';
 import {
   readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal,
-  formatTime, saveState, loadState, clearState, spotIsClear,
+  formatTime, saveState, loadState, clearState, spotIsClear, lineIsClear,
 } from './race.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
@@ -337,15 +337,22 @@ async function restore(saved) {
     const article = await getArticle(spot.article);
     path.push(...saved.path);
     enterMuseum(article, path.at(-2)?.title);
-    // Back on your spot, unless the article changed and it's now in a wall
-    // or another wing: then the rotunda.
+    // Back on your spot, unless the article changed and it's now in a wall,
+    // in another wing, or cut off from the doors you were near (a wing got
+    // shorter): then the rotunda. (The rotunda itself, section null, is
+    // always there, so it needs no door.)
+    let nearDoor = null;
     for (const title of spot.doors ?? []) {
-      if (!museum.spotBeforeDoor(title)) continue;
+      const door = museum.spotBeforeDoor(title);
+      if (!door) continue;
       museum.update({ x: spot.x, z: spot.z }, undefined);
-      if (museum.section === spot.section) break;
+      if (museum.section === spot.section && lineIsClear(museum.colliders, spot.x, spot.z, door.x, door.z)) {
+        nearDoor = door;
+        break;
+      }
     }
     museum.update({ x: spot.x, z: spot.z }, undefined);
-    if (spotIsClear(museum.colliders, spot.x, spot.z) && museum.section === spot.section) {
+    if ((spot.section == null || nearDoor) && spotIsClear(museum.colliders, spot.x, spot.z) && museum.section === spot.section) {
       player.setPosition(spot.x, spot.z, spot.yaw);
     } else {
       museum.update({ x: museum.spawn.x, z: museum.spawn.z }, undefined);

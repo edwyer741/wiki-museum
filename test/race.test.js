@@ -62,3 +62,17 @@ test('spotIsClear', () => {
   assert.equal(spotIsClear(walls, 5, 0.1), false);
   assert.equal(spotIsClear(walls, 5, 1), true);
 });
+
+import { lineIsClear } from '../src/race.js';
+
+test('line of sight: a wall between two spots blocks it', () => {
+  const wall = [{ ax: 0, az: -5, bx: 0, bz: 5 }];
+  assert.equal(lineIsClear(wall, -2, 0, 2, 0), false);
+  assert.equal(lineIsClear(wall, 1, 0, 3, 0), true);
+  assert.equal(lineIsClear(wall, -2, 6, 2, 6), true); // goes round the end
+});
+test('line of sight: a round pillar blocks it', () => {
+  const pillar = [{ ax: 0, az: 0, bx: 0, bz: 0, r: 0.5 }];
+  assert.equal(lineIsClear(pillar, -2, 0.2, 2, 0.2), false);
+  assert.equal(lineIsClear(pillar, -2, 1, 2, 1), true);
+});

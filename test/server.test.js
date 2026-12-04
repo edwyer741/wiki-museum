@@ -57,3 +57,11 @@ test('pickRandom returns the closest match when none is exact', () => {
   assert.equal(r.exact, false);
   assert.equal(r.connected, true);
 });
+
+test('the race server only listens on this PC (no firewall prompt, not on the network)', async () => {
+  const { startServer } = await import('../tools/race-server/server.js');
+  const s = startServer(g, 0, { distDir: 'test/fixtures/site' });
+  await new Promise((r) => s.once('listening', r));
+  assert.equal(s.address().address, '127.0.0.1');
+  s.close();
+});

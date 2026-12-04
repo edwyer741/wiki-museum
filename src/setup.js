@@ -137,6 +137,12 @@ export function showSetup({ race, info, onStart }) {
       }
     };
     input.addEventListener('change', settle);
+    // While a title is being typed, the old pair can't be started or copied.
+    input.addEventListener('input', () => {
+      ask.n++;
+      showNote('');
+      ready(null);
+    });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') settle();
     });

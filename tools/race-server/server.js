@@ -15,6 +15,9 @@ import { classify } from './difficulty.js';
 import { pickRandom } from './random.js';
 
 const PORT = Number(process.env.PORT) || 8787;
+// Only this PC can reach the server (friends use the online game): no
+// Windows Firewall prompt, nothing open on the network.
+const HOST = '127.0.0.1';
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
@@ -90,6 +93,10 @@ export function createServer(graph, { distDir = 'dist' } = {}) {
   });
 }
 
+export function startServer(graph, port = PORT, options = {}) {
+  return createServer(graph, options).listen(port, HOST);
+}
+
 // Started from the command line: load the real map and listen.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { loadGraph } = await import('../linkmap/graph.js');
@@ -101,7 +108,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.exit(1);
   });
   console.log(`Loaded ${graph.n.toLocaleString()} articles in ${Math.round((Date.now() - t) / 1000)} s.`);
-  createServer(graph).listen(PORT, () => {
+  startServer(graph).once('listening', () => {
     console.log(`Race server ready: http://localhost:${PORT}`);
     console.log('Leave this window open while you set up races. Press Ctrl+C to stop.');
   });
