@@ -16,7 +16,7 @@ parentPort.on('message', async (msg) => {
   }
   let chunk = '';
   for (const { title, text } of msg) {
-    const links = extractLinks(text);
+    const links = extractLinks(text, title);
     if (links.length) chunk += `${title}\t${links.join('\t')}\n`;
   }
   if (!out.write(chunk)) await once(out, 'drain');

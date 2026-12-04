@@ -25,9 +25,31 @@ const REFERENCE_WORDS = new Set([
 
 // "Main article: X" style lines. The game turns these into doors.
 const HATNOTES = new Set([
-  'main', 'main article', 'main articles', 'see also', 'seealso', 'further',
-  'further information', 'details',
+  'main', 'main article', 'main articles', 'main list', 'see also', 'seealso',
+  'see', 'see main', 'further', 'further information', 'details', 'distinguish',
 ]);
+
+// The "For other uses, see …" line at the top of an article, and friends.
+// Returns the pages they link to. "dab" = the article's disambiguation page.
+function topHatnote(lower, args, pageTitle) {
+  const dab = (t) => (t ? [`${t} (disambiguation)`] : []);
+  switch (lower) {
+    case 'annotated link':
+      return args.slice(0, 1);
+    case 'other uses': case 'otheruses': case 'other uses of':
+      return args.length ? args : dab(pageTitle);
+    case 'about': {
+      const pages = args.filter((_, i) => i >= 2 && i % 2 === 0);
+      return args.length <= 2 || args.length % 2 === 0 ? [...pages, ...dab(pageTitle)] : pages;
+    }
+    case 'for':
+      return args.length > 1 ? args.slice(1) : dab(pageTitle);
+    case 'redirect':
+      return args.length > 2 ? args.filter((_, i) => i >= 2 && i % 2 === 0) : dab(args[0]);
+    default:
+      return null;
+  }
+}
 
 // Templates that are boxes beside or below the text, never doors.
 const BLOCK_NAME = /^(infobox|navbox|sidebar|taxobox|speciesbox|automatic taxobox|ambox|multiple issues|short description|use |good article|featured article|coord|portal|sister|commons|reflist|cite)/i;
@@ -146,7 +168,7 @@ function splitArgs(inner) {
   return parts;
 }
 
-function scan(text, emit) {
+function scan(text, emit, pageTitle) {
   let i = 0;
   while (i < text.length) {
     const atLineStart = i === 0 || text[i - 1] === '\n';
@@ -158,14 +180,18 @@ function scan(text, emit) {
       const args = splitArgs(inner);
       const name = args[0].replace(/_/g, ' ').replace(/\s+/g, ' ').trim().replace(/^template:/i, '');
       const lower = name.toLowerCase();
+      const unnamed = args.slice(1).filter((a) => !/^\s*[\w ]+\s*=/.test(a)).map((a) => a.trim());
+      const top = topHatnote(lower, unnamed, pageTitle);
       if (HATNOTES.has(lower)) {
-        for (const a of args.slice(1)) if (!/^\s*[\w ]+\s*=/.test(a)) emit(a);
+        for (const a of unnamed) if (a) emit(a);
+      } else if (top) {
+        for (const a of top) if (a) emit(a);
       } else if (BLOCK_NAME.test(name)) {
         // a box: no doors
       } else if (atLineStart && inner.includes('\n') && !INLINE_ANYWAY.test(name)) {
         // a multi-line template starting its own line: a box
       } else {
-        scan(inner, emit);
+        scan(inner, emit, pageTitle);
       }
       i = end;
     } else if (text.startsWith('[[', i)) {
@@ -182,7 +208,7 @@ function scan(text, emit) {
 }
 
 // Returns the article's door links, normalized, in first-seen order.
-export function extractLinks(wikitext) {
+export function extractLinks(wikitext, pageTitle = '') {
   const text = keepShownSections(stripTags(wikitext));
   const seen = new Set();
   const out = [];
@@ -192,6 +218,6 @@ export function extractLinks(wikitext) {
       seen.add(t);
       out.push(t);
     }
-  });
+  }, pageTitle);
   return out;
 }

@@ -14,3 +14,11 @@ test('normalizeTitle', () => {
   assert.equal(normalizeTitle('AT&amp;T'), 'AT&T');
   assert.equal(normalizeTitle('Talk:Tea'), null);
 });
+
+test('"See" hatnote and annotated links', () => assert.deepEqual(extractLinks('{{See|Front-facing camera|Selfie}}\n* {{annotated link|Chemosynthesis}}'), ['Front-facing camera', 'Selfie', 'Chemosynthesis']));
+test('other uses points to the disambiguation page', () => assert.deepEqual(extractLinks('{{Other uses}}\nText.', 'Camera'), ['Camera (disambiguation)']));
+test('about hatnote', () => {
+  assert.deepEqual(extractLinks('{{About|the drink|other uses}}', 'Tea'), ['Tea (disambiguation)']);
+  assert.deepEqual(extractLinks('{{About|the drink|the plant|Camellia sinensis|other uses|Tea (disambiguation)}}', 'Tea'), ['Camellia sinensis', 'Tea (disambiguation)']);
+});
+test('for and distinguish hatnotes', () => assert.deepEqual(extractLinks('{{For|the band|Tea (band)}}\n{{Distinguish|Tee|Té}}'), ['Tea (band)', 'Tee', 'Té']));
