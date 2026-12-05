@@ -240,8 +240,7 @@ layout only needs its own planning and building functions (see
 - Rules that keep the trick working: a wing must stay entirely beyond its
   hallway (never overlapping the rotunda or any hallway), and nothing may
   ever give a view into two wings at once.
-- *Later:* a minimap can show the current wing, not the whole article.
-  Multiplayer "ghosts" must be matched by wing, not just by position.
+- Multiplayer "ghosts" must be matched by wing, not just by position.
 - Text images for signs, panels and door plaques are only drawn when the
   player is nearby: a few per frame, nearest first, starting just beyond the
   fog so they never visibly pop in.
@@ -471,11 +470,13 @@ kept reasonable (no request floods).
    - **Race server** on the host's PC: look up, rate and randomize pairs ✓
    - **Setup screen**, HUD goal line, pause and win screens, refresh-safe ✓
    - **Game online** on GitHub Pages ✓
-6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
+6. **Polish.** Full PS1 effects and sound.
    Projects, in order (chosen 2026-12-04): (1) section signs and E
    everywhere, with the small race fixes; (2) a redesign of the HUD, pause
    screen and start screen; (3) opt-in sound (the game opens muted; separate
-   volumes for sound effects and music); (4) the minimap, as an experiment.
+   volumes for sound effects and music); (4) the minimap, as an experiment
+   (dropped 2026-12-05, before any work: the owner decided it wasn't worth
+   the clutter).
    - **Section signs and E everywhere** ✓ (see 4 and 5;
      `docs/superpowers/specs/2026-12-04-signs-and-e-design.md`)
    - **Pause, start and win screens redesign** ✓ (bigger text, the HUD kept
@@ -520,8 +521,6 @@ kept reasonable (no request floods).
 ## 10. Open questions
 
 - Are infobox links included? (Currently: no.)
-- A minimap to help orient players in big articles: Milestone 6, as an
-  experiment only (the user expects it adds clutter for little help).
 - Should different articles use different aisle layouts (see 3.3)?
 - Big wings (e.g. "United States > History") have dozens of aisles. Is that
   fun to explore, or too much walking?
