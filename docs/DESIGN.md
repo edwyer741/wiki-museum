@@ -408,6 +408,12 @@ Built in Milestone 5 (design: `docs/superpowers/specs/2026-12-03-race-design.md`
 
 - Lobbies with a shared start and goal.
 - Shows each player's current article and progress.
+- **Player names** (asked for 2026-12-04): a name box on the start screen.
+  Names feed the two items below.
+- **Players tracker** in the top-right of the HUD: every other player in the
+  race, the article they're in now, and how many trips they've taken. (The
+  Milestone 6 redesign keeps that corner free for it.)
+- **Finish notice** in the HUD when another player finishes the race.
 - Players are usually in different articles, so no complex real-time syncing is
   needed. Optional later: show other players as "ghosts" when they share an
   article.
@@ -498,7 +504,8 @@ kept reasonable (no request floods).
        would then stop without notice. Fix: keep only the paragraph's text.
      - An article that fails on the very first load (a mistyped address)
        leaves no button to go back; reloading the page is the way out.
-7. **Multiplayer.** Lobbies and shared races.
+7. **Multiplayer.** Lobbies and shared races, player names, the players
+   tracker and finish notices (see 7).
 
 ## 10. Open questions
 
