@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 
 const { document, Event } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { bindSoundBox, openLeaveBox } = await import('../src/panels.js');
+const { bindSoundBox, openLeaveBox, bindClickSounds } = await import('../src/panels.js');
 const { createSoundSettings } = await import('../src/sound-settings.js');
 
 function fakeStorage() {
@@ -100,4 +100,39 @@ test("clicks in the leave box don't reach the pause screen", () => {
   click($('#leave-box'));
   click($('#leave-cancel'));
   assert.equal(pauseClicks, 0);
+});
+
+// Menu clicks.
+const clickSounds = [];
+bindClickSounds(document, (name) => clickSounds.push(name));
+test('buttons on the screens click', () => {
+  // (#mute, the leave box and the race setup stop clicks from bubbling; the capture-phase
+  // listener hears them first in a browser, which linkedom doesn't model:
+  // see the next test, and the browser check.)
+  for (const id of ['start-race', 'leave-race', 'new-race']) {
+    clickSounds.length = 0;
+    click($(`#${id}`));
+    assert.deepEqual(clickSounds, ['click'], id);
+  }
+});
+test('the click listener hears clicks before anything can stop them', () => {
+  const added = [];
+  bindClickSounds({ addEventListener: (type, fn, capture) => added.push([type, capture]) }, () => {});
+  assert.deepEqual(added, [['click', true]]);
+});
+test('the pause screen itself and the sliders make no click', () => {
+  clickSounds.length = 0;
+  click($('#start-screen'));
+  click($('#sfx-volume'));
+  assert.deepEqual(clickSounds, []);
+});
+test('the music credit is on every screen', () => {
+  const credits = [...document.querySelectorAll('.credit')];
+  assert.ok(credits.length >= 2);
+  for (const credit of credits) {
+    assert.ok(credit.textContent.includes('Kevin MacLeod'));
+    const links = [...credit.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    assert.ok(links.includes('https://incompetech.com/'));
+    assert.ok(links.includes('https://creativecommons.org/licenses/by/4.0/'));
+  }
 });

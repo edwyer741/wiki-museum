@@ -1,4 +1,5 @@
-// The sound box and the "Leave this race?" box on the pause screen.
+// The sound box and the "Leave this race?" box on the pause screen, and
+// the click sound for the screens' buttons.
 // Clicks inside either box stop there: a click that reached the pause
 // screen would lock the mouse and drop you back into the game.
 
@@ -63,4 +64,20 @@ export function openLeaveBox(prompt, { onLeave: leave }) {
   onLeave = leave;
   leaveBox.classList.remove('hidden');
   document.getElementById('leave-cancel').focus();
+}
+
+// Every button on the start/pause screen (the race setup included), the win
+// screen and the leave box plays `play('click')`. The listener runs in the
+// capture phase, before the race setup's handlers stop clicks from going
+// further.
+const CLICKY = '#start-screen button, #win button, #leave-box button';
+export function bindClickSounds(root, play) {
+  root.addEventListener(
+    'click',
+    (e) => {
+      const button = e.target.closest?.('button');
+      if (button?.matches(CLICKY)) play('click');
+    },
+    true,
+  );
 }
