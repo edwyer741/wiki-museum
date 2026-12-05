@@ -29,6 +29,34 @@ export function bindSoundBox(root, settings) {
   show();
 }
 
+// Wires the options box to the options (options.js), both ways.
+export function bindOptionsBox(root, options) {
+  const box = root.getElementById('options-box');
+  const sliders = { sensitivity: root.getElementById('sensitivity'), fov: root.getElementById('fov') };
+  const toggles = { headBob: root.getElementById('head-bob'), invert: root.getElementById('invert') };
+  const names = { headBob: 'Head bob', invert: 'Invert mouse' };
+  keepInside(box);
+
+  function show() {
+    for (const [name, slider] of Object.entries(sliders)) {
+      slider.value = String(options[name]);
+      slider.parentNode.querySelector('.pct').textContent = name === 'fov' ? `${options.fov}°` : String(options[name]);
+    }
+    for (const [name, button] of Object.entries(toggles)) {
+      button.textContent = `${names[name]}: ${options[name] ? 'on' : 'off'}`;
+    }
+  }
+
+  for (const [name, slider] of Object.entries(sliders)) {
+    slider.addEventListener('input', () => options.set(name, slider.value));
+  }
+  for (const [name, button] of Object.entries(toggles)) {
+    button.addEventListener('click', () => options.set(name, !options[name]));
+  }
+  options.onChange(show);
+  show();
+}
+
 // The leave box. Its buttons are wired once; each opening sets what
 // "Leave race" does.
 let leaveBox = null;

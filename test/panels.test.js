@@ -5,7 +5,8 @@ import { parseHTML } from 'linkedom';
 
 const { document, Event } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { bindSoundBox, openLeaveBox, bindClickSounds } = await import('../src/panels.js');
+const { bindSoundBox, openLeaveBox, bindClickSounds, bindOptionsBox } = await import('../src/panels.js');
+const { createOptions } = await import('../src/options.js');
 const { createSoundSettings } = await import('../src/sound-settings.js');
 
 function fakeStorage() {
@@ -27,6 +28,8 @@ $('#start-screen').addEventListener('click', () => pauseClicks++);
 
 const settings = createSoundSettings(fakeStorage());
 bindSoundBox(document, settings);
+const options = createOptions(fakeStorage());
+bindOptionsBox(document, options);
 
 test('opens showing muted', () => {
   assert.equal($('#mute').textContent, '🔇 Sound off');
@@ -148,4 +151,50 @@ test('the click plays after the button has done its job', async () => {
   assert.deepEqual(played, [], 'not yet');
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(played, ['click']);
+});
+
+// The options box.
+test('options box shows the starting settings', () => {
+  assert.equal($('#sensitivity').value, '5');
+  assert.equal(pct('sensitivity'), '5');
+  assert.equal($('#fov').value, '70');
+  assert.equal(pct('fov'), '70°');
+  assert.equal($('#head-bob').textContent, 'Head bob: on');
+  assert.equal($('#invert').textContent, 'Invert mouse: off');
+});
+test('options inputs change the settings', () => {
+  $('#fov').value = '85';
+  $('#fov').dispatchEvent(new Event('input'));
+  assert.equal(options.fov, 85);
+  assert.equal(pct('fov'), '85°');
+  $('#sensitivity').value = '7';
+  $('#sensitivity').dispatchEvent(new Event('input'));
+  assert.equal(options.sensitivity, 7);
+  click($('#head-bob'));
+  assert.equal(options.headBob, false);
+  assert.equal($('#head-bob').textContent, 'Head bob: off');
+  click($('#invert'));
+  assert.equal($('#invert').textContent, 'Invert mouse: on');
+});
+test("clicks in the options box don't reach the pause screen", () => {
+  const before = pauseClicks;
+  click($('#head-bob'));
+  click($('#options-box'));
+  click($('#fov'));
+  assert.equal(pauseClicks, before);
+});
+test('the options box sits above the sound box', () => {
+  const boxes = [...document.querySelectorAll('#options-box, #sound-box')];
+  assert.deepEqual(boxes.map((b) => b.id), ['options-box', 'sound-box']);
+});
+test('option buttons click', async () => {
+  // (The box stops clicks from bubbling, as the sound box does, so call the
+  // capture listener directly: see 'the click plays after the button…'.)
+  let listener;
+  const played = [];
+  bindClickSounds({ addEventListener: (type, fn) => (listener = fn) }, (name) => played.push(name));
+  listener({ target: $('#invert') });
+  listener({ target: $('#head-bob') });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(played, ['click', 'click']);
 });

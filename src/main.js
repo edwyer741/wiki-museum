@@ -21,7 +21,8 @@ import {
 import { createSaver } from './saver.js';
 import { createSoundSettings, rememberSoundOn } from './sound-settings.js';
 import { createSound } from './sound.js';
-import { bindSoundBox, openLeaveBox, bindClickSounds } from './panels.js';
+import { bindSoundBox, openLeaveBox, bindClickSounds, bindOptionsBox } from './panels.js';
+import { createOptions, lookScale } from './options.js';
 import { tripsText, routeHeading, enterLabel, leavePrompt } from './screens.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
@@ -187,6 +188,19 @@ leaveRace.addEventListener('click', (e) => {
     },
   });
 });
+
+// Options: mouse speed, field of view, head bob and invert, remembered.
+const options = createOptions(localStorage);
+bindOptionsBox(document, options);
+function applyOptions() {
+  player.lookScale = lookScale(options.sensitivity);
+  player.invertY = options.invert;
+  player.headBob = options.headBob;
+  camera.fov = options.fov;
+  camera.updateProjectionMatrix();
+}
+options.onChange(applyOptions);
+applyOptions();
 
 // Sound: muted when the game opens (except after the game's own reloads,
 // below); the volumes are remembered. See sound.js.

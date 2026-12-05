@@ -562,11 +562,19 @@ body {
   color: #f0d080;
 }
 
-/* The sound box, bottom-right: a bit smaller than the rest of the screen. */
-#sound-box {
+/* The options box and the sound box, stacked bottom-right: a bit smaller
+   than the rest of the screen. */
+#corner-boxes {
   position: absolute;
   right: 16px;
   bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#options-box,
+#sound-box {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -578,10 +586,17 @@ body {
   cursor: default;
 }
 
-#sound-box #mute {
+#sound-box #mute,
+#options-box button {
   align-self: flex-start;
   font-size: 16px;
   padding: 4px 10px;
+}
+
+.options-title {
+  color: #c89040;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .volume {

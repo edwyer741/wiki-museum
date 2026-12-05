@@ -89,6 +89,25 @@
         under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
       </p>
 
+      <!-- Bottom-right: the options, and the sound under them. -->
+      <div id="corner-boxes">
+      <!-- Options (options.js): remembered between visits. -->
+      <div id="options-box">
+        <div class="options-title">Options</div>
+        <label class="volume">
+          <span class="volume-name">Mouse</span>
+          <input type="range" id="sensitivity" min="1" max="9" step="1" value="5" />
+          <span class="pct">5</span>
+        </label>
+        <label class="volume">
+          <span class="volume-name">View</span>
+          <input type="range" id="fov" min="60" max="90" step="5" value="70" />
+          <span class="pct">70°</span>
+        </label>
+        <button type="button" id="head-bob">Head bob: on</button>
+        <button type="button" id="invert">Invert mouse: off</button>
+      </div>
+
       <!-- Sound: always muted when the game opens (sound-settings.js). -->
       <div id="sound-box" class="muted">
         <button type="button" id="mute">🔇 Sound off</button>
@@ -106,6 +125,7 @@
           <option value="0"></option><option value="20"></option><option value="40"></option>
           <option value="60"></option><option value="80"></option><option value="100"></option>
         </datalist>
+      </div>
       </div>
 
       <!-- "Back to race setup" asks first. -->

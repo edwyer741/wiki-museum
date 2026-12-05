@@ -489,6 +489,9 @@ kept reasonable (no request floods).
      a finish chime, menu clicks and a faint room hum; sound stays on through
      "New race" and "Leave race";
      `docs/superpowers/specs/2026-12-05-sound-design.md`)
+   - **Options box** ✓ (above the sound box: mouse sensitivity, field of
+     view, head bob, invert mouse; remembered between visits;
+     `docs/superpowers/specs/2026-12-05-options-design.md`)
    - **From playtests:**
      - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
        stopping ends it.
