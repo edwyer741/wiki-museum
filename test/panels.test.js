@@ -105,13 +105,14 @@ test("clicks in the leave box don't reach the pause screen", () => {
 // Menu clicks.
 const clickSounds = [];
 bindClickSounds(document, (name) => clickSounds.push(name));
-test('buttons on the screens click', () => {
+test('buttons on the screens click', async () => {
   // (#mute, the leave box and the race setup stop clicks from bubbling; the capture-phase
   // listener hears them first in a browser, which linkedom doesn't model:
   // see the next test, and the browser check.)
   for (const id of ['start-race', 'leave-race', 'new-race']) {
     clickSounds.length = 0;
     click($(`#${id}`));
+    await new Promise((r) => setTimeout(r, 0));
     assert.deepEqual(clickSounds, ['click'], id);
   }
 });
@@ -120,7 +121,7 @@ test('the click listener hears clicks before anything can stop them', () => {
   bindClickSounds({ addEventListener: (type, fn, capture) => added.push([type, capture]) }, () => {});
   assert.deepEqual(added, [['click', true]]);
 });
-test('the pause screen itself and the sliders make no click', () => {
+test('the pause screen itself and the sliders make no click', async () => {
   clickSounds.length = 0;
   click($('#start-screen'));
   click($('#sfx-volume'));
@@ -135,4 +136,16 @@ test('the music credit is on every screen', () => {
     assert.ok(links.includes('https://incompetech.com/'));
     assert.ok(links.includes('https://creativecommons.org/licenses/by/4.0/'));
   }
+});
+test('the click plays after the button has done its job', async () => {
+  // In a browser the capture listener runs before the button's own handler,
+  // so the click waits a moment: the click that turns sound on is heard.
+  let listener;
+  bindClickSounds({ addEventListener: (type, fn) => (listener = fn) }, (name) => played.push(name));
+  const played = [];
+  listener({ target: $('#mute') });
+  await Promise.resolve(); // (a real click runs microtasks between listeners)
+  assert.deepEqual(played, [], 'not yet');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(played, ['click']);
 });

@@ -76,7 +76,9 @@ export function bindClickSounds(root, play) {
     'click',
     (e) => {
       const button = e.target.closest?.('button');
-      if (button?.matches(CLICKY)) play('click');
+      // Played just after the button does its job (this listener runs
+      // first), so the click that turns sound on is heard.
+      if (button?.matches(CLICKY)) setTimeout(() => play('click'), 0);
     },
     true,
   );

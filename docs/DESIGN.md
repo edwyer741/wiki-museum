@@ -483,6 +483,11 @@ kept reasonable (no request floods).
      CLICK TO RESUME, the sound box (always muted at open), trips beside the
      time on the win screen, and "Back to race setup" that asks first;
      `docs/superpowers/specs/2026-12-04-pause-and-start-screens-design.md`)
+   - **Opt-in sound** ✓ (opens muted; "Ethereal Relaxation" by Kevin MacLeod
+     looping with a crossfade, quiet footsteps, a door whoosh, reader sounds,
+     a finish chime, menu clicks and a faint room hum; sound stays on through
+     "New race" and "Leave race";
+     `docs/superpowers/specs/2026-12-05-sound-design.md`)
    - **From playtests:**
      - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
        stopping ends it.

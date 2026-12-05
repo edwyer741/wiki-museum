@@ -19,8 +19,9 @@ import {
   formatTime, loadState, spotIsClear, lineIsClear,
 } from './race.js';
 import { createSaver } from './saver.js';
-import { createSoundSettings } from './sound-settings.js';
-import { bindSoundBox, openLeaveBox } from './panels.js';
+import { createSoundSettings, rememberSoundOn } from './sound-settings.js';
+import { createSound } from './sound.js';
+import { bindSoundBox, openLeaveBox, bindClickSounds } from './panels.js';
 import { tripsText, routeHeading, enterLabel, leavePrompt } from './screens.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
@@ -99,6 +100,7 @@ player.onLockChange = (locked) => {
   startScreen.classList.toggle('hidden', locked || !winScreen.classList.contains('hidden'));
   // The race clock starts the first time you step into the start museum.
   if (locked && run && !run.finished) beginTimer(run, Date.now());
+  sound.setInMuseum(locked); // the room hum: only while you're in the museum
   showPath();
 };
 
@@ -175,20 +177,33 @@ leaveRace.addEventListener('click', (e) => {
   const prompt = leavePrompt(run);
   if (!prompt) {
     saver.leave();
-    location.href = location.pathname;
+    reloadKeepingSound(() => (location.href = location.pathname));
     return;
   }
   openLeaveBox(prompt, {
     onLeave: () => {
       saver.leave();
-      location.reload();
+      reloadKeepingSound(() => location.reload());
     },
   });
 });
 
-// Sound: always muted when the game opens; the volumes are remembered.
-const soundSettings = createSoundSettings(localStorage);
+// Sound: muted when the game opens (except after the game's own reloads,
+// below); the volumes are remembered. See sound.js.
+const soundSettings = createSoundSettings(localStorage, sessionStorage);
 bindSoundBox(document, soundSettings);
+const sound = createSound(soundSettings, { AudioContext: window.AudioContext, Audio, fetch: (url) => fetch(url), document });
+bindClickSounds(document, sound.play);
+player.onStep = () => sound.play('step');
+reader.onOpen = () => sound.play('readerOpen');
+reader.onClose = () => sound.play('readerClose');
+
+// "New race" and "Leave race" reload the page. Sound that was on stays on,
+// and the reload waits a moment so the button's click is heard.
+function reloadKeepingSound(reload) {
+  rememberSoundOn(sessionStorage, soundSettings);
+  setTimeout(reload, 150);
+}
 
 // --- Building a museum and traveling --------------------------------------
 
@@ -244,6 +259,7 @@ async function travel(door) {
   transitionKicker.textContent = door.back ? 'Returning to' : 'Entering';
   transitionTitle.textContent = door.title;
   transition.classList.add('show');
+  sound.play('door');
   const started = performance.now();
 
   try {
@@ -262,7 +278,12 @@ async function travel(door) {
     if (run && !run.finished) {
       recordTrip(run, article.title, door.back);
       // The real title (after redirects): a door to "Octopi" reaches "Octopus".
-      if (isGoal(run, article.title)) finishRace();
+      if (isGoal(run, article.title)) {
+        // The chime plays here, not in finishRace(), which also runs when a
+        // refresh brings the win screen back.
+        sound.play('finish');
+        finishRace();
+      }
       showPath();
     }
     // Saved right away (the fade is still running): a refresh just after a
@@ -289,6 +310,7 @@ async function returnToRotunda() {
   transitionKicker.textContent = 'Returning to';
   transitionTitle.textContent = 'Rotunda';
   transition.classList.add('show');
+  sound.play('door');
   await wait(FADE_MS);
   const spot = museum.rotundaSpot();
   player.setPosition(spot.x, spot.z, spot.yaw);
@@ -343,12 +365,13 @@ function finishRace() {
   fillSteps(winScreen.querySelector('.win-best'), shortest.map((title) => ({ title, back: false })));
   winScreen.classList.remove('hidden');
   startScreen.classList.add('hidden');
+  sound.setInMuseum(false);
 }
 
 // New race: back to the setup, with this race filled in.
 document.getElementById('new-race').addEventListener('click', () => {
   saver.leave();
-  location.reload();
+  reloadKeepingSound(() => location.reload());
 });
 
 // Keep exploring: the race is over; wander the goal museum.
@@ -496,7 +519,7 @@ frame();
 if (import.meta.env.DEV) {
   window.player = player;
   window.getMuseum = () => museum;
-  window.debug = { renderer, scene, camera, reader, path, travel, player, soundSettings, getRun: () => run, getMuseum: () => museum };
+  window.debug = { renderer, scene, camera, reader, path, travel, player, soundSettings, sound, getRun: () => run, getMuseum: () => museum };
   // Runs n frames immediately (for tests where the page isn't on screen).
   window.debug.step = (n = 1, dt = 1 / 60) => {
     for (let i = 0; i < n; i++) step(dt);
