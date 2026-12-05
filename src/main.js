@@ -19,6 +19,9 @@ import {
   formatTime, loadState, spotIsClear, lineIsClear,
 } from './race.js';
 import { createSaver } from './saver.js';
+import { createSoundSettings } from './sound-settings.js';
+import { bindSoundBox, openLeaveBox } from './panels.js';
+import { tripsText, routeHeading, enterLabel, leavePrompt } from './screens.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
@@ -121,15 +124,15 @@ function raceSteps() {
 
 function showPath() {
   const list = pathText.querySelector('.path-list');
+  pathText.querySelector('.path-heading').textContent = routeHeading(run);
+  enterText.textContent = enterLabel(run);
   if (run && !run.finished) {
-    pathText.querySelector('.path-heading').textContent = 'Your route';
     fillSteps(list, raceSteps());
     pathText.classList.toggle('hidden', run.trips.length === 0);
-    raceStatus.textContent = `Time ${formatTime(elapsed(run, Date.now()))} · Goal: ${run.race.goal}`;
+    showRaceTime();
     raceStatus.classList.remove('hidden');
     leaveRace.classList.remove('hidden');
   } else {
-    pathText.querySelector('.path-heading').textContent = 'Your path';
     fillSteps(list, path);
     pathText.classList.toggle('hidden', path.length < 2);
     raceStatus.classList.add('hidden');
@@ -137,15 +140,37 @@ function showPath() {
   }
 }
 
-// "Back to race setup": the race ends; the setup shows this race again.
+// The pause screen's race clock (the goal is in the HUD). The clock never
+// stops, so it keeps counting while the pause screen is open.
+function showRaceTime() {
+  raceStatus.textContent = `Time ${formatTime(elapsed(run, Date.now()))}`;
+}
+setInterval(() => {
+  if (run && !run.finished && !startScreen.classList.contains('hidden')) showRaceTime();
+}, 1000);
+
+// "Back to race setup": in a race it asks first; leaving shows the setup
+// with this race filled in. With no race (an article that failed to load),
+// nothing can be lost: go straight to an empty setup.
 leaveRace.addEventListener('click', (e) => {
   e.stopPropagation();
-  saver.leave();
-  // In a race, the reload shows the setup with this race filled in.
-  // Otherwise (an article that failed to load) go to an empty setup.
-  if (run) location.reload();
-  else location.href = location.pathname;
+  const prompt = leavePrompt(run);
+  if (!prompt) {
+    saver.leave();
+    location.href = location.pathname;
+    return;
+  }
+  openLeaveBox(prompt, {
+    onLeave: () => {
+      saver.leave();
+      location.reload();
+    },
+  });
 });
+
+// Sound: always muted when the game opens; the volumes are remembered.
+const soundSettings = createSoundSettings(localStorage);
+bindSoundBox(document, soundSettings);
 
 // --- Building a museum and traveling --------------------------------------
 
@@ -175,7 +200,7 @@ function enterMuseum(article, backTo, arriveAtDoor) {
   // next frame (the one right after a door) records the right section.
   museum.update({ x: spot.x, z: spot.z }, undefined);
 
-  statusText.textContent = article.title;
+  statusText.classList.add('hidden'); // the HUD names the article now
   sourceLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replace(/ /g, '_'))}`;
   document.title = `${article.title} · Wiki Museum`;
   // In a race the address bar keeps the race link (so a refresh finds it);
@@ -266,6 +291,7 @@ async function start(title) {
     save();
   } catch (err) {
     statusText.textContent = `Couldn't load "${title}": ${err.message}`;
+    statusText.classList.remove('hidden');
     console.error(err);
   }
 }
@@ -289,9 +315,10 @@ function finishRace() {
   const best = run.race.trips;
   winScreen.querySelector('.win-title').textContent = run.race.goal;
   winScreen.querySelector('.win-time').textContent = formatTime(elapsed(run, run.finished));
-  const n = run.trips.length;
-  winScreen.querySelector('.win-trips').textContent =
-    `Your route: ${n} ${n === 1 ? 'trip' : 'trips'}${best != null ? ` · Shortest possible: ${best}` : ''}`;
+  winScreen.querySelector('.win-trip-count').textContent = String(run.trips.length);
+  const shortestCount = winScreen.querySelector('.win-shortest-count');
+  shortestCount.textContent = best != null ? `Shortest possible: ${tripsText(best)}` : '';
+  shortestCount.classList.toggle('hidden', best == null);
   fillSteps(winScreen.querySelector('.win-route'), raceSteps());
   const shortest = run.race.route ?? [];
   winScreen.querySelector('.win-shortest').classList.toggle('hidden', shortest.length < 2);
@@ -357,6 +384,7 @@ addEventListener('pagehide', () => save());
 async function restore(saved) {
   const { spot } = saved;
   statusText.textContent = `Loading "${spot.article}"…`;
+  statusText.classList.remove('hidden');
   try {
     const article = await getArticle(spot.article);
     path.push(...saved.path);
@@ -385,6 +413,7 @@ async function restore(saved) {
     if (run?.finished) finishRace();
   } catch (err) {
     statusText.textContent = `Couldn't load "${spot.article}": ${err.message}`;
+    statusText.classList.remove('hidden');
     leaveRace.classList.remove('hidden'); // a way out: back to the setup
     console.error(err);
   }
@@ -441,7 +470,7 @@ frame();
 if (import.meta.env.DEV) {
   window.player = player;
   window.getMuseum = () => museum;
-  window.debug = { renderer, scene, camera, reader, path, travel, player, getRun: () => run, getMuseum: () => museum };
+  window.debug = { renderer, scene, camera, reader, path, travel, player, soundSettings, getRun: () => run, getMuseum: () => museum };
   // Runs n frames immediately (for tests where the page isn't on screen).
   window.debug.step = (n = 1, dt = 1 / 60) => {
     for (let i = 0; i < n; i++) step(dt);
