@@ -46,7 +46,7 @@ function fakeEnv() {
       this.sources.push(s);
       return s;
     }
-    createMediaElementSource(el) { return node({ el }); }
+    createMediaElementSource(el) { const n = node({ el }); (this.media ??= []).push(n); return n; }
     decodeAudioData(data) {
       const buffer = { duration: 1, url: data.url };
       if (!env.held) return Promise.resolve(buffer);
@@ -65,7 +65,12 @@ function fakeEnv() {
       this.duration = NaN;
       this.listeners = {};
     }
-    play() { this.paused = false; this.plays++; return Promise.resolve(); }
+    play() {
+      this.plays++;
+      if (env.rejectPlay) return Promise.reject(new Error('NotAllowedError'));
+      this.paused = false;
+      return Promise.resolve();
+    }
     pause() { this.paused = true; }
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
     fire(type) { (this.listeners[type] ?? []).forEach((fn) => fn({ type })); }
@@ -107,9 +112,10 @@ test('nothing is set up while muted', () => {
   assert.equal(env.fetched.length, 0);
 });
 
-test('unmuting starts the mixer at the slider volumes', () => {
+test('unmuting starts the mixer at the slider volumes', async () => {
   const { env, settings } = setUp();
   settings.setMuted(false);
+  await flush(); // the second copy's silent unlock play ends
   assert.equal(env.contexts.length, 1);
   const ctx = ctxOf(env);
   assert.equal(master(ctx).gain.value, 1);
@@ -137,19 +143,21 @@ test('music at 0 pauses the song and resumes it', () => {
   assert.equal(env.audios.length, 2);
 });
 
-test('mute silences everything', () => {
+test('mute silences everything', async () => {
   const { env, settings } = setUp();
   settings.setMuted(false);
+  await flush();
   settings.setMuted(true);
   assert.equal(master(ctxOf(env)).gain.value, 0);
   assert.equal(playing(env).length, 0);
 });
 
-test('a kept-on reload starts at the first gesture', () => {
+test('a kept-on reload starts at the first gesture', async () => {
   const { env, settings } = setUp({ keptOn: true });
   assert.equal(settings.muted, false);
   assert.equal(env.contexts.length, 0);
   env.document.fire('pointerdown');
+  await flush();
   assert.equal(env.contexts.length, 1);
   assert.equal(playing(env).length, 1);
 });
@@ -171,9 +179,10 @@ test('an effect before its file loads is skipped', async () => {
   assert.equal(started[0].to.gain.value, LEVELS.door);
 });
 
-test('the next copy starts 10 s before the end', () => {
+test('the next copy starts 10 s before the end', async () => {
   const { env, settings } = setUp();
   settings.setMuted(false);
+  await flush();
   const [first, second] = env.audios;
   assert.equal(first.paused, false);
   first.duration = 100;
@@ -212,4 +221,28 @@ test('the hum fades with the museum', async () => {
   assert.equal(humGain.gain.target, LEVELS.hum);
   sound.setInMuseum(false);
   assert.equal(humGain.gain.target, 0);
+});
+
+test('a gesture that cannot unlock audio is retried at the next one', () => {
+  const { env } = setUp({ keptOn: true });
+  env.rejectPlay = true; // e.g. Esc: browsers do not count it
+  env.document.fire('keydown');
+  const [song] = env.audios;
+  assert.equal(song.paused, true);
+  env.rejectPlay = false;
+  env.document.fire('click');
+  assert.equal(song.paused, false);
+});
+
+test('the second copy is unlocked during the unmute click, silently', async () => {
+  // Safari only lets an <audio> play later if its first play came from a click.
+  const { env, settings } = setUp();
+  settings.setMuted(false);
+  const [, second] = env.audios;
+  assert.equal(second.plays, 1);
+  await flush();
+  assert.equal(second.paused, true);
+  const ctx = ctxOf(env);
+  const secondGain = ctx.media.find((m) => m.el === second).to;
+  assert.equal(secondGain.gain.value, 0, 'its gain is 0 until the crossfade');
 });

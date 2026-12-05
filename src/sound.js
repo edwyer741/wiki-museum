@@ -38,6 +38,9 @@ export function createSound(settings, env) {
   function start() {
     if (ctx) {
       if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+      // A gesture the browser didn't count (Esc, say) left the song
+      // unstarted: try again now.
+      apply();
       return;
     }
     ctx = new AudioContext();
@@ -101,6 +104,17 @@ export function createSound(settings, env) {
     });
     music = { copies, current: 0, playing: new Set([0]) };
     copies[0].el.play().catch(() => {}); // offline: no music, no error
+    // Safari only lets an <audio> play later (at the loop point, half an
+    // hour from now) if it first played during a click: play the second
+    // copy now, silently, and stop it.
+    const second = copies[1];
+    second.gain.gain.value = 0;
+    second.el
+      .play()
+      .then(() => {
+        if (music.current !== 1) second.el.pause();
+      })
+      .catch(() => {});
   }
 
   // Near the end of the playing copy, the other one starts from the top and
@@ -154,6 +168,7 @@ export function createSound(settings, env) {
   };
   document.addEventListener('pointerdown', onGesture, true);
   document.addEventListener('keydown', onGesture, true);
+  document.addEventListener('click', onGesture, true);
   // A hidden tab goes quiet; coming back brings the sound back.
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
