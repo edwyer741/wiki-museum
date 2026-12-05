@@ -67,19 +67,22 @@ export class Reader {
     if (info.kind === 'door' && info.back) {
       this.boxKicker.textContent = 'Back to';
       this.boxTitle.textContent = info.title;
-      this.boxAction.textContent = 'Walk through to go back';
+      this.boxAction.textContent = '[E] see where you came in';
     } else if (info.kind === 'portal') {
       this.boxKicker.textContent = 'Portal';
       this.boxTitle.textContent = 'Back to the rotunda';
-      this.boxAction.textContent = 'Walk through to return';
+      this.boxAction.textContent = '[E] see where this leads';
     } else if (info.kind === 'door') {
       this.boxKicker.textContent = 'Door to';
       this.boxTitle.textContent = info.title;
       this.boxAction.textContent = '[E] see where this link comes from';
     } else if (info.kind === 'sign') {
-      this.boxKicker.textContent = info.wing ? `Wing ${info.wing}` : (info.section ?? 'Sign');
+      // The sign shows a name; aiming adds its size; E (for a wing) lists
+      // every subsection.
+      this.boxKicker.textContent = info.kicker ?? 'Sign';
       this.boxTitle.textContent = info.title;
-      this.boxAction.textContent = '';
+      const more = (info.lines?.length ?? 0) > 1 ? ' · [E] see the list' : '';
+      this.boxAction.textContent = `${info.hover ?? ''}${more}`;
     } else if (info.kind === 'image') {
       this.boxKicker.textContent = 'Image';
       this.boxTitle.textContent = shorten(info.title);
@@ -95,18 +98,22 @@ export class Reader {
     this.body.replaceChildren();
     this.heading.textContent = info.title;
     if (info.kind === 'door' && info.back) {
+      // The sentence in the previous article where you took the door.
       this.kicker.textContent = 'Back door';
       this.foot.textContent = 'Walk through this door to go back · [E] close';
+      if (!info.block) this.addLines([`Walk through to go back to ${info.title}.`]);
     } else if (info.kind === 'portal') {
       this.kicker.textContent = 'Portal';
       this.heading.textContent = 'Back to the rotunda';
       this.foot.textContent = 'Walk through to return to the rotunda · [E] close';
+      if (info.section) this.addLines([`You'll come out in front of the ${info.section} doorway.`]);
     } else if (info.kind === 'door') {
       this.kicker.textContent = `Door · ${info.section}`;
       this.foot.textContent = 'Walk through the door to visit this article · [E] close';
     } else if (info.kind === 'sign') {
-      this.kicker.textContent = info.wing ? `Wing ${info.wing}` : info.section ?? 'Sign';
+      this.kicker.textContent = info.kicker ?? 'Sign';
       this.foot.textContent = '[E] close';
+      this.addLines(info.lines ?? []);
     } else if (info.kind === 'image') {
       this.kicker.textContent = `Image · ${info.section}`;
       this.heading.textContent = '';
@@ -116,7 +123,9 @@ export class Reader {
       this.kicker.textContent = info.section;
       this.foot.textContent = 'Blue words are doors in this room · [E] close';
     }
-    // Text is added as plain text (never as HTML), with links highlighted.
+    // Text is added as plain text (never as HTML), with links highlighted:
+    // the door's own link, or (on a back door) the article you're in.
+    const current = info.back ? info.here : info.title;
     if (info.block) {
       const p = document.createElement('p');
       for (const seg of info.block.segments) {
@@ -126,7 +135,7 @@ export class Reader {
           if (!part) return;
           if (seg.link) {
             const span = document.createElement('span');
-            span.className = seg.link === info.title ? 'link current' : 'link';
+            span.className = seg.link === current ? 'link current' : 'link';
             span.textContent = part;
             p.append(span);
           } else {
@@ -137,6 +146,15 @@ export class Reader {
       this.body.append(p);
     }
     this.overlay.classList.remove('hidden');
+  }
+
+  // One paragraph per line, as plain text.
+  addLines(lines) {
+    for (const line of lines) {
+      const p = document.createElement('p');
+      p.textContent = line;
+      this.body.append(p);
+    }
   }
 
   // The full image with its caption and credit (author, license, source).
