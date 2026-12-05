@@ -448,6 +448,23 @@ kept reasonable (no request floods).
    - **Setup screen**, HUD goal line, pause and win screens, refresh-safe ✓
    - **Game online** on GitHub Pages ✓
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
+   - **From playtests:**
+     - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
+       stopping ends it.
+   - **Small race fixes** (from the Milestone 5 final review; rare, none
+     affect normal play):
+     - A goal renamed on Wikipedia after the map was built can't be reached.
+       Fix: at race start, look up the goal's current title and accept both.
+     - Refreshing within about a second of a door returns you to the
+       previous article (the save right after a trip is skipped).
+     - Start and goal the same: the setup also says "These articles don't
+       connect". Leave that line blank instead.
+     - The race server's check that a file is inside `dist` is a prefix
+       match (it would also allow a `dist-x` folder). The server only
+       listens on the host's PC.
+     - A hand-typed race link with the same start and goal can be started.
+     - If the article fails to load while restoring a race after a refresh,
+       there's no button: show "Back to race setup".
 7. **Multiplayer.** Lobbies and shared races.
 
 ## 10. Open questions
