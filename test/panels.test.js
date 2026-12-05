@@ -181,6 +181,7 @@ test("clicks in the options box don't reach the pause screen", () => {
   click($('#head-bob'));
   click($('#options-box'));
   click($('#fov'));
+  click($('#corner-boxes')); // the gap between the two boxes
   assert.equal(pauseClicks, before);
 });
 test('the options box sits above the sound box', () => {

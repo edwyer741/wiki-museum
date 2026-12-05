@@ -36,6 +36,8 @@ export function bindOptionsBox(root, options) {
   const toggles = { headBob: root.getElementById('head-bob'), invert: root.getElementById('invert') };
   const names = { headBob: 'Head bob', invert: 'Invert mouse' };
   keepInside(box);
+  // (Also the gap between this box and the sound box below it.)
+  keepInside(root.getElementById('corner-boxes'));
 
   function show() {
     for (const [name, slider] of Object.entries(sliders)) {
