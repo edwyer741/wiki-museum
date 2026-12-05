@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** All section signs share one dark-and-gold style with room counts; pressing E on signs, back doors and portals gives context like doors do; the six small race fixes land.
+**Goal:** All section signs share one dark-and-gold style; the 3D signs show only names, aiming at them adds the counts, and E shows everything; pressing E on back doors and portals gives context like doors do; the six small race fixes land.
 
 **Architecture:** A new pure module `src/signs.js` turns a wing's aisles into sign text (count line, subsection rows). `src/museum.js` draws the signs with it and puts the same text in each sign's `userData.read`; `src/reader.js` shows it. Back doors carry the sentence you came in by, kept in `main.js`'s trail.
 
@@ -25,7 +25,7 @@
 2. **A wing whose only subsection has the wing's own name:** sign and E say just "N rooms", not "1 subsection · N rooms". (Task 1 test.)
 3. **"(cont.)" aisles:** the board and rotunda count each subsection once (merged total); a continuation's own sign says "N more rooms". (Task 1 test.)
 4. **Back door after a refresh, after several back-and-forth trips, and from an old save without the sentence:** right sentence, or a plain fallback, never a crash. (Task 3 test for the fallback; Task 4 browser check for the trail.)
-5. **Long section names on the rotunda sign with the new count line:** the name still fits (up to 3 lines) and the count line stays readable. (Task 2 browser check with the longest section name in a real article.)
+5. **Long section and subsection names in the aiming box:** kicker, title and count line stay on screen without overlapping. (Task 3 browser check with the longest section name in a real article.)
 
 ---
 
@@ -74,24 +74,26 @@ test('continuation signs count what is ahead', () => {
 
 ### Task 2: Style A signs in the museum
 
+The 3D signs keep showing only names (rotunda: "4. Cultivation and harvesting"; subsection: "Harvesting"), drawn as today. Only the wing board changes look. The counts go into each sign's `read` info for the aiming box and E (Task 3).
+
 **Files:**
-- Modify: `src/labels.js` (`drawSign`, `drawDirectory`)
+- Modify: `src/labels.js` (`drawDirectory`)
 - Modify: `src/museum.js` (rotunda sign ~1460, `buildHallway` board ~1366, the three aisle-sign sites ~699/866/967, `addPortal` ~1083)
 
 **Interfaces:**
 - Consumes: Task 1's `sectionSummary`, `aisleCountLine`, `roomsText`.
 - Produces (read by Task 3):
-  - Every section sign's `userData.read` is `{ kind: 'sign', kicker: string, title: string, lines: string[] }`:
-    - rotunda sign and board: `kicker: 'Wing N'`, `title: section.title`, `lines: [countLine, ...rows]`;
-    - aisle sign: `kicker: 'N. Section title'`, `title: aisle.name`, `lines: [aisleCountLine(aisle)]`.
+  - Every section sign's `userData.read` is `{ kind: 'sign', kicker: string, title: string, hover: string, lines: string[] }`:
+    - rotunda sign and board: `kicker: 'Wing N'`, `title: section.title`, `hover: countLine`, `lines: [countLine, ...rows]`;
+    - aisle sign: `kicker: 'N. Section title'`, `title: aisle.name`, `hover: aisleCountLine(aisle)`, `lines: [aisleCountLine(aisle)]`.
   - Portal `userData.read`: `{ kind: 'portal', title: 'Rotunda', section: 'N. Section title' }`.
-- `drawSign(text, { ..., sub })`: optional `sub` draws a count line under the title in `#e0c890`, title fitted in the space above it. `drawDirectory(layout)` draws in style A colours (title `#f0d080`, rows `#e0c890`, background `#2a1a10`, border `#c89040`).
+- `drawDirectory(layout)` draws in style A colours (title `#f0d080`, rows `#e0c890`, background `#2a1a10`, border `#c89040`). `drawSign` and the rotunda and aisle sign text are unchanged.
 
 - [ ] **Step 1:** Compute each wing's aisles once and share them between its rotunda sign and its wing build. (`planAisles` hangs pictures as a side effect: calling it twice per wing would hang them twice.)
 - [ ] **Step 2:** Change the drawing in `labels.js` and the sign/portal sites in `museum.js` per the Interfaces. The board keeps its `DIRECTORY_ROWS` shortening; its `read.lines` carries the full list.
 - [ ] **Step 3:** Run `npm test` and `npx vite build`. Expected: all pass, build succeeds.
-- [ ] **Step 4:** Browser check (dev server, `?article=Tea` and the article with the longest section name you can find, e.g. one with a section over 40 characters): rotunda sign, board and subsection signs match the mockup's style A; text fits and is readable; a "(cont.)" sign says "N more rooms". Take before/after screenshots of all three for the user.
-- [ ] **Step 5:** Commit: "Signs: one dark-and-gold style with room counts".
+- [ ] **Step 4:** Browser check (dev server, `?article=Tea`): the board matches the mockup's style A and its text is readable; the rotunda and subsection signs still show only their names; each sign's `read` info has the right counts. Take before/after screenshots of the board for the user.
+- [ ] **Step 5:** Commit: "Signs: dark-and-gold wing board; counts for aiming and E".
 
 Canvas drawing can't run under Node's test runner (no canvas); the browser check is this task's verification. Ledger that as a ruling.
 
@@ -104,7 +106,8 @@ Canvas drawing can't run under Node's test runner (no canvas); the browser check
 **Interfaces:**
 - Consumes: Task 2's sign and portal `read` shapes; Task 4's back-door shape `{ kind: 'door', back: true, title, here: string, block?: Block }` (`here` = the current article, the link to highlight).
 - Produces: E window content:
-  - sign: kicker `info.kicker`, heading `info.title`, one `<p>` per line in `info.lines`; target box action `'[E] see what's here'`.
+  - sign, aiming box: kicker `info.kicker`, title `info.title`, action `info.hover`, plus `' · [E] see the list'` when `info.lines.length > 1`.
+  - sign, E window: kicker `info.kicker`, heading `info.title`, one `<p>` per line in `info.lines`.
   - back door: kicker `'Back door'`, heading `info.title`; if `info.block`, the paragraph with links, `info.here` highlighted as `link current`; otherwise one line `'Walk through to go back to <title>.'`; target action `'[E] see where you came in'`.
   - portal: kicker `'Portal'`, heading `'Back to the rotunda'`, line `"You'll come out in front of the <section> doorway."`; target action `'[E] see where this leads'`.
 
@@ -115,6 +118,15 @@ test('sign E shows the counts and every subsection', () => {
   reader.open({ kind: 'sign', kicker: 'Wing 4', title: 'Cultivation and harvesting', lines: ['3 subsections · 6 rooms', 'Cultivation · 3 rooms', 'Harvesting · 2 rooms', 'Pests · 1 room'] });
   assert.equal(text('.reader-kicker'), 'Wing 4');
   assert.deepEqual(paragraphs(), ['3 subsections · 6 rooms', 'Cultivation · 3 rooms', 'Harvesting · 2 rooms', 'Pests · 1 room']);
+});
+test('aiming at a rotunda sign shows the counts and offers the list', () => {
+  reader.showTarget({ kind: 'sign', kicker: 'Wing 4', title: 'Cultivation and harvesting', hover: '3 subsections · 6 rooms', lines: ['3 subsections · 6 rooms', 'Cultivation · 3 rooms'] });
+  assert.equal(text('.target-action'), '3 subsections · 6 rooms · [E] see the list');
+});
+test('aiming at a subsection sign shows its section and rooms', () => {
+  reader.showTarget({ kind: 'sign', kicker: '4. Cultivation and harvesting', title: 'Harvesting', hover: '2 rooms', lines: ['2 rooms'] });
+  assert.equal(text('.target-kicker'), '4. Cultivation and harvesting');
+  assert.equal(text('.target-action'), '2 rooms');
 });
 test('back door E shows the sentence you came in by, this article highlighted', () => {
   reader.open({ kind: 'door', back: true, title: 'Tea', here: 'Sri Lanka', block: { segments: [{ text: 'Grown in ' }, { text: 'Sri Lanka', link: 'Sri Lanka' }, { text: '.' }] } });
@@ -136,6 +148,7 @@ test('a door still shows its own sentence with its target highlighted', () => {
 ```
 
 - [ ] **Step 2:** Run `node --test test/reader.test.js`. Expected: the sign, back-door and portal tests FAIL; the door test passes.
+- [ ] **Step 2b:** After Step 4, browser check the aiming box on a rotunda sign, the board and a subsection sign, including the longest section name you can find (over 40 characters): nothing overlaps or runs off screen.
 - [ ] **Step 3:** Implement in `reader.js` per the Interfaces (text always added as plain text, never HTML).
 - [ ] **Step 4:** Run `npm test`. Expected: all pass.
 - [ ] **Step 5:** Commit: "Reader: E on signs, back doors and portals".

@@ -38,15 +38,23 @@ already on the walls.
 1. **One sign style, "A: dark and gold"** (chosen from mockups), for the
    rotunda sign above each wing's doorway, the wing board (directory) and
    the subsection signs in the central halls: background `#2a1a10`, border
-   `#c89040`, title `#f0d080`, counts and rows a lighter gold (`#e0c890`).
+   `#c89040`, title `#f0d080`, rows a lighter gold (`#e0c890`).
    Everything that helps you find your way (doors, signs, board) is dark and
    gold; cream stays only for the article's own text (paragraph panels).
-   - Rotunda sign: the section name ("4. Cultivation and harvesting") and a
-     count line ("3 subsections · 6 rooms"). A wing whose only subsection
-     has its own name says just its room count ("6 rooms").
-   - Wing board: same content as today, restyled.
-   - Subsection sign: the name and a count line ("2 rooms").
-2. **E window for signs**, same information in the same order as the sign:
+   **Three levels of detail** (user's change, 2026-12-04): the 3D sign shows
+   only a name; aiming at it (the box in the lower-left corner) adds the
+   counts; E shows everything.
+   - **Rotunda sign.** In 3D: only the number and name ("4. Cultivation and
+     harvesting"), as today. Aiming: the count line ("3 subsections ·
+     6 rooms"; a wing whose only subsection has its own name says just
+     "6 rooms"). E: everything on the wing board.
+   - **Wing board.** Same content as today (title, then each subsection and
+     its room count), restyled dark and gold. Aiming and E: the same as the
+     rotunda sign.
+   - **Subsection sign.** In 3D: only the subsection name, as today. Aiming:
+     the section it belongs to and its room count ("2 rooms"; a "(cont.)"
+     sign says "2 more rooms"). E: the same information as aiming.
+2. **E window for signs:**
    - Rotunda sign and wing board: kicker "Wing 4", heading the section name,
      then the count line, then every subsection with its room count (the
      full list, even where the board shortens it to "… and N more").
