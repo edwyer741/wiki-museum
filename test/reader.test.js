@@ -55,3 +55,17 @@ test('a door still shows its own sentence with its target highlighted', () => {
   reader.open({ kind: 'door', title: 'Sri Lanka', section: 'History', block: { segments: [{ text: 'Grown in ' }, { text: 'Sri Lanka', link: 'Sri Lanka' }] } });
   assert.equal(document.querySelector('.reader-body .link.current').textContent, 'Sri Lanka');
 });
+
+test('opening and closing report once', () => {
+  reader.close();
+  let opened = 0;
+  let closed = 0;
+  reader.onOpen = () => opened++;
+  reader.onClose = () => closed++;
+  reader.open({ kind: 'sign', kicker: 'Wing 1', title: 'History', hover: '1 room', lines: ['1 room'] });
+  assert.equal(opened, 1);
+  reader.close();
+  assert.equal(closed, 1);
+  reader.close();
+  assert.equal(closed, 1);
+});

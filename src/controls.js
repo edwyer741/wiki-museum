@@ -2,8 +2,12 @@
 // Sprint is a toggle: tap Shift and you sprint for as long as you keep
 // moving; stop, and the next sprint needs another tap.
 //
+// onStep is called on each footstep (for the footstep sound).
+//
 // The browser's "Pointer Lock" feature hides the cursor and sends raw mouse
 // movement, which is how browser games do mouse-look.
+
+import { stepsCrossed } from './sound-logic.js';
 
 const EYE_HEIGHT = 1.6; // meters
 const WALK_SPEED = 3.5; // meters per second
@@ -11,6 +15,7 @@ const SPRINT_SPEED = 7;
 const PLAYER_RADIUS = 0.35; // how close you can get to walls
 const MOUSE_SENSITIVITY = 0.0022;
 const MAX_STEP = 0.15; // move in small steps so you can't skip through walls
+const MOVED = 0.001; // meters: less than this (pushing into a wall) isn't walking
 
 export class PlayerControls {
   constructor(camera, canvas) {
@@ -27,6 +32,7 @@ export class PlayerControls {
     this.wasMoving = false;
     this.locked = false;
     this.frozen = false; // true while traveling between articles
+    this.onStep = null; // called on each footstep
 
     camera.rotation.order = 'YXZ'; // turn left/right first, then tilt up/down
 
@@ -109,6 +115,7 @@ export class PlayerControls {
       const dx = ((-sin * forward + cos * strafe) / len) * speed * dt;
       const dz = ((-cos * forward - sin * strafe) / len) * speed * dt;
 
+      const [x0, z0, bob0] = [this.x, this.z, this.bobTime];
       const steps = Math.ceil(Math.hypot(dx, dz) / MAX_STEP);
       for (let i = 0; i < steps; i++) {
         this.x += dx / steps;
@@ -116,6 +123,10 @@ export class PlayerControls {
         this.resolveCollisions(); // slide along walls instead of sticking
       }
       this.bobTime += dt * (sprinting ? 14 : 9);
+      // A footstep on each half bob, if you actually got somewhere.
+      if (Math.hypot(this.x - x0, this.z - z0) > MOVED) {
+        for (let i = stepsCrossed(bob0, this.bobTime); i > 0; i--) this.onStep?.();
+      }
     }
     // Stopping (or pausing, or going through a door) ends the sprint.
     if (this.wasMoving && !moving) this.sprintOn = false;

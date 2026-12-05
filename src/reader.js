@@ -31,6 +31,8 @@ export class Reader {
     this.heading = this.overlay.querySelector('h2');
     this.body = this.overlay.querySelector('.reader-body');
     this.foot = this.overlay.querySelector('.reader-foot');
+    this.onOpen = null; // called when the reader opens (for its sound)
+    this.onClose = null; // called when an open reader closes
 
     document.addEventListener('keydown', (e) => {
       if (e.code !== 'KeyE' || e.repeat || !controls.locked) return;
@@ -146,6 +148,7 @@ export class Reader {
       this.body.append(p);
     }
     this.overlay.classList.remove('hidden');
+    this.onOpen?.();
   }
 
   // One paragraph per line, as plain text.
@@ -179,6 +182,8 @@ export class Reader {
   }
 
   close() {
+    if (!this.isOpen) return;
     this.overlay.classList.add('hidden');
+    this.onClose?.();
   }
 }

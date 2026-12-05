@@ -78,3 +78,37 @@ test('pausing ends the sprint', () => {
   key('keydown', 'KeyW');
   assert.equal(stepDistance(p), WALK);
 });
+
+// Footsteps: count onStep over ten 0.1 s frames.
+function stepsOver(p, frames = 10) {
+  let n = 0;
+  p.onStep = () => n++;
+  for (let i = 0; i < frames; i++) p.update(0.1);
+  return n;
+}
+test('a step every half bob while walking', () => {
+  const p = player();
+  key('keydown', 'KeyW');
+  assert.equal(stepsOver(p), 2);
+  key('keyup', 'KeyW');
+  const q = player();
+  key('keydown', 'KeyW');
+  key('keydown', 'ShiftLeft');
+  key('keyup', 'ShiftLeft');
+  assert.equal(stepsOver(q), 4);
+  key('keyup', 'KeyW');
+});
+test('no steps while frozen', () => {
+  const p = player();
+  p.frozen = true;
+  key('keydown', 'KeyW');
+  assert.equal(stepsOver(p), 0);
+  key('keyup', 'KeyW');
+});
+test('no steps while pushing into a wall', () => {
+  const p = player();
+  p.colliders = [{ ax: -5, az: -0.45, bx: 5, bz: -0.45, r: 0.05 }];
+  key('keydown', 'KeyW');
+  assert.equal(stepsOver(p), 0);
+  key('keyup', 'KeyW');
+});
