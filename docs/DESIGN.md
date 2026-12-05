@@ -478,6 +478,11 @@ kept reasonable (no request floods).
    volumes for sound effects and music); (4) the minimap, as an experiment.
    - **Section signs and E everywhere** ✓ (see 4 and 5;
      `docs/superpowers/specs/2026-12-04-signs-and-e-design.md`)
+   - **Pause, start and win screens redesign** ✓ (bigger text, the HUD kept
+     on while paused, the route tracker at the top with the trip count,
+     CLICK TO RESUME, the sound box (always muted at open), trips beside the
+     time on the win screen, and "Back to race setup" that asks first;
+     `docs/superpowers/specs/2026-12-04-pause-and-start-screens-design.md`)
    - **From playtests:**
      - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
        stopping ends it.

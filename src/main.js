@@ -138,7 +138,25 @@ function showPath() {
     raceStatus.classList.add('hidden');
     leaveRace.classList.add('hidden');
   }
+  placeTracker();
 }
+
+// The route tracker sits at the very top of the pause screen, unless the
+// HUD (a long article name, a small window) leaves no room beside it: then
+// it moves to just below the HUD. The centered column moves down to stay
+// clear of it either way.
+const GAP = 16;
+function placeTracker() {
+  pathText.style.top = `${GAP}px`;
+  const hudBox = document.getElementById('hud');
+  if (!hudBox.classList.contains('hidden')) {
+    const h = hudBox.getBoundingClientRect();
+    if (pathText.getBoundingClientRect().left < h.right + GAP) pathText.style.top = `${h.bottom + GAP}px`;
+  }
+  const below = pathText.classList.contains('hidden') ? GAP : pathText.getBoundingClientRect().bottom + GAP;
+  startScreen.style.paddingTop = `${below}px`;
+}
+window.addEventListener('resize', placeTracker);
 
 // The pause screen's race clock (the goal is in the HUD). The clock never
 // stops, so it keeps counting while the pause screen is open.

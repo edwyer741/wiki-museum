@@ -18,18 +18,24 @@ body {
   image-rendering: pixelated;
 }
 
+/* Stacking, bottom to top: the pause/start screen, the HUD (it stays on,
+   undimmed, while paused), the win screen, the reader, the fade. */
 #start-screen {
   position: fixed;
   inset: 0;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   background: rgba(10, 6, 14, 0.75);
   cursor: pointer;
   text-align: center;
-  padding: 16px;
+  /* Room at the bottom for the credit; main.js sets the top room to clear
+     the route tracker. */
+  padding: 16px 16px 56px;
+  font-size: 21px;
 }
 
 .hidden {
@@ -41,8 +47,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: min(560px, 100%);
+  gap: 12px;
+  width: min(720px, 100%);
   margin: 8px 0;
   cursor: default;
 }
@@ -57,17 +63,17 @@ body {
 }
 
 .setup-row label {
-  width: 56px;
+  width: 72px;
   text-align: right;
   color: #c89040;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 14px;
+  font-size: 18px;
 }
 
 #start-screen .level {
-  padding: 6px 10px;
-  font-size: 14px;
+  padding: 8px 13px;
+  font-size: 18px;
   opacity: 0.6;
 }
 
@@ -78,19 +84,19 @@ body {
 }
 
 #start-screen .dice {
-  padding: 6px 10px;
+  padding: 8px 13px;
 }
 
 #race-stats {
   margin: 4px 0 0;
-  font-size: 18px;
+  font-size: 23px;
   color: #fff4d8;
   min-height: 1.3em;
 }
 
 #setup-note {
   margin: 0;
-  font-size: 14px;
+  font-size: 18px;
   color: #f0a070;
 }
 
@@ -101,12 +107,12 @@ body {
 
 #start-race {
   font-weight: bold;
-  padding: 10px 22px !important;
+  padding: 13px 28px !important;
 }
 
 #race-status {
   margin: 0;
-  font-size: 20px;
+  font-size: 26px;
   color: #fff4d8;
 }
 
@@ -116,15 +122,15 @@ body {
 
 .small {
   margin: 0;
-  font-size: 12px;
+  font-size: 15px;
   opacity: 0.6;
 }
 
 #start-screen input,
 #start-screen button {
   font: inherit;
-  font-size: 16px;
-  padding: 8px 10px;
+  font-size: 20px;
+  padding: 10px 13px;
   border: 2px solid #c89040;
   background: #1a1018;
   color: #f0d080;
@@ -141,8 +147,12 @@ body {
 
 /* The articles visited so far, as a framed trail on the pause screen. */
 #path {
-  width: min(640px, 100%);
-  margin: 8px 0;
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 32px));
   padding: 12px 16px;
   background: rgba(10, 6, 14, 0.85);
   border: 2px solid #c89040;
@@ -150,7 +160,7 @@ body {
 }
 
 .path-heading {
-  font-size: 12px;
+  font-size: 15px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #c89040;
@@ -175,7 +185,7 @@ body {
   align-items: center;
   gap: 4px;
   font-family: Arial, sans-serif;
-  font-size: 16px;
+  font-size: 20px;
   color: #e8dcc0;
 }
 
@@ -210,6 +220,7 @@ body {
 #transition {
   position: fixed;
   inset: 0;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -241,8 +252,14 @@ body {
 }
 
 .credit {
-  font-size: 12px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  margin: 0;
+  font-size: 14px;
   opacity: 0.6;
+  text-align: center;
 }
 
 .credit a {
@@ -268,6 +285,7 @@ body {
 /* Where you are: the article, and the section (wing) you're in. */
 #hud {
   position: fixed;
+  z-index: 20;
   left: 16px;
   top: 16px;
   max-width: calc(100vw - 32px);
@@ -303,6 +321,7 @@ body {
 #win {
   position: fixed;
   inset: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -334,13 +353,28 @@ body {
   text-shadow: 3px 3px 0 #602010;
 }
 
-.win-time {
-  margin-top: 8px;
-  font-size: 40px;
+/* Time and trips side by side: the two numbers players compare. */
+.win-stats {
+  display: flex;
+  justify-content: center;
+  gap: 56px;
+  margin: 12px 0 4px;
+}
+
+.win-time,
+.win-trip-count {
+  font-size: 48px;
   color: #fff4d8;
 }
 
-.win-trips {
+.win-stat-label {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #c89040;
+}
+
+.win-shortest-count {
   font-size: 18px;
 }
 
@@ -355,10 +389,19 @@ body {
   margin-top: 8px;
 }
 
-#win button,
-#leave-race {
+#win button {
   font: inherit;
   font-size: 16px;
+  padding: 8px 14px;
+  border: 2px solid #c89040;
+  background: #1a1018;
+  color: #f0d080;
+  cursor: pointer;
+}
+
+#leave-race {
+  font: inherit;
+  font-size: 20px;
   padding: 8px 14px;
   border: 2px solid #c89040;
   background: #1a1018;
@@ -406,6 +449,7 @@ body {
 #reader {
   position: fixed;
   inset: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -490,7 +534,7 @@ body {
 }
 
 #start-screen h1 {
-  font-size: clamp(32px, 8vw, 72px);
+  font-size: clamp(36px, 9vw, 80px);
   letter-spacing: 0.15em;
   margin: 0;
   color: #f0c060;
@@ -509,5 +553,113 @@ body {
 
 .hint {
   opacity: 0.7;
-  font-size: 14px;
+  font-size: 18px;
+}
+
+#enter {
+  margin: 8px 0 0;
+  font-size: 30px;
+  color: #f0d080;
+}
+
+/* The sound box, bottom-right: a bit smaller than the rest of the screen. */
+#sound-box {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(10, 6, 14, 0.85);
+  border: 2px solid #c89040;
+  font-size: 15px;
+  text-align: left;
+  cursor: default;
+}
+
+#sound-box #mute {
+  align-self: flex-start;
+  font-size: 16px;
+  padding: 4px 10px;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.volume-name {
+  width: 52px;
+  color: #c89040;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* An ordinary slider: a thin line and a round handle, in gold. */
+#start-screen .volume input {
+  flex: none;
+  width: 120px;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: #f0d080;
+  cursor: pointer;
+}
+
+.volume .pct {
+  width: 40px;
+  text-align: right;
+}
+
+/* Muted: the sliders keep their places but grey out. */
+#sound-box.muted .volume input {
+  accent-color: #6a5030;
+  opacity: 0.6;
+}
+
+#sound-box.muted .pct {
+  opacity: 0.5;
+}
+
+/* "Leave this race?" over the pause screen. */
+#leave-box {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: default;
+}
+
+.leave-panel {
+  padding: 28px 40px;
+  background: #140e18;
+  border: 2px solid #c89040;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
+}
+
+.leave-title {
+  font-size: 30px;
+  color: #f0d080;
+}
+
+.leave-line {
+  margin: 10px 0 24px;
+  font-size: 20px;
+}
+
+.leave-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* The safe choice stands out. */
+#start-screen #leave-cancel {
+  background: #f0d080;
+  color: #1a1018;
 }
