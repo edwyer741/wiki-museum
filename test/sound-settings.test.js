@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSoundSettings, snapVolume } from '../src/sound-settings.js';
+import { createSoundSettings, snapVolume, rememberSoundOn } from '../src/sound-settings.js';
 
 function fakeStorage() {
   const m = new Map();
@@ -66,4 +66,24 @@ test('onChange fires', () => {
   s.setMuted(false);
   s.setVolume('sfx', 20);
   assert.equal(calls, 2);
+});
+
+test('sound stays on after a reload the game asked for', () => {
+  const session = fakeStorage();
+  rememberSoundOn(session, { muted: false });
+  assert.equal(createSoundSettings(fakeStorage(), session).muted, false);
+});
+test('the note is used once', () => {
+  const session = fakeStorage();
+  rememberSoundOn(session, { muted: false });
+  createSoundSettings(fakeStorage(), session);
+  assert.equal(createSoundSettings(fakeStorage(), session).muted, true);
+});
+test('muted sound leaves no note', () => {
+  const session = fakeStorage();
+  rememberSoundOn(session, { muted: true });
+  assert.equal(createSoundSettings(fakeStorage(), session).muted, true);
+});
+test('without a session it opens muted as before', () => {
+  assert.equal(createSoundSettings(fakeStorage()).muted, true);
 });
