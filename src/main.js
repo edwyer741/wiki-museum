@@ -357,8 +357,8 @@ document.getElementById('keep-exploring').addEventListener('click', () => {
   winScreen.classList.add('hidden');
   history.replaceState(null, '', `?${new URLSearchParams({ article: museum.title })}`);
   save();
+  startScreen.classList.remove('hidden'); // shown first: showPath measures it
   showPath();
-  startScreen.classList.remove('hidden');
 });
 
 // --- Surviving a refresh ---------------------------------------------------
@@ -462,11 +462,19 @@ function updateHud() {
   const article = museum?.title ?? '';
   const section = museum?.section ?? 'Rotunda';
   const goal = run && !run.finished ? `Goal: ${run.race.goal}` : '';
+  const changed = hudArticle.textContent !== article || hudSection.textContent !== section
+    || hudGoal.textContent !== goal;
   if (hudArticle.textContent !== article) hudArticle.textContent = article;
   if (hudSection.textContent !== section) hudSection.textContent = section;
   if (hudGoal.textContent !== goal) hudGoal.textContent = goal;
   hudGoal.classList.toggle('hidden', !goal);
+  // The HUD's size decides where the pause screen's route tracker goes
+  // (after a refresh, the HUD fills in only after the tracker was placed).
+  const shown = !hud.classList.contains('hidden');
+  if ((changed || shown !== hudWasShown) && !startScreen.classList.contains('hidden')) placeTracker();
+  hudWasShown = shown;
 }
+let hudWasShown = false;
 
 function step(dt) {
   player.update(dt);
