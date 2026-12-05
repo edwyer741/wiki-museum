@@ -227,10 +227,16 @@ layout only needs its own planning and building functions (see
   all), separated by two walls with gaps on alternate sides, so you weave
   through. No line of sight passes both gaps, so the wing can never be
   seen from the rotunda; that's what hides the swap. The chambers preview
-  the wing: its pictures on the walls, and a directory sign listing its
-  subsections and how many rooms each has. Its title matches the rotunda
-  sign ("3. History") in large letters; a wing with no subsections just
-  says how many rooms it has.
+  the wing: its pictures on the walls, and a directory sign (the "wing
+  board") listing its subsections and how many rooms each has. Its title
+  matches the rotunda sign ("3. History") in large letters; a wing with no
+  subsections just says how many rooms it has.
+- **Sign style** (Milestone 6): everything that helps you find your way
+  (door plaques, the rotunda signs, the wing boards, the subsection signs)
+  is dark brown with gold letters; cream is only for the article's own text
+  (the paragraph panels). The rotunda sign and the subsection signs show
+  only a name; aiming at them adds their size, and E shows everything
+  (see 5).
 - Rules that keep the trick working: a wing must stay entirely beyond its
   hallway (never overlapping the rotunda or any hallway), and nothing may
   ever give a view into two wings at once.
@@ -272,6 +278,18 @@ resolution, so the screen helps:
 - **Close-up reading (E key).** Pressing E opens a sharp 2D window with the
   full paragraph, with link words in blue. For a door, it shows the paragraph
   the link comes from, with that link highlighted.
+- **E everywhere** (Milestone 6). E gives context about where you are,
+  never where a door leads:
+
+  | You aim at | The box shows | E shows |
+  |---|---|---|
+  | A door | Its title | The sentence where the link appears |
+  | A paragraph panel | The paragraph's start | The whole paragraph |
+  | A picture | Its caption | The full image, caption and credit |
+  | A rotunda sign or wing board | "Wing 4", the name, "3 subsections · 6 rooms" | The counts and every subsection with its rooms |
+  | A subsection sign | Its section, its name, "2 rooms" ("2 more rooms" after a "(cont.)") | The same |
+  | The back door | Where it goes | The sentence in the previous article where you took the door, with that link highlighted (kept through a refresh) |
+  | A portal | "Back to the rotunda" | Which doorway you come out in front of |
 - In the world, stands show the start of their paragraph and door plaques
   show titles. Playtesting: players like seeing the text on the walls, even
   though it's only readable up close.
@@ -448,10 +466,16 @@ kept reasonable (no request floods).
    - **Setup screen**, HUD goal line, pause and win screens, refresh-safe ✓
    - **Game online** on GitHub Pages ✓
 6. **Polish.** Full PS1 effects, sound, a minimap of the current article.
+   Projects, in order (chosen 2026-12-04): (1) section signs and E
+   everywhere, with the small race fixes; (2) a redesign of the HUD, pause
+   screen and start screen; (3) opt-in sound (the game opens muted; separate
+   volumes for sound effects and music); (4) the minimap, as an experiment.
+   - **Section signs and E everywhere** ✓ (see 4 and 5;
+     `docs/superpowers/specs/2026-12-04-signs-and-e-design.md`)
    - **From playtests:**
      - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
        stopping ends it.
-   - **Small race fixes** (from the Milestone 5 final review; rare, none
+   - **Small race fixes** ✓ (from the Milestone 5 final review; rare, none
      affect normal play):
      - A goal renamed on Wikipedia after the map was built can't be reached.
        Fix: at race start, look up the goal's current title and accept both.
@@ -470,8 +494,8 @@ kept reasonable (no request floods).
 ## 10. Open questions
 
 - Are infobox links included? (Currently: no.)
-- A minimap to help orient players in big articles: planned for a later
-  milestone. What should it show (wings only, or rooms and doors too)?
+- A minimap to help orient players in big articles: Milestone 6, as an
+  experiment only (the user expects it adds clutter for little help).
 - Should different articles use different aisle layouts (see 3.3)?
 - Big wings (e.g. "United States > History") have dozens of aisles. Is that
   fun to explore, or too much walking?
