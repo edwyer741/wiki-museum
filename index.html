@@ -86,6 +86,37 @@
         Article text from <a id="source-link" href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>,
         available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
       </p>
+
+      <!-- Sound: always muted when the game opens (sound-settings.js). -->
+      <div id="sound-box" class="muted">
+        <button type="button" id="mute">🔇 Sound off</button>
+        <label class="volume">
+          <span class="volume-name">SFX</span>
+          <input type="range" id="sfx-volume" min="0" max="100" step="20" value="60" list="volume-stops" />
+          <span class="pct">60%</span>
+        </label>
+        <label class="volume">
+          <span class="volume-name">Music</span>
+          <input type="range" id="music-volume" min="0" max="100" step="20" value="40" list="volume-stops" />
+          <span class="pct">40%</span>
+        </label>
+        <datalist id="volume-stops">
+          <option value="0"></option><option value="20"></option><option value="40"></option>
+          <option value="60"></option><option value="80"></option><option value="100"></option>
+        </datalist>
+      </div>
+
+      <!-- "Back to race setup" asks first. -->
+      <div id="leave-box" class="hidden" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+        <div class="leave-panel">
+          <div class="leave-title" id="leave-title"></div>
+          <p class="leave-line"></p>
+          <div class="leave-buttons">
+            <button type="button" id="leave-confirm">Leave race</button>
+            <button type="button" id="leave-cancel">Keep racing</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- You reached the goal. -->
@@ -93,8 +124,17 @@
       <div class="win-box">
         <div class="win-kicker">You made it to</div>
         <div class="win-title"></div>
-        <div class="win-time"></div>
-        <p class="win-trips"></p>
+        <div class="win-stats">
+          <div class="win-stat">
+            <div class="win-time"></div>
+            <div class="win-stat-label">time</div>
+          </div>
+          <div class="win-stat">
+            <div class="win-trip-count"></div>
+            <div class="win-stat-label">trips</div>
+          </div>
+        </div>
+        <p class="win-shortest-count hidden"></p>
         <div class="path-heading">Your route</div>
         <ol class="path-list win-route"></ol>
         <div class="win-shortest hidden">
@@ -106,6 +146,10 @@
           <button type="button" id="keep-exploring">Keep exploring</button>
         </div>
       </div>
+      <p class="credit">
+        Article text from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>,
+        available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+      </p>
     </div>
 
     <script type="module" src="/src/main.js"></script>
