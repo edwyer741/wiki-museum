@@ -31,14 +31,14 @@ export function loopStartAt(duration) {
 
 // How loud each sound is within its channel. Footsteps play all the time,
 // so they're quiet; the hum should barely be heard. Tuned by ear with the
-// owner (2026-12-05): the reader closing and the music were turned down.
+// owner (2026-12-05): the reader closing and the music were turned down twice.
 export const LEVELS = {
   step: 0.35,
   door: 0.8,
   readerOpen: 0.8,
-  readerClose: 0.55,
+  readerClose: 0.44,
   finish: 1,
   click: 0.6,
   hum: 0.12,
-  music: 0.45, // the music channel, under its slider
+  music: 0.36, // the music channel, under its slider
 };
