@@ -1,4 +1,6 @@
 // First-person controls: WASD to walk, mouse to look, Shift to sprint.
+// Sprint is a toggle: tap Shift and you sprint for as long as you keep
+// moving; stop, and the next sprint needs another tap.
 //
 // The browser's "Pointer Lock" feature hides the cursor and sends raw mouse
 // movement, which is how browser games do mouse-look.
@@ -21,12 +23,17 @@ export class PlayerControls {
     this.pitch = 0; // up/down look angle
     this.keys = new Set();
     this.bobTime = 0;
+    this.sprintOn = false; // Shift was tapped and you haven't stopped since
+    this.wasMoving = false;
     this.locked = false;
     this.frozen = false; // true while traveling between articles
 
     camera.rotation.order = 'YXZ'; // turn left/right first, then tilt up/down
 
-    document.addEventListener('keydown', (e) => this.keys.add(e.code));
+    document.addEventListener('keydown', (e) => {
+      this.keys.add(e.code);
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) this.sprintOn = true;
+    });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
 
@@ -93,7 +100,7 @@ export class PlayerControls {
 
     const moving = forward !== 0 || strafe !== 0;
     if (moving) {
-      const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const sprinting = this.sprintOn;
       const speed = sprinting ? SPRINT_SPEED : WALK_SPEED;
       // Turn "forward/sideways" input into a world direction using the yaw.
       const len = Math.hypot(forward, strafe);
@@ -110,6 +117,9 @@ export class PlayerControls {
       }
       this.bobTime += dt * (sprinting ? 14 : 9);
     }
+    // Stopping (or pausing, or going through a door) ends the sprint.
+    if (this.wasMoving && !moving) this.sprintOn = false;
+    this.wasMoving = moving;
 
     // A small up-and-down head bob while walking.
     const bob = moving ? Math.sin(this.bobTime) * 0.05 : 0;

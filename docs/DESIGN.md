@@ -32,7 +32,7 @@ toward exploring — as long as the player always feels oriented.
   Negative space is fine: walls stay quiet, with no decorative objects that
   would pull focus from the article.
 - First-person view. **WASD** to move, **mouse** to look (browser Pointer Lock).
-  Shift to sprint.
+  Tap Shift to sprint: it stays on while you keep moving, and stopping ends it.
 - Desktop only (keyboard and mouse). Phones and tablets aren't supported.
 
 ## 3. Article → museum layout
