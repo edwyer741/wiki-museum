@@ -40,5 +40,5 @@ export const LEVELS = {
   finish: 1,
   click: 0.6,
   hum: 0.12,
-  music: 0.36, // the music channel, under its slider
+  music: 0.2, // the music channel, under its slider
 };
