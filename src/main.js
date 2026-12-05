@@ -416,7 +416,7 @@ frame();
 if (import.meta.env.DEV) {
   window.player = player;
   window.getMuseum = () => museum;
-  window.debug = { renderer, scene, camera, reader, path, travel, getRun: () => run };
+  window.debug = { renderer, scene, camera, reader, path, travel, player, getRun: () => run, getMuseum: () => museum };
   // Runs n frames immediately (for tests where the page isn't on screen).
   window.debug.step = (n = 1, dt = 1 / 60) => {
     for (let i = 0; i < n; i++) step(dt);

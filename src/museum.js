@@ -50,6 +50,7 @@ import {
   LabelSet, drawSign, drawPanel, panelSize, wrapText, loadPicture, PANEL, PANEL_LINES,
   directoryLayout, drawDirectory,
 } from './labels.js';
+import { sectionSummary, aisleCountLine } from './signs.js';
 
 const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
@@ -699,7 +700,7 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
   frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + H) / 2, mid, -s, 0);
   labels.add(sign, () => drawSign(aisle.name));
-  sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
+  sign.userData.read = aisleSignInfo(ctx, aisle);
   readables.push(sign);
 
   let u = 0;
@@ -866,7 +867,7 @@ function buildCabinet(ctx, aisle, s, top, bottom) {
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
   frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + H) / 2, mid, -s, 0);
   labels.add(sign, () => drawSign(aisle.name));
-  sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
+  sign.userData.read = aisleSignInfo(ctx, aisle);
   readables.push(sign);
   frame.wall(wallMat, x(L), top, x(L), bottom, H, colliders);
 
@@ -967,7 +968,7 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   const sign = labelMesh(new THREE.PlaneGeometry(4.4, 1.1));
   frame.place(sign, s * (SPINE - ON_WALL), (LINTEL_Y + WING_H) / 2, mid, -s, 0);
   labels.add(sign, () => drawSign(aisle.name));
-  sign.userData.read = { kind: 'sign', title: aisle.name, section: section.title };
+  sign.userData.read = aisleSignInfo(ctx, aisle);
   readables.push(sign);
   portalWallWithWindows(ctx, x(aisle.length), top, bottom, s, H, HALL_CROSS, HALL_WINDOW_HALF, HALL_WINDOW_TOP);
 
@@ -1046,6 +1047,25 @@ w: 384, h: 154, maxSize: 60 }));
   doors.push({ title: target, back: !!extra.back, x: pos.x, z: pos.z, nx: normal.x, nz: normal.z });
 }
 
+// What aiming at (and pressing E on) a wing's signs shows: the rotunda sign
+// and the wing board give the wing's size, and E lists every subsection.
+function wingSignInfo(section, wingIndex, aisles) {
+  const { countLine, rows } = sectionSummary(aisles, section.title);
+  return {
+    kind: 'sign', kicker: `Wing ${wingIndex + 1}`, title: section.title,
+    hover: countLine, lines: [countLine, ...rows], wing: wingIndex + 1,
+  };
+}
+
+// A subsection's sign: its section, and how many rooms it has.
+function aisleSignInfo(ctx, aisle) {
+  const count = aisleCountLine(aisle);
+  return {
+    kind: 'sign', kicker: `${ctx.wingIndex + 1}. ${ctx.section.title}`, title: aisle.name,
+    hover: count, lines: [count],
+  };
+}
+
 // A portal back to the rotunda, in the wall whose middle is at (wx, wz),
 // facing (nx, nz) (along x or z): a chunky marble arch around a glowing,
 // swirling surface, with a plaque above. Walking in works like a door
@@ -1080,7 +1100,10 @@ function addPortal(ctx, wx, wz, nx, nz) {
   const hit = new THREE.Mesh(shared.portalHitGeo, shared.invisible);
   // In front of the arch, so aiming anywhere at it counts.
   frame.place(hit, sx + nx * 0.75, 0, sz + nz * 0.75, nx, nz);
-  hit.userData.read = { kind: 'portal', title: 'Rotunda' };
+  hit.userData.read = {
+    kind: 'portal', title: 'Rotunda',
+    section: ctx.section ? `${(ctx.wingIndex ?? 0) + 1}. ${ctx.section.title}` : null,
+  };
   readables.push(hit);
 
   const pos = frame.toWorld(sx, sz);
@@ -1232,7 +1255,7 @@ function placeHallBenches(ctx, tops, sides, z0, zEnd) {
 
 function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   const ctx = {
-    frame, section, wallMat, shared,
+    frame, section, wallMat, shared, wingIndex,
     colliders: [], readables: [], labels: new LabelSet(), doors: [],
     surfaces: { floors: [], ceilings: [], holes: [] }, // built with the hallway's
   };
@@ -1368,20 +1391,13 @@ function buildHallway(ctx, apothem) {
   hang(next(), solidB, zB - ON_WALL, 0, -1, CROSS_FIT);
 
   // The directory: the wing's subsections and their sizes, on cross wall B.
-  const counts = new Map();
-  for (const aisle of ctx.aisles) {
-    const name = aisle.name.replace(/ \(cont\.\)$/, '');
-    counts.set(name, (counts.get(name) ?? 0) + aisle.rooms.length);
-  }
-  const rooms = (n) => `${n} room${n === 1 ? '' : 's'}`;
+  const summary = sectionSummary(ctx.aisles, section.title);
   const fit = (text) => {
     const lines = wrapText(text, PANEL.font, PANEL.w - PANEL.pad * 2);
     return lines.length > 1 ? `${lines[0].replace(/\s*\S*$/, '')}…` : lines[0] ?? '';
   };
   // One subsection with the wing's own name: just say how big it is.
-  let rows = [...counts].length === 1 && counts.has(section.title)
-    ? [rooms(counts.get(section.title))]
-    : [...counts].map(([name, n]) => fit(`· ${name} · ${rooms(n)}`));
+  let rows = summary.rows.length ? summary.rows.map((row) => fit(`· ${row}`)) : [summary.countLine];
   if (rows.length > DIRECTORY_ROWS) {
     rows = [...rows.slice(0, DIRECTORY_ROWS - 1), `… and ${rows.length - DIRECTORY_ROWS + 1} more`];
   }
@@ -1391,7 +1407,7 @@ function buildHallway(ctx, apothem) {
   const sign = labelMesh(new THREE.PlaneGeometry(layout.w * scale, layout.h * scale));
   frame.place(sign, solidB, 1.75, zB + ON_WALL, 0, 1);
   labels.add(sign, () => drawDirectory(layout));
-  sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
+  sign.userData.read = wingSignInfo(section, wingIndex, ctx.aisles);
   readables.push(sign);
 }
 
@@ -1467,7 +1483,6 @@ export function buildMuseum(scene, article, options = {}) {
     staticLabels.add(sign, () => drawSign(signText, {
       w: 512, h: Math.round((512 * ROTUNDA_SIGN_H) / signW), maxSize: 72,
     }), 40);
-    sign.userData.read = { kind: 'sign', title: section.title, wing: wingIndex + 1 };
     staticPickables.push(sign);
 
     // The wing itself, hidden until you walk into its hallway.
@@ -1476,6 +1491,7 @@ export function buildMuseum(scene, article, options = {}) {
     const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool, wingIndex);
     roomFrame.group.visible = false;
     rooms.push({ frame, roomFrame, ...room, label: `${wingIndex + 1}. ${section.title}` });
+    sign.userData.read = wingSignInfo(section, wingIndex, room.aisles);
 
     // Hallway out to the wing.
     buildHallway({

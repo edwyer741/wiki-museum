@@ -122,15 +122,17 @@ export function directoryLayout(title, rows) {
   return { w: DIRECTORY.w, h, titleLines, rows };
 }
 
+// Dark and gold, like the doors and the other signs: everything that helps
+// you find your way looks alike (cream is for the article's own text).
 export function drawDirectory({ w, h, titleLines, rows }) {
   const canvas = makeCanvas(w, h);
   const g = canvas.getContext('2d');
-  g.fillStyle = '#ece2c8';
+  g.fillStyle = '#2a1a10';
   g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#6a5030';
+  g.strokeStyle = '#c89040';
   g.lineWidth = 4;
   g.strokeRect(2, 2, w - 4, h - 4);
-  g.fillStyle = '#20160c';
+  g.fillStyle = '#f0d080';
   g.textBaseline = 'top';
   g.textAlign = 'center';
   g.font = DIRECTORY.titleFont;
@@ -139,6 +141,7 @@ export function drawDirectory({ w, h, titleLines, rows }) {
   const single = rows.length === 1;
   g.textAlign = single ? 'center' : 'left';
   g.font = PANEL.font;
+  g.fillStyle = '#e0c890';
   const top = DIRECTORY.pad + titleLines.length * DIRECTORY.titleH + DIRECTORY.gap;
   const x = single ? w / 2 : DIRECTORY.pad;
   rows.forEach((row, i) => g.fillText(row, x, top + i * PANEL.lineH, w - DIRECTORY.pad * 2));
