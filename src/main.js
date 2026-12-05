@@ -170,6 +170,9 @@ function enterMuseum(article, backTo, arriveAtDoor) {
 
   const spot = (arriveAtDoor && museum.spotBeforeDoor(arriveAtDoor)) || museum.spawn;
   player.setPosition(spot.x, spot.z, spot.yaw);
+  // Settle which wing and section you're in now, so a save made before the
+  // next frame (the one right after a door) records the right section.
+  museum.update({ x: spot.x, z: spot.z }, undefined);
 
   statusText.textContent = article.title;
   sourceLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replace(/ /g, '_'))}`;

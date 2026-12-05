@@ -489,6 +489,15 @@ kept reasonable (no request floods).
      - A hand-typed race link with the same start and goal can be started.
      - If the article fails to load while restoring a race after a refresh,
        there's no button: show "Back to race setup".
+   - **Still open** (from the signs-and-E review; rare):
+     - The renamed-goal lookup only runs when a race starts: a refresh in
+       the first moment, or a race restored from an older save, skips it.
+       Fix: look it up again when restoring a run that has none.
+     - The trail saves each door's whole paragraph (pictures' details
+       included). A very long race could fill the tab's storage, and saving
+       would then stop without notice. Fix: keep only the paragraph's text.
+     - An article that fails on the very first load (a mistyped address)
+       leaves no button to go back; reloading the page is the way out.
 7. **Multiplayer.** Lobbies and shared races.
 
 ## 10. Open questions
