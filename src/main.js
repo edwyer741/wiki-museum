@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { ps1Uniforms } from './ps1.js';
-import { fetchArticle } from './wiki.js';
+import { fetchArticle, currentTitle } from './wiki.js';
 import { buildMuseum } from './museum.js';
 import { PlayerControls } from './controls.js';
 import { Reader } from './reader.js';
@@ -140,7 +140,10 @@ function showPath() {
 leaveRace.addEventListener('click', (e) => {
   e.stopPropagation();
   clearState(sessionStorage);
-  location.reload();
+  // In a race, the reload shows the setup with this race filled in.
+  // Otherwise (an article that failed to load) go to an empty setup.
+  if (run) location.reload();
+  else location.href = location.pathname;
 });
 
 // --- Building a museum and traveling --------------------------------------
@@ -214,8 +217,10 @@ async function travel(door) {
       // The real title (after redirects): a door to "Octopi" reaches "Octopus".
       if (isGoal(run, article.title)) finishRace();
       showPath();
-      save();
     }
+    // Saved right away (the fade is still running): a refresh just after a
+    // door keeps the new article and the trip.
+    save(true);
   } catch (err) {
     console.error(err);
     transitionKicker.textContent = "Couldn't open this door";
@@ -266,6 +271,11 @@ async function start(title) {
 function startRace(race) {
   hideSetup();
   run = newRun(race);
+  // If the goal was renamed since the link map was built, its new name counts.
+  const thisRun = run;
+  currentTitle(race.goal).then((title) => {
+    if (title !== race.goal) thisRun.goalNow = title;
+  });
   start(race.start);
 }
 
@@ -322,8 +332,9 @@ function nearestDoors(count = 3) {
   return found.sort((a, b) => a.d - b.d).slice(0, count).map((f) => f.title);
 }
 
-function save() {
-  if (!museum || traveling) return;
+// force: save even mid-travel (only once the new museum is in place).
+function save(force = false) {
+  if (!museum || (traveling && !force)) return;
   saveState(sessionStorage, {
     run,
     explore: !run,
@@ -334,8 +345,8 @@ function save() {
     },
   });
 }
-setInterval(save, 1000);
-addEventListener('pagehide', save);
+setInterval(() => save(), 1000);
+addEventListener('pagehide', () => save());
 
 async function restore(saved) {
   const { spot } = saved;
@@ -368,6 +379,7 @@ async function restore(saved) {
     if (run?.finished) finishRace();
   } catch (err) {
     statusText.textContent = `Couldn't load "${spot.article}": ${err.message}`;
+    leaveRace.classList.remove('hidden'); // a way out: back to the setup
     console.error(err);
   }
 }

@@ -37,6 +37,22 @@ export async function fetchArticle(title) {
   return article;
 }
 
+// An article's title on Wikipedia today: follows a redirect (a renamed
+// article leaves one behind). On any error, the title as given.
+export async function currentTitle(title) {
+  try {
+    const params = new URLSearchParams({
+      action: 'query', titles: title, redirects: '1', format: 'json', formatversion: '2', origin: '*',
+    });
+    const response = await fetch(`${API}?${params}`, { headers: { 'Api-User-Agent': APP_ID } });
+    if (!response.ok) return title;
+    const { query } = await response.json();
+    return query?.redirects?.at(-1)?.to ?? query?.pages?.[0]?.title ?? title;
+  } catch {
+    return title;
+  }
+}
+
 // Looks up each image's author and license, and removes images that aren't
 // freely licensed. Rule: only images hosted on Wikimedia Commons are kept,
 // because Commons only accepts free files. ("Non-free" images, like logos,

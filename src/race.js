@@ -41,8 +41,10 @@ export function makeRaceLink(race, base = ONLINE_URL) {
 
 // --- A run: one player's attempt at a race ------------------------------------
 
+// goalNow: the goal's title on Wikipedia today, if it was renamed after the
+// link map was built (looked up when the race starts).
 export function newRun(race) {
-  return { race, startedAt: null, trips: [], finished: null };
+  return { race, startedAt: null, trips: [], finished: null, goalNow: null };
 }
 
 // The clock starts the first time you step into the start museum.
@@ -62,7 +64,7 @@ export function elapsed(run, now) {
 
 // `loadedTitle` is the article's real title (after redirects), as is the goal.
 export function isGoal(run, loadedTitle) {
-  return loadedTitle === run.race.goal;
+  return loadedTitle === run.race.goal || (run.goalNow != null && loadedTitle === run.goalNow);
 }
 
 export function formatTime(ms) {

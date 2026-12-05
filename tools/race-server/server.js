@@ -8,7 +8,7 @@
 //   /api/random?level=…[&start=…|&goal=…]
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { join, normalize, extname, resolve } from 'node:path';
+import { join, normalize, extname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ratePair } from './search.js';
 import { classify } from './difficulty.js';
@@ -81,7 +81,8 @@ export function createServer(graph, { distDir = 'dist' } = {}) {
       // Anything else: a file of the built game.
       const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).slice(1);
       const file = normalize(join(root, rel));
-      if (!file.startsWith(root)) return json(res, 403, { error: 'Forbidden' });
+      // Inside the game folder only (not a neighbour like "dist-x").
+      if (file !== root && !file.startsWith(root + sep)) return json(res, 403, { error: 'Forbidden' });
       const body = await readFile(file);
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
       res.end(body);

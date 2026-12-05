@@ -65,3 +65,7 @@ test('the race server only listens on this PC (no firewall prompt, not on the ne
   assert.equal(s.address().address, '127.0.0.1');
   s.close();
 });
+
+test('files outside the game folder are refused, even in a folder with a similar name', async () => {
+  assert.equal((await get('/..%2Fsite-x%2Findex.html')).status, 403);
+});

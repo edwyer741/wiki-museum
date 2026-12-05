@@ -26,3 +26,8 @@ test('editing a title switches Start race off until the new pair is measured', a
   startBtn.dispatchEvent(new Event('click'));
   assert.equal(started, null); // never the old Tea → Coffee race
 });
+
+test('start and goal the same: no "don\'t connect" line', async () => {
+  const { statsLine } = await import('../src/setup.js');
+  assert.equal(statsLine({ start: 'Tea', goal: 'Tea', connected: false }), '');
+});

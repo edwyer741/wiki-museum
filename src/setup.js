@@ -33,6 +33,8 @@ export async function findServer() {
 }
 
 export function statsLine(race) {
+  // (The note already says "Start and goal are the same article.")
+  if (race.start && race.start === race.goal) return '';
   if (race.connected === false) return "These articles don't connect";
   if (race.trips == null) return '';
   const trips = `${race.trips} ${race.trips === 1 ? 'trip' : 'trips'}`;
@@ -67,7 +69,7 @@ export function showSetup({ race, info, onStart }) {
   const ready = (r) => {
     current = r;
     stats.textContent = r ? statsLine(r) || ' ' : ' ';
-    const ok = Boolean(r && r.connected !== false && r.start && r.goal);
+    const ok = Boolean(r && r.connected !== false && r.start && r.goal && r.start !== r.goal);
     startBtn.disabled = !ok;
     copyBtn.disabled = !ok || !info;
   };
@@ -82,6 +84,7 @@ export function showSetup({ race, info, onStart }) {
       startInput.value = race.start;
       goalInput.value = race.goal;
       ready(race);
+      if (race.start === race.goal) showNote('Start and goal are the same article.');
       $('map-date').textContent = '';
     } else {
       setup.querySelectorAll('.setup-row').forEach((r) => r.classList.add('hidden'));

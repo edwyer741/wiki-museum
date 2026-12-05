@@ -76,3 +76,9 @@ test('line of sight: a round pillar blocks it', () => {
   assert.equal(lineIsClear(pillar, -2, 0.2, 2, 0.2), false);
   assert.equal(lineIsClear(pillar, -2, 1, 2, 1), true);
 });
+
+test('a goal renamed on Wikipedia since the map was built still counts', () => {
+  assert.equal(isGoal({ race: { goal: 'Old name' }, goalNow: 'New name' }, 'New name'), true);
+  assert.equal(isGoal({ race: { goal: 'Old name' }, goalNow: 'New name' }, 'Old name'), true);
+  assert.equal(isGoal({ race: { goal: 'A' }, goalNow: null }, 'B'), false);
+});
