@@ -147,7 +147,13 @@ leaveRace.addEventListener('click', (e) => {
 
 // Replaces the current museum with one for `article`.
 function enterMuseum(article, backTo, arriveAtDoor) {
-  const next = buildMuseum(scene, article, { backTo });
+  // The back door shows the sentence you came in by: it was saved in the
+  // trail when you took that door. The link to highlight is the door you
+  // took ("Ti plant"), which can differ from this article's title after a
+  // redirect ("Cordyline fruticosa").
+  const backBlock = backTo ? path.at(-2)?.doorBlock : undefined;
+  const backLink = backTo ? path.at(-2)?.door : undefined;
+  const next = buildMuseum(scene, article, { backTo, backBlock, backLink });
   museum?.dispose();
   museum = next;
   museum.onDoor = (door) => travel(door);
@@ -198,6 +204,7 @@ async function travel(door) {
       enterMuseum(article, path.at(-2)?.title, previous.door);
     } else {
       path.at(-1).door = door.title;
+      path.at(-1).doorBlock = door.block ?? undefined;
       path.push({ title: article.title, door: null });
       enterMuseum(article, path.at(-2).title);
     }

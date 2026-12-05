@@ -1044,7 +1044,7 @@ w: 384, h: 154, maxSize: 60 }));
   readables.push(hit);
   const pos = frame.toWorld(x, z);
   const normal = frame.toWorld(nx, nz); // rotating a direction works the same
-  doors.push({ title: target, back: !!extra.back, x: pos.x, z: pos.z, nx: normal.x, nz: normal.z });
+  doors.push({ title: target, back: !!extra.back, block, x: pos.x, z: pos.z, nx: normal.x, nz: normal.z });
 }
 
 // What aiming at (and pressing E on) a wing's signs shows: the rotunda sign
@@ -1412,6 +1412,9 @@ function buildHallway(ctx, apothem) {
 }
 
 // options.backTo: title of the previous article, for a door back to it.
+// options.backBlock: the paragraph in that article where you took the door
+// here (shown when you press E on the back door); options.backLink: that
+// door's title, the link to highlight in it.
 export function buildMuseum(scene, article, options = {}) {
   const root = new THREE.Group();
   scene.add(root);
@@ -1462,7 +1465,9 @@ export function buildMuseum(scene, article, options = {}) {
         const ctx = {
           frame, shared, readables: staticPickables, labels: staticLabels, doors: staticDoors,
         };
-        addDoor(ctx, options.backTo, null, 0, -apothem + ON_WALL, 1, 0, { back: true });
+        addDoor(ctx, options.backTo, options.backBlock ?? null, 0, -apothem + ON_WALL, 1, 0, {
+          back: true, here: options.backLink ?? article.title,
+        });
       }
       continue;
     }
