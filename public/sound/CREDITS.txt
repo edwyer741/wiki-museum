@@ -1,0 +1,24 @@
+Wiki Museum sounds: where each file comes from
+
+music.m4a
+  "Ethereal Relaxation" by Kevin MacLeod (incompetech.com)
+  Licensed under Creative Commons: By Attribution 4.0 (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  Re-encoded smaller (AAC, 64 kb/s).
+
+step-1.mp3, step-2.mp3, step-3.mp3, step-4.mp3, step-5.mp3, step-6.mp3
+  "Footsteps" by GboxMikeFozzy, OpenGameArt.org (CC0)
+  https://opengameart.org/content/footsteps-0
+  Softened, with a short echo added for Wiki Museum.
+
+reader-open.mp3 (bookOpen), reader-close.mp3 (bookPlace1)
+  RPG Audio by Kenney (www.kenney.nl), CC0
+
+click.mp3 (click_001)
+  Interface Sounds by Kenney (www.kenney.nl), CC0
+
+door.mp3, finish.mp3, hum.wav
+  Made for Wiki Museum with ffmpeg (filtered noise and tones). No licence
+  restrictions.
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
