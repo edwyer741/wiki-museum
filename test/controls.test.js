@@ -9,7 +9,8 @@ globalThis.window = { addEventListener: on };
 const { PlayerControls } = await import('../src/controls.js');
 
 const key = (type, code, repeat = false) => handlers[type].forEach((fn) => fn({ code, repeat }));
-const camera = { position: { set() {} }, rotation: { set() {}, order: '' } };
+const camera = { position: { set(x, y) { this.y = y; } }, rotation: { set() {}, order: '' } };
+const mouse = (dx, dy) => handlers.mousemove.forEach((fn) => fn({ movementX: dx, movementY: dy }));
 
 function player() {
   for (const k of Object.keys(handlers)) delete handlers[k];
@@ -111,4 +112,35 @@ test('no steps while pushing into a wall', () => {
   key('keydown', 'KeyW');
   assert.equal(stepsOver(p), 0);
   key('keyup', 'KeyW');
+});
+
+test('sensitivity scales mouse look', () => {
+  const p = player();
+  p.lookScale = 2;
+  mouse(10, 0);
+  assert.ok(Math.abs(p.yaw - -10 * 0.0022 * 2) < 1e-12);
+});
+
+test('invert flips up and down only', () => {
+  const p = player();
+  p.invertY = true;
+  mouse(10, 10);
+  assert.ok(p.pitch > 0);
+  assert.ok(p.yaw < 0);
+});
+
+test('head bob off keeps the camera level but keeps the steps', () => {
+  const p = player();
+  p.headBob = false;
+  key('keydown', 'KeyW');
+  const heights = new Set();
+  let n = 0;
+  p.onStep = () => n++;
+  for (let i = 0; i < 10; i++) {
+    p.update(0.1);
+    heights.add(camera.position.y);
+  }
+  key('keyup', 'KeyW');
+  assert.deepEqual([...heights], [1.6]);
+  assert.equal(n, 2); // as in 'a step every half bob while walking'
 });

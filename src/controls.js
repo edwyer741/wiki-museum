@@ -33,6 +33,11 @@ export class PlayerControls {
     this.locked = false;
     this.frozen = false; // true while traveling between articles
     this.onStep = null; // called on each footstep
+    // Options (options.js): look speed against the old speed, upside-down
+    // mouse, and the head bob.
+    this.lookScale = 1;
+    this.invertY = false;
+    this.headBob = true;
 
     camera.rotation.order = 'YXZ'; // turn left/right first, then tilt up/down
 
@@ -45,8 +50,9 @@ export class PlayerControls {
 
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
-      this.yaw -= e.movementX * MOUSE_SENSITIVITY;
-      this.pitch -= e.movementY * MOUSE_SENSITIVITY;
+      const speed = MOUSE_SENSITIVITY * this.lookScale;
+      this.yaw -= e.movementX * speed;
+      this.pitch -= e.movementY * speed * (this.invertY ? -1 : 1);
       const limit = Math.PI / 2 - 0.05; // don't let the view flip over
       this.pitch = Math.max(-limit, Math.min(limit, this.pitch));
     });
@@ -132,8 +138,9 @@ export class PlayerControls {
     if (this.wasMoving && !moving) this.sprintOn = false;
     this.wasMoving = moving;
 
-    // A small up-and-down head bob while walking.
-    const bob = moving ? Math.sin(this.bobTime) * 0.05 : 0;
+    // A small up-and-down head bob while walking (unless it's turned off:
+    // the footsteps keep its timing either way).
+    const bob = moving && this.headBob ? Math.sin(this.bobTime) * 0.05 : 0;
     this.camera.position.set(this.x, EYE_HEIGHT + bob, this.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
