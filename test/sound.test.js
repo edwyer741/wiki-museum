@@ -119,7 +119,7 @@ test('unmuting starts the mixer at the slider volumes', async () => {
   assert.equal(env.contexts.length, 1);
   const ctx = ctxOf(env);
   assert.equal(master(ctx).gain.value, 1);
-  assert.deepEqual(channels(ctx).map((g) => g.gain.value).sort(), [volumeGain(40), volumeGain(60)].sort());
+  assert.deepEqual(channels(ctx).map((g) => g.gain.value).sort(), [volumeGain(40) * LEVELS.music, volumeGain(60)].sort());
   assert.equal(env.audios.length, 2);
   assert.ok(env.audios.every((a) => a.src.endsWith('music.m4a')));
   assert.equal(playing(env).length, 1);

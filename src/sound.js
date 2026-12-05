@@ -81,7 +81,7 @@ export function createSound(settings, env) {
   function apply() {
     if (!ctx) return;
     master.gain.value = settings.muted ? 0 : 1;
-    musicGain.gain.value = volumeGain(settings.music);
+    musicGain.gain.value = volumeGain(settings.music) * LEVELS.music;
     sfxGain.gain.value = volumeGain(settings.sfx);
     const musicOn = !settings.muted && settings.music > 0;
     if (musicOn && !music) startMusic();

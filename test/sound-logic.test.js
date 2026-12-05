@@ -35,3 +35,11 @@ test('footsteps are the quietest effect but the hum', () => {
   assert.ok(LEVELS.step < LEVELS.door);
   assert.ok(LEVELS.hum < LEVELS.step);
 });
+
+test('the reader closes more softly than it opens', () => {
+  assert.ok(LEVELS.readerClose < LEVELS.readerOpen);
+});
+
+test('the music sits well below its slider', () => {
+  assert.ok(LEVELS.music <= 0.5);
+});
