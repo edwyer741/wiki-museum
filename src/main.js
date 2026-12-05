@@ -16,8 +16,9 @@ import { Reader } from './reader.js';
 import { skyTexture, SKY_HORIZON } from './textures.js';
 import {
   readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal,
-  formatTime, saveState, loadState, clearState, spotIsClear, lineIsClear,
+  formatTime, loadState, spotIsClear, lineIsClear,
 } from './race.js';
+import { createSaver } from './saver.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
@@ -139,7 +140,7 @@ function showPath() {
 // "Back to race setup": the race ends; the setup shows this race again.
 leaveRace.addEventListener('click', (e) => {
   e.stopPropagation();
-  clearState(sessionStorage);
+  saver.leave();
   // In a race, the reload shows the setup with this race filled in.
   // Otherwise (an article that failed to load) go to an empty setup.
   if (run) location.reload();
@@ -301,7 +302,7 @@ function finishRace() {
 
 // New race: back to the setup, with this race filled in.
 document.getElementById('new-race').addEventListener('click', () => {
-  clearState(sessionStorage);
+  saver.leave();
   location.reload();
 });
 
@@ -336,17 +337,19 @@ function nearestDoors(count = 3) {
 }
 
 // force: save even mid-travel (only once the new museum is in place).
+// Once the player leaves a race, the saver stops saving (see saver.js).
+const saver = createSaver(sessionStorage, () => ({
+  run,
+  explore: !run,
+  path,
+  spot: {
+    article: museum.title, x: player.x, z: player.z, yaw: player.yaw,
+    section: museum.section, doors: nearestDoors(),
+  },
+}));
 function save(force = false) {
   if (!museum || (traveling && !force)) return;
-  saveState(sessionStorage, {
-    run,
-    explore: !run,
-    path,
-    spot: {
-      article: museum.title, x: player.x, z: player.z, yaw: player.yaw,
-      section: museum.section, doors: nearestDoors(),
-    },
-  });
+  saver.save();
 }
 setInterval(() => save(), 1000);
 addEventListener('pagehide', () => save());
