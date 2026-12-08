@@ -23,7 +23,8 @@ import { createSoundSettings, rememberSoundOn } from './sound-settings.js';
 import { createSound } from './sound.js';
 import { bindSoundBox, openLeaveBox, bindClickSounds, bindOptionsBox } from './panels.js';
 import { createOptions, lookScale } from './options.js';
-import { routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes } from './screens.js';
+import { routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes, giveUpShown } from './screens.js';
+import { routesFromHere } from './give-up.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
@@ -136,9 +137,7 @@ function showPath() {
     showRaceTime();
     raceStatus.classList.remove('hidden');
     leaveRace.classList.remove('hidden');
-    // Giving up only once you've stepped into the race (before that, Back to
-    // race setup loses nothing).
-    giveUpButton.classList.toggle('hidden', run.startedAt == null);
+    giveUpButton.classList.toggle('hidden', !giveUpShown(run, traveling));
   } else {
     fillSteps(list, path);
     pathText.classList.toggle('hidden', path.length < 2);
@@ -197,27 +196,19 @@ leaveRace.addEventListener('click', (e) => {
 // "Give up": asks first, then ends the race where you stand and shows the
 // results. On the host's PC the race server adds up to 3 shortest routes from
 // here (waited for at most 5 s); otherwise the results show the race link's
-// route from the start (screens.js shownRoutes).
-const ROUTES_WAIT = 5000;
-async function routesFromHere(at, goal) {
-  if (!(await findServer())) return null;
-  const query = new URLSearchParams({ start: at, goal, examples: 3 });
-  const ask = fetch(`./api/rate?${query}`, { cache: 'no-store' })
-    .then((res) => (res.ok ? res.json() : null))
-    .catch(() => null);
-  const late = new Promise((resolve) => setTimeout(() => resolve(null), ROUTES_WAIT));
-  const answer = await Promise.race([ask, late]);
-  return answer?.connected && answer.examples?.length ? answer : null;
-}
-
+// route from the start (screens.js shownRoutes). See give-up.js.
 giveUpButton.addEventListener('click', (e) => {
   e.stopPropagation();
+  if (!giveUpShown(run, traveling)) return;
   openLeaveBox(giveUpPrompt(), {
     onLeave: async () => {
       const here = museum.title;
       giveUp(run, here, Date.now());
       save();
-      const found = await routesFromHere(here, run.race.goal);
+      // While the routes are found: the race's buttons go, and a line says so.
+      showPath();
+      enterText.textContent = 'Finding shortest routes…';
+      const found = await routesFromHere(here, run.race.goal, { findServer, fetch: (...a) => fetch(...a) });
       if (found) {
         run.gaveUp.routes = found.examples;
         run.gaveUp.trips = found.trips;
@@ -355,6 +346,8 @@ async function travel(door) {
   transition.classList.remove('show');
   player.frozen = false;
   traveling = false;
+  // Paused on the way (Esc during the fade): bring Give up back.
+  if (!startScreen.classList.contains('hidden')) showPath();
 }
 
 // A portal: a short fade, and you're in the rotunda, in front of the wing
@@ -371,6 +364,8 @@ async function returnToRotunda() {
   transition.classList.remove('show');
   player.frozen = false;
   traveling = false;
+  // Paused on the way (Esc during the fade): bring Give up back.
+  if (!startScreen.classList.contains('hidden')) showPath();
 }
 
 async function start(title) {

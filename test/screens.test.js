@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tripsText, routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes } from '../src/screens.js';
+import { tripsText, routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes, giveUpShown } from '../src/screens.js';
 
 const run = (extra) => ({ race: { start: 'Tea', goal: 'Coffee' }, startedAt: 1000, trips: [], finished: null, ...extra });
 
@@ -54,4 +54,12 @@ test('a won race shows its route as before', () => {
 });
 test('give up asks first', () => {
   assert.deepEqual(giveUpPrompt(), { title: 'Give up?', line: "The race ends here, and you'll see your results.", confirm: 'Give up' });
+});
+
+test('Give up shows only mid-race, never while walking through a door', () => {
+  assert.equal(giveUpShown(run({ startedAt: null }), false), false); // not started
+  assert.equal(giveUpShown(run(), false), true);
+  assert.equal(giveUpShown(run(), true), false); // between articles
+  assert.equal(giveUpShown(run({ finished: 5000 }), false), false); // over (or waiting for routes)
+  assert.equal(giveUpShown(null, false), false);
 });

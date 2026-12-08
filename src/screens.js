@@ -27,6 +27,13 @@ export function leavePrompt(run) {
   };
 }
 
+// "Give up" shows once you've stepped into the race (before that, Back to race
+// setup loses nothing), and never while walking through a door (you'd give up
+// in the article you're leaving).
+export function giveUpShown(run, traveling) {
+  return racing(run) && run.startedAt != null && !traveling;
+}
+
 // What "Give up" asks first.
 export function giveUpPrompt() {
   return { title: 'Give up?', line: "The race ends here, and you'll see your results.", confirm: 'Give up' };
