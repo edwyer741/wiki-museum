@@ -26,3 +26,36 @@ export function leavePrompt(run) {
     line: run.startedAt == null ? "You haven't started yet." : 'Your time and route will be lost.',
   };
 }
+
+// What "Give up" asks first.
+export function giveUpPrompt() {
+  return { title: 'Give up?', line: "The race ends here, and you'll see your results.", confirm: 'Give up' };
+}
+
+// The results screen's shortest routes. After giving up: the ones from where
+// you stopped, if the race server found them; otherwise the race link's
+// route, labeled as starting from the start, so it's never mistaken for one
+// from where you stopped.
+export function shownRoutes(run) {
+  const { race, gaveUp } = run;
+  const fromStart = race.route?.length >= 2 ? [race.route] : [];
+  if (!gaveUp) {
+    return {
+      heading: 'One shortest route',
+      line: race.trips != null ? `Shortest possible: ${tripsText(race.trips)}` : '',
+      routes: fromStart,
+    };
+  }
+  if (gaveUp.routes?.length) {
+    return {
+      heading: `${gaveUp.routes.length === 1 ? 'Shortest route' : 'Shortest routes'} from ${gaveUp.at}`,
+      line: `Shortest possible from here: ${tripsText(gaveUp.trips)}`,
+      routes: gaveUp.routes,
+    };
+  }
+  return {
+    heading: `One shortest route, from the start (${race.start})`,
+    line: race.trips != null ? `Shortest possible from the start: ${tripsText(race.trips)}` : '',
+    routes: fromStart,
+  };
+}

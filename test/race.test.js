@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal,
-  formatTime, saveState, loadState, spotIsClear, ONLINE_URL,
+  formatTime, saveState, loadState, spotIsClear, ONLINE_URL, giveUp,
 } from '../src/race.js';
 
 const race = { start: 'AT&T', goal: 'Who? (album)', trips: 3, routes: 12, level: 'medium', route: ['AT&T', 'Phone', 'Who? (album)'] };
@@ -94,4 +94,24 @@ test('old race links with a readable route still work', () => {
 });
 test('a damaged hidden route is ignored', () => {
   assert.deepEqual(readRaceLink(new URLSearchParams('start=Tea&goal=Coffee&w=%%%')).route, []);
+});
+
+test('giving up ends the race where you are', () => {
+  const run = newRun(race);
+  beginTimer(run, 1000);
+  giveUp(run, 'Phone', 5000);
+  assert.equal(run.finished, 5000);
+  assert.deepEqual(run.gaveUp, { at: 'Phone', routes: null, trips: null });
+});
+test('a give-up survives a refresh', () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const run = newRun(race);
+  beginTimer(run, 1000);
+  giveUp(run, 'Phone', 5000);
+  run.gaveUp.routes = [['Phone', 'X', 'Who? (album)']];
+  run.gaveUp.trips = 2;
+  const state = { run, path: [], spot: { article: 'Phone', x: 0, z: 0, yaw: 0, section: null } };
+  saveState(storage, state);
+  assert.deepEqual(loadState(storage), state);
 });

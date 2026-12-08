@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tripsText, routeHeading, enterLabel, leavePrompt } from '../src/screens.js';
+import { tripsText, routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes } from '../src/screens.js';
 
 const run = (extra) => ({ race: { start: 'Tea', goal: 'Coffee' }, startedAt: 1000, trips: [], finished: null, ...extra });
 
@@ -31,4 +31,27 @@ test('leavePrompt', () => {
   assert.equal(leavePrompt(null), null);
   assert.deepEqual(leavePrompt(run({ startedAt: null })), { title: 'Leave this race?', line: "You haven't started yet." });
   assert.deepEqual(leavePrompt(run()), { title: 'Leave this race?', line: 'Your time and route will be lost.' });
+});
+
+// The results screen's shortest routes.
+const teaRace = () => ({ start: 'Tea', goal: 'Coffee', trips: 2, route: ['Tea', 'Sri Lanka', 'Coffee'] });
+test('give-up routes from where you stopped', () => {
+  const r = { race: teaRace(), gaveUp: { at: 'Milk', routes: [['Milk', 'Cafe', 'Coffee'], ['Milk', 'Latte', 'Coffee']], trips: 2 } };
+  assert.deepEqual(shownRoutes(r), { heading: 'Shortest routes from Milk', line: 'Shortest possible from here: 2 trips', routes: r.gaveUp.routes });
+  r.gaveUp.routes = [r.gaveUp.routes[0]];
+  assert.equal(shownRoutes(r).heading, 'Shortest route from Milk');
+});
+test('give-up without the server shows the start route, labeled', () => {
+  const r = { race: teaRace(), gaveUp: { at: 'Milk', routes: null, trips: null } };
+  assert.deepEqual(shownRoutes(r), { heading: 'One shortest route, from the start (Tea)', line: 'Shortest possible from the start: 2 trips', routes: [['Tea', 'Sri Lanka', 'Coffee']] });
+});
+test('give-up from a link with no stats shows no route', () => {
+  const r = { race: { start: 'Tea', goal: 'Coffee', trips: null, route: [] }, gaveUp: { at: 'Milk', routes: null, trips: null } };
+  assert.deepEqual(shownRoutes(r), { heading: 'One shortest route, from the start (Tea)', line: '', routes: [] });
+});
+test('a won race shows its route as before', () => {
+  assert.deepEqual(shownRoutes({ race: teaRace() }), { heading: 'One shortest route', line: 'Shortest possible: 2 trips', routes: [['Tea', 'Sri Lanka', 'Coffee']] });
+});
+test('give up asks first', () => {
+  assert.deepEqual(giveUpPrompt(), { title: 'Give up?', line: "The race ends here, and you'll see your results.", confirm: 'Give up' });
 });

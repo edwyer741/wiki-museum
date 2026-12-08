@@ -75,6 +75,13 @@ export function recordTrip(run, title, back) {
   run.trips.push({ title, back: Boolean(back) });
 }
 
+// Giving up ends the race where you stand. The shortest routes from there are
+// filled in later, if the race server answers (main.js).
+export function giveUp(run, at, now) {
+  run.finished ??= now;
+  run.gaveUp = { at, routes: null, trips: null };
+}
+
 export function elapsed(run, now) {
   if (run.startedAt == null) return 0;
   return (run.finished ?? now) - run.startedAt;
