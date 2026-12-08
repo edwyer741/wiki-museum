@@ -32,3 +32,13 @@ test('route counts are capped at 10,000', () => {
   const w = makeTestGraph(edges);
   assert.deepEqual(pick(ratePair(w, w.idOf('S'), w.idOf('E'))), { connected: true, trips: 3, routes: 10000, capped: true });
 });
+
+test('several shortest routes', () => {
+  const r = ratePair(g, id('A'), id('E'), { examples: 3 });
+  const routes = r.examples.map((p) => p.map((i) => g.titles[i]).join('>'));
+  assert.deepEqual(routes.sort(), ['A>B>D>E', 'A>C>D>E']);
+  assert.deepEqual(r.examples[0], r.route);
+});
+test('one route unless more are asked for', () => {
+  assert.equal(ratePair(g, id('A'), id('E')).examples.length, 1);
+});

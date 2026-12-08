@@ -5,6 +5,7 @@
 //   /api/info                         map date and size
 //   /api/lookup?title=octopi          → { title: "Octopus" }
 //   /api/rate?start=…&goal=…          shortest path, routes, difficulty
+//     [&examples=N]                   …and up to 3 different shortest routes
 //   /api/random?level=…[&start=…|&goal=…]
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -23,7 +24,7 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
 };
 
-function describe(graph, r, startId, goalId, exact = true) {
+function describe(graph, r, startId, goalId, exact = true, examples = 0) {
   const base = { start: graph.titles[startId], goal: graph.titles[goalId], connected: r.connected };
   if (!r.connected) return { ...base, exact };
   return {
@@ -33,6 +34,7 @@ function describe(graph, r, startId, goalId, exact = true) {
     capped: Boolean(r.capped),
     level: r.level ?? classify(r.trips, r.routes),
     route: r.route.map((id) => graph.titles[id]),
+    ...(examples ? { examples: r.examples.map((p) => p.map((id) => graph.titles[id])) } : {}),
     exact,
   };
 }
@@ -66,7 +68,9 @@ export function createServer(graph, { distDir = 'dist' } = {}) {
           if (s === -1) return;
           const g = find(res, q.get('goal'));
           if (g === -1) return;
-          return json(res, 200, describe(graph, ratePair(graph, s, g), s, g));
+          // Up to 3 routes (the give-up screen shows them).
+          const want = q.has('examples') ? Math.min(3, Math.max(1, Math.floor(Number(q.get('examples'))) || 1)) : 0;
+          return json(res, 200, describe(graph, ratePair(graph, s, g, { examples: want || 1 }), s, g, true, want));
         }
         case '/api/random': {
           let startId = -1;

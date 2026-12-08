@@ -69,3 +69,11 @@ test('the race server only listens on this PC (no firewall prompt, not on the ne
 test('files outside the game folder are refused, even in a folder with a similar name', async () => {
   assert.equal((await get('/..%2Fsite-x%2Findex.html')).status, 403);
 });
+
+test('rate with examples', async () => {
+  const { body } = await get('/api/rate?start=A&goal=E&examples=3');
+  assert.deepEqual(body.examples.map((p) => p.join('>')).sort(), ['A>B>D>E', 'A>C>D>E']);
+  const capped = await get('/api/rate?start=A&goal=E&examples=50');
+  assert.ok(capped.body.examples.length <= 3);
+  assert.equal((await get('/api/rate?start=A&goal=E')).body.examples, undefined);
+});

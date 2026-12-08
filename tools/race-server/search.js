@@ -25,7 +25,9 @@ function stateOf(g) {
   return g.searchState;
 }
 
-export function ratePair(g, startId, goalId) {
+// `examples`: how many different shortest routes to rebuild (each crosses a
+// different link where the two searches meet).
+export function ratePair(g, startId, goalId, { examples = 1 } = {}) {
   if (startId < 0 || goalId < 0 || startId === goalId) return { connected: false };
   const st = stateOf(g);
   const gen = ++st.gen;
@@ -39,15 +41,18 @@ export function ratePair(g, startId, goalId) {
     const forward = front.length <= back.length;
     let best = Infinity;
     let routes = 0;
-    let meet = null;
+    let meets = [];
     const next = [];
     if (forward) {
       for (const u of front) {
         for (const v of outLinks(g, u)) {
           if (bStamp[v] === gen) {
             const len = fDepth[u] + 1 + bDepth[v];
-            if (len < best) { best = len; routes = 0; meet = [u, v]; }
-            if (len === best) routes = Math.min(BIG, routes + fCount[u] * bCount[v]);
+            if (len < best) { best = len; routes = 0; meets = []; }
+            if (len === best) {
+              routes = Math.min(BIG, routes + fCount[u] * bCount[v]);
+              if (meets.length < examples) meets.push([u, v]);
+            }
           }
           if (best !== Infinity) continue; // found: finish this layer, grow no more
           if (fStamp[v] !== gen) {
@@ -63,8 +68,11 @@ export function ratePair(g, startId, goalId) {
         for (const u of inLinks(g, v)) {
           if (fStamp[u] === gen) {
             const len = fDepth[u] + 1 + bDepth[v];
-            if (len < best) { best = len; routes = 0; meet = [u, v]; }
-            if (len === best) routes = Math.min(BIG, routes + fCount[u] * bCount[v]);
+            if (len < best) { best = len; routes = 0; meets = []; }
+            if (len === best) {
+              routes = Math.min(BIG, routes + fCount[u] * bCount[v]);
+              if (meets.length < examples) meets.push([u, v]);
+            }
           }
           if (best !== Infinity) continue;
           if (bStamp[u] !== gen) {
@@ -77,13 +85,15 @@ export function ratePair(g, startId, goalId) {
       }
     }
     if (best !== Infinity) {
+      const paths = meets.map(([u, v]) => rebuild(g, st, gen, u, v));
       const capped = routes > ROUTE_CAP;
       return {
         connected: true,
         trips: best,
         routes: capped ? ROUTE_CAP : routes,
         capped,
-        route: rebuild(g, st, gen, meet[0], meet[1]),
+        route: paths[0],
+        examples: paths,
       };
     }
     if (forward) front = next;
