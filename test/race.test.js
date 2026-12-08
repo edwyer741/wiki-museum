@@ -82,3 +82,16 @@ test('a goal renamed on Wikipedia since the map was built still counts', () => {
   assert.equal(isGoal({ race: { goal: 'Old name' }, goalNow: 'New name' }, 'Old name'), true);
   assert.equal(isGoal({ race: { goal: 'A' }, goalNow: null }, 'B'), false);
 });
+
+test('the race link hides its route', () => {
+  const link = makeRaceLink(race);
+  assert.ok(!decodeURIComponent(link).includes('Phone'));
+  assert.ok(!new URL(link).searchParams.has('route'));
+  assert.deepEqual(readRaceLink(new URL(link).searchParams).route, race.route);
+});
+test('old race links with a readable route still work', () => {
+  assert.deepEqual(readRaceLink(new URLSearchParams('start=Tea&goal=Coffee&route=Tea|Sri Lanka|Coffee')).route, ['Tea', 'Sri Lanka', 'Coffee']);
+});
+test('a damaged hidden route is ignored', () => {
+  assert.deepEqual(readRaceLink(new URLSearchParams('start=Tea&goal=Coffee&w=%%%')).route, []);
+});

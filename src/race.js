@@ -9,7 +9,25 @@ const SAVE_KEY = 'wikiMuseum.save';
 export const LEVELS = ['easy', 'medium', 'hard', 'extreme'];
 
 // --- Race links ---------------------------------------------------------------
-// ?start=Camera&goal=Nikon&trips=2&routes=14&level=easy&route=Camera|Nikon
+// ?start=Camera&goal=Nikon&trips=2&routes=14&level=easy&w=Q2FtZXJhfE5pa29u
+// The shortest route is scrambled (w), so nobody reads the answer in the
+// address bar by accident. Older links carry it readable (route=Camera|Nikon).
+
+// Titles joined with "|" (Wikipedia titles never contain it), as UTF-8, in
+// URL-safe base64.
+function hideRoute(route) {
+  const bytes = new TextEncoder().encode(route.join('|'));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function showRoute(text) {
+  try {
+    const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch {
+    return ''; // damaged: no route
+  }
+}
 
 export function readRaceLink(params) {
   const start = params.get('start');
@@ -17,7 +35,7 @@ export function readRaceLink(params) {
   if (!start || !goal) return null;
   const num = (k) => (params.has(k) && Number.isFinite(Number(params.get(k))) ? Number(params.get(k)) : null);
   const level = params.get('level');
-  const route = params.get('route');
+  const route = params.has('w') ? showRoute(params.get('w')) : params.get('route');
   return {
     start,
     goal,
@@ -35,7 +53,7 @@ export function makeRaceLink(race, base = ONLINE_URL) {
   if (race.trips != null) params.set('trips', race.trips);
   if (race.routes != null) params.set('routes', race.routes);
   if (race.level) params.set('level', race.level);
-  if (race.route?.length) params.set('route', race.route.join('|'));
+  if (race.route?.length) params.set('w', hideRoute(race.route));
   return `${base}?${params}`;
 }
 
