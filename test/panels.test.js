@@ -199,3 +199,18 @@ test('option buttons click', async () => {
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(played, ['click', 'click']);
 });
+
+// Give up.
+test('the leave box can say Give up', () => {
+  openLeaveBox({ title: 'Give up?', line: 'x', confirm: 'Give up' }, { onLeave() {} });
+  assert.equal($('#leave-confirm').textContent, 'Give up');
+  click($('#leave-cancel'));
+  openLeaveBox({ title: 'Leave this race?', line: 'y' }, { onLeave() {} });
+  assert.equal($('#leave-confirm').textContent, 'Leave race');
+  click($('#leave-cancel'));
+});
+test('the results screen has a goal line and the pause screen a Give up button', () => {
+  assert.ok($('#win .win-goal-line'));
+  assert.equal($('#give-up').textContent, 'Give up');
+  assert.ok($('#give-up').classList.contains('hidden'));
+});

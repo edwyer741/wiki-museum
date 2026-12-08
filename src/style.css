@@ -378,6 +378,13 @@ body {
   font-size: 18px;
 }
 
+/* After giving up: "Goal: Coffee" under "Better luck next time". */
+.win-goal-line {
+  margin: 4px 0 0;
+  font-size: 20px;
+  color: #c89040;
+}
+
 .win-box .path-list {
   margin-bottom: 14px;
 }
@@ -399,7 +406,15 @@ body {
   cursor: pointer;
 }
 
-#leave-race {
+/* "Back to race setup" and "Give up", side by side. */
+.race-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+#leave-race,
+#give-up {
   font: inherit;
   font-size: 20px;
   padding: 8px 14px;

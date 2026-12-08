@@ -492,6 +492,12 @@ kept reasonable (no request floods).
    - **Options box** ✓ (above the sound box: mouse sensitivity, field of
      view, head bob, invert mouse; remembered between visits;
      `docs/superpowers/specs/2026-12-05-options-design.md`)
+   - **Give up** ✓ (on the pause screen once the race has started; asks
+     first; "Better luck next time" with the goal, time, trips and route, and
+     up to 3 shortest routes from where you stopped on the host's PC, or the
+     race link's route from the start, labeled, online). Race links now
+     carry their route scrambled, so the answer isn't readable in the
+     address bar; `docs/superpowers/specs/2026-12-05-give-up-design.md`
    - **From playtests:**
      - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
        stopping ends it.

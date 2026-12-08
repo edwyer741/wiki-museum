@@ -15,7 +15,7 @@ import { PlayerControls } from './controls.js';
 import { Reader } from './reader.js';
 import { skyTexture, SKY_HORIZON } from './textures.js';
 import {
-  readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal,
+  readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal, giveUp,
   formatTime, loadState, spotIsClear, lineIsClear,
 } from './race.js';
 import { createSaver } from './saver.js';
@@ -23,7 +23,7 @@ import { createSoundSettings, rememberSoundOn } from './sound-settings.js';
 import { createSound } from './sound.js';
 import { bindSoundBox, openLeaveBox, bindClickSounds, bindOptionsBox } from './panels.js';
 import { createOptions, lookScale } from './options.js';
-import { tripsText, routeHeading, enterLabel, leavePrompt } from './screens.js';
+import { routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes } from './screens.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
@@ -45,6 +45,7 @@ const enterText = document.getElementById('enter');
 const pathText = document.getElementById('path');
 const raceStatus = document.getElementById('race-status');
 const leaveRace = document.getElementById('leave-race');
+const giveUpButton = document.getElementById('give-up');
 const winScreen = document.getElementById('win');
 const sourceLink = document.getElementById('source-link');
 const transition = document.getElementById('transition');
@@ -135,11 +136,15 @@ function showPath() {
     showRaceTime();
     raceStatus.classList.remove('hidden');
     leaveRace.classList.remove('hidden');
+    // Giving up only once you've stepped into the race (before that, Back to
+    // race setup loses nothing).
+    giveUpButton.classList.toggle('hidden', run.startedAt == null);
   } else {
     fillSteps(list, path);
     pathText.classList.toggle('hidden', path.length < 2);
     raceStatus.classList.add('hidden');
     leaveRace.classList.add('hidden');
+    giveUpButton.classList.add('hidden');
   }
   placeTracker();
 }
@@ -185,6 +190,40 @@ leaveRace.addEventListener('click', (e) => {
     onLeave: () => {
       saver.leave();
       reloadKeepingSound(() => location.reload());
+    },
+  });
+});
+
+// "Give up": asks first, then ends the race where you stand and shows the
+// results. On the host's PC the race server adds up to 3 shortest routes from
+// here (waited for at most 5 s); otherwise the results show the race link's
+// route from the start (screens.js shownRoutes).
+const ROUTES_WAIT = 5000;
+async function routesFromHere(at, goal) {
+  if (!(await findServer())) return null;
+  const query = new URLSearchParams({ start: at, goal, examples: 3 });
+  const ask = fetch(`./api/rate?${query}`, { cache: 'no-store' })
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  const late = new Promise((resolve) => setTimeout(() => resolve(null), ROUTES_WAIT));
+  const answer = await Promise.race([ask, late]);
+  return answer?.connected && answer.examples?.length ? answer : null;
+}
+
+giveUpButton.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openLeaveBox(giveUpPrompt(), {
+    onLeave: async () => {
+      const here = museum.title;
+      giveUp(run, here, Date.now());
+      save();
+      const found = await routesFromHere(here, run.race.goal);
+      if (found) {
+        run.gaveUp.routes = found.examples;
+        run.gaveUp.trips = found.trips;
+        save();
+      }
+      finishRace();
     },
   });
 });
@@ -366,17 +405,31 @@ function startRace(race) {
 function finishRace() {
   run.finished ??= Date.now();
   document.exitPointerLock?.();
-  const best = run.race.trips;
-  winScreen.querySelector('.win-title').textContent = run.race.goal;
+  // Gave up: "Better luck next time" where the goal's name goes, the goal on
+  // a small line under it.
+  const gaveUp = Boolean(run.gaveUp);
+  winScreen.querySelector('.win-kicker').classList.toggle('hidden', gaveUp);
+  winScreen.querySelector('.win-title').textContent = gaveUp ? 'Better luck next time' : run.race.goal;
+  const goalLine = winScreen.querySelector('.win-goal-line');
+  goalLine.textContent = gaveUp ? `Goal: ${run.race.goal}` : '';
+  goalLine.classList.toggle('hidden', !gaveUp);
   winScreen.querySelector('.win-time').textContent = formatTime(elapsed(run, run.finished));
   winScreen.querySelector('.win-trip-count').textContent = String(run.trips.length);
+  const shown = shownRoutes(run);
   const shortestCount = winScreen.querySelector('.win-shortest-count');
-  shortestCount.textContent = best != null ? `Shortest possible: ${tripsText(best)}` : '';
-  shortestCount.classList.toggle('hidden', best == null);
+  shortestCount.textContent = shown.line;
+  shortestCount.classList.toggle('hidden', !shown.line);
   fillSteps(winScreen.querySelector('.win-route'), raceSteps());
-  const shortest = run.race.route ?? [];
-  winScreen.querySelector('.win-shortest').classList.toggle('hidden', shortest.length < 2);
-  fillSteps(winScreen.querySelector('.win-best'), shortest.map((title) => ({ title, back: false })));
+  // One list per shortest route (up to 3 after giving up).
+  const block = winScreen.querySelector('.win-shortest');
+  block.classList.toggle('hidden', shown.routes.length === 0);
+  block.querySelector('.path-heading').textContent = shown.heading;
+  const lists = [...block.querySelectorAll('.win-best')];
+  for (const extra of lists.slice(1)) extra.remove();
+  shown.routes.forEach((route, i) => {
+    const list = i === 0 ? lists[0] : block.appendChild(lists[0].cloneNode(false));
+    fillSteps(list, route.map((title) => ({ title, back: false })));
+  });
   winScreen.classList.remove('hidden');
   startScreen.classList.add('hidden');
   sound.setInMuseum(false);

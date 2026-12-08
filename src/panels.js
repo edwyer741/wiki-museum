@@ -86,11 +86,13 @@ function setUpLeaveBox() {
   });
 }
 
-// prompt: { title, line } from leavePrompt (screens.js).
+// prompt: { title, line, confirm? } from leavePrompt or giveUpPrompt (screens.js).
 export function openLeaveBox(prompt, { onLeave: leave }) {
   if (!leaveBox) setUpLeaveBox();
   leaveBox.querySelector('.leave-title').textContent = prompt.title;
   leaveBox.querySelector('.leave-line').textContent = prompt.line;
+  // "Leave race", unless the prompt says otherwise ("Give up").
+  document.getElementById('leave-confirm').textContent = prompt.confirm ?? 'Leave race';
   onLeave = leave;
   leaveBox.classList.remove('hidden');
   document.getElementById('leave-cancel').focus();

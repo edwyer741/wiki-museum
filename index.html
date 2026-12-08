@@ -80,7 +80,10 @@
         <ol class="path-list"></ol>
       </div>
       <p id="enter" class="blink hidden">CLICK TO ENTER</p>
-      <button type="button" id="leave-race" class="hidden">Back to race setup</button>
+      <div class="race-buttons">
+        <button type="button" id="leave-race" class="hidden">Back to race setup</button>
+        <button type="button" id="give-up" class="hidden">Give up</button>
+      </div>
       <p class="hint">WASD move &middot; Mouse look &middot; Shift sprint &middot; E read &middot; Esc pause</p>
       <p class="credit">
         Article text from <a id="source-link" href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>,
@@ -146,6 +149,7 @@
       <div class="win-box">
         <div class="win-kicker">You made it to</div>
         <div class="win-title"></div>
+        <p class="win-goal-line hidden"></p>
         <div class="win-stats">
           <div class="win-stat">
             <div class="win-time"></div>
