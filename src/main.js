@@ -136,15 +136,16 @@ function showPath() {
     pathText.classList.toggle('hidden', run.trips.length === 0);
     showRaceTime();
     raceStatus.classList.remove('hidden');
-    leaveRace.classList.remove('hidden');
     giveUpButton.classList.toggle('hidden', !giveUpShown(run, traveling));
   } else {
     fillSteps(list, path);
     pathText.classList.toggle('hidden', path.length < 2);
     raceStatus.classList.add('hidden');
-    leaveRace.classList.add('hidden');
     giveUpButton.classList.add('hidden');
   }
+  // Always a way back to the setup once a museum is open: in a race, after
+  // one (Keep exploring), or just exploring.
+  leaveRace.classList.remove('hidden');
   placeTracker();
 }
 
@@ -175,7 +176,7 @@ setInterval(() => {
 }, 1000);
 
 // "Back to race setup": in a race it asks first; leaving shows the setup
-// with this race filled in. With no race (an article that failed to load),
+// with this race filled in. With no race (exploring, or an article that failed to load),
 // nothing can be lost: go straight to an empty setup.
 leaveRace.addEventListener('click', (e) => {
   e.stopPropagation();
