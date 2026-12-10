@@ -59,9 +59,12 @@ export function checkMessage(type, body) {
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
+// Too large: answers 413 at once and drops the rest of the body unread (kept
+// flowing, never stored). The socket stays open so the caller can still reply;
+// the caller should reply with "Connection: close".
 export function readJson(req) {
   return new Promise((resolve, reject) => {
-    const chunks = [];
+    let chunks = [];
     let size = 0;
     let done = false;
     const finish = (fn, arg) => { if (!done) { done = true; fn(arg); } };
@@ -69,8 +72,8 @@ export function readJson(req) {
       if (done) return;
       size += chunk.length;
       if (size > MAX_BODY) {
+        chunks = [];
         finish(reject, httpError(413, 'body too large'));
-        req.destroy();
         return;
       }
       chunks.push(chunk);

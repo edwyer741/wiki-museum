@@ -1,0 +1,188 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createRoom } from '../tools/race-server/room.js';
+import { createPublicServer } from '../tools/race-server/public-door.js';
+
+let room;
+let server;
+let port;
+before(async () => {
+  room = createRoom();
+  server = createPublicServer(room, { distDir: 'test/fixtures/site', holdMs: 200 });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  port = server.address().port;
+});
+after(() => server.close());
+
+// Raw request: the path goes out exactly as written (fetch would clean it).
+function raw(method, path, body) {
+  return new Promise((resolve, reject) => {
+    const headers = { Connection: 'close' };
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      headers['Content-Length'] = Buffer.byteLength(body);
+    }
+    const req = http.request({ host: '127.0.0.1', port, method, path, headers }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        const json = res.headers['content-type']?.includes('json');
+        resolve({ status: res.statusCode, headers: res.headers, text, body: json ? JSON.parse(text) : text });
+      });
+    });
+    req.on('error', reject);
+    if (body !== undefined) req.write(body);
+    req.end();
+  });
+}
+const post = (type, body) => raw('POST', `/room/${type}`, JSON.stringify(body));
+const wait = (since, token) => raw('GET', `/room/wait?since=${since}&token=${token}`);
+
+test('serves listed files', async () => {
+  const r = await raw('GET', '/');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /Wiki Museum test/);
+  assert.equal(r.headers['content-type'], 'text/html; charset=utf-8');
+  assert.equal(r.headers['x-content-type-options'], 'nosniff');
+  assert.equal((await raw('GET', '/index.html')).status, 200);
+  assert.equal((await raw('GET', '/index.html?v=1')).status, 200);
+  assert.equal((await raw('HEAD', '/')).status, 200);
+  assert.equal((await raw('POST', '/index.html', '{}')).status, 405);
+  assert.equal((await raw('GET', '/nope.html')).status, 404);
+});
+test('path tricks never reach a file outside the list', async () => {
+  for (const p of ['/../secret.txt', '/..%2fsecret.txt', '/%2e%2e/secret.txt', '/..\\secret.txt', '//secret.txt',
+    '/C:/Windows/win.ini', '/index.html/../../secret.txt', '/%2e%2e%5csecret.txt',
+    '/./index.html', '/%69ndex.html', '/INDEX.HTML', 'http://127.0.0.1/index.html', '*']) {
+    const r = await raw('GET', p);
+    assert.equal(r.status, 404, p);
+    assert.doesNotMatch(r.text, /top secret/, p);
+  }
+});
+test('no setup tools or host actions on the public door', async () => {
+  for (const p of ['/api/info', '/api/random?level=easy', '/room/publish', '/room/start', '/room/remove', '/room/host-join'])
+    assert.equal((await raw(p.startsWith('/api') ? 'GET' : 'POST', p, '{}')).status, 404, p);
+});
+test('room info', async () => {
+  const r = await raw('GET', '/room/info');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { room: true });
+});
+test('join, enter, and a wait that answers on change', async () => {
+  const j = await post('join', { name: 'Ann' });
+  assert.equal(j.status, 200);
+  assert.match(j.body.token, /^[0-9a-f]{32}$/);
+  assert.equal(typeof j.body.id, 'number');
+  const since = room.version;
+  const held = wait(since, j.body.token);
+  await new Promise((r) => setTimeout(r, 30));
+  const e = await post('enter', { token: j.body.token, title: 'Octopus', trips: 1 });
+  assert.equal(e.status, 200);
+  assert.deepEqual(e.body, { ok: true });
+  const w = await held;
+  assert.equal(w.status, 200);
+  assert.ok(w.body.version > since);
+  assert.equal(w.body.players.find((p) => p.id === j.body.id).article, 'Octopus');
+  assert.equal(JSON.stringify(w.body).includes(j.body.token), false);
+});
+test('a wait behind the times answers at once', async () => {
+  const j = await post('join', { name: 'Cat' });
+  const w = await wait(0, j.body.token);
+  assert.equal(w.status, 200);
+  assert.equal(w.body.version, room.version);
+  assert.ok(Array.isArray(w.body.players));
+});
+test('wait answers "nothing" after the hold', async () => {
+  const j = await post('join', { name: 'Bob' });
+  const since = room.version;
+  const t = Date.now();
+  const w = await wait(since, j.body.token);
+  assert.equal(w.status, 200);
+  assert.equal(w.body.nothing, true);
+  assert.equal(w.body.version, since);
+  assert.equal(typeof w.body.serverNow, 'number');
+  assert.ok(Date.now() - t >= 150);
+});
+test('a second wait answers the first', async () => {
+  const j = await post('join', { name: 'Dee' });
+  const since = room.version;
+  const t = Date.now();
+  const first = wait(since, j.body.token);
+  await new Promise((r) => setTimeout(r, 20));
+  const second = wait(since, j.body.token);
+  const a = await first;
+  assert.ok(Date.now() - t < 150, 'first answered before the hold');
+  assert.equal(a.status, 200);
+  assert.equal(a.body.version, since);
+  assert.ok(Array.isArray(a.body.players));
+  assert.equal((await second).status, 200);
+});
+test('waits and messages with bad tokens are refused', async () => {
+  const fake = 'a'.repeat(32);
+  assert.equal((await wait(0, fake)).status, 403);
+  assert.equal((await wait(0, 'nope')).status, 403);
+  assert.equal((await post('enter', { token: fake, title: 'X', trips: 0 })).status, 403);
+  const j = await post('join', { name: 'Eve' });
+  assert.equal((await wait('x', j.body.token)).status, 400);
+  assert.equal((await post('enter', { token: j.body.token, title: '', trips: 0 })).status, 400);
+  room.remove(j.body.id);
+  assert.equal((await post('enter', { token: j.body.token, title: 'X', trips: 0 })).status, 403);
+  assert.equal((await wait(0, j.body.token)).status, 403);
+});
+test('oversized and malformed bodies, unknown types', async () => {
+  assert.equal((await raw('POST', '/room/join', 'x'.repeat(3000))).status, 413);
+  assert.equal((await raw('POST', '/room/join', 'nope')).status, 400);
+  assert.equal((await raw('POST', '/room/explode', '{}')).status, 404);
+  assert.equal((await raw('POST', '/room/constructor', '{}')).status, 404);
+  assert.equal((await raw('GET', '/room/join')).status, 404);
+});
+test('flooding a token gets 429', async () => {
+  const j = await post('join', { name: 'Fay' });
+  const all = await Promise.all(Array.from({ length: 10 }, (_, i) => post('enter', { token: j.body.token, title: `T${i}`, trips: i })));
+  assert.ok(all.some((r) => r.status === 429));
+  assert.ok(all.some((r) => r.status === 200));
+});
+test('names come back exactly as plain text', async () => {
+  const j = await post('join', { name: '<b>x</b>' });
+  const w = await wait(0, j.body.token);
+  assert.match(w.headers['content-type'], /^application\/json/);
+  assert.equal(w.body.players.find((p) => p.id === j.body.id).name, '<b>x</b>');
+});
+test('a full room answers 409', async () => {
+  const r2 = createRoom({ maxPlayers: 2 });
+  const s2 = createPublicServer(r2, { distDir: 'test/fixtures/site', holdMs: 200 });
+  await new Promise((r) => s2.listen(0, '127.0.0.1', r));
+  const p2 = s2.address().port;
+  const join = (name) => new Promise((resolve, reject) => {
+    const body = JSON.stringify({ name });
+    const req = http.request({ host: '127.0.0.1', port: p2, method: 'POST', path: '/room/join', headers: { 'Content-Length': body.length, Connection: 'close' } }, (res) => {
+      let t = '';
+      res.on('data', (c) => { t += c; });
+      res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(t) }));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+  assert.equal((await join('A')).status, 200);
+  assert.deepEqual(await join('B'), { status: 409, body: { error: 'full' } });
+  await new Promise((r) => s2.close(r));
+});
+test('closing the server answers held waits', async () => {
+  const r3 = createRoom();
+  const s3 = createPublicServer(r3, { distDir: 'test/fixtures/site', holdMs: 60000 });
+  await new Promise((r) => s3.listen(0, '127.0.0.1', r));
+  const { token } = r3.join('Gus', Date.now());
+  const held = new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: s3.address().port, path: `/room/wait?since=${r3.version}&token=${token}` }, (res) => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    }).on('error', reject);
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  const t = Date.now();
+  await new Promise((r) => s3.close(r));
+  assert.equal(await held, 200);
+  assert.ok(Date.now() - t < 1000);
+});
