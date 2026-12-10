@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { createRoom } from '../tools/race-server/room.js';
 import { createPublicServer } from '../tools/race-server/public-door.js';
 
@@ -16,14 +17,14 @@ before(async () => {
 after(() => server.close());
 
 // Raw request: the path goes out exactly as written (fetch would clean it).
-function raw(method, path, body) {
+function raw(method, path, body, at = port) {
   return new Promise((resolve, reject) => {
     const headers = { Connection: 'close' };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = Buffer.byteLength(body);
     }
-    const req = http.request({ host: '127.0.0.1', port, method, path, headers }, (res) => {
+    const req = http.request({ host: '127.0.0.1', port: at, method, path, headers }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => {
@@ -138,11 +139,51 @@ test('oversized and malformed bodies, unknown types', async () => {
   assert.equal((await raw('POST', '/room/constructor', '{}')).status, 404);
   assert.equal((await raw('GET', '/room/join')).status, 404);
 });
-test('flooding a token gets 429', async () => {
-  const j = await post('join', { name: 'Fay' });
-  const all = await Promise.all(Array.from({ length: 10 }, (_, i) => post('enter', { token: j.body.token, title: `T${i}`, trips: i })));
-  assert.ok(all.some((r) => r.status === 429));
-  assert.ok(all.some((r) => r.status === 200));
+test('flooding a token gets 429 (sliding window, controlled clock)', async (t) => {
+  const t0 = 1_000_000_996; // first five at ...996-...1000: across a whole second
+  let clock = t0;
+  const r4 = createRoom();
+  const s4 = createPublicServer(r4, { distDir: 'test/fixtures/site', holdMs: 200, now: () => clock });
+  t.after(() => s4.close());
+  await new Promise((r) => s4.listen(0, '127.0.0.1', r));
+  const at = s4.address().port;
+  const { token } = r4.join('Fay', clock);
+  const enter = (i) => raw('POST', '/room/enter', JSON.stringify({ token, title: `T${i}`, trips: i }), at);
+  for (let i = 0; i < 5; i++) {
+    clock = t0 + i;
+    assert.equal((await enter(i)).status, 200, `message ${i}`);
+  }
+  assert.equal((await enter(5)).status, 429); // a fixed bucket would have reset at ...000
+  clock = t0 + 999; // 999 ms after the first message
+  assert.equal((await enter(6)).status, 429);
+  clock = t0 + 1000; // the first message has left the window: one slot frees
+  assert.equal((await enter(7)).status, 200);
+  assert.equal((await enter(8)).status, 429); // the second is still inside (999 ms)
+  clock = t0 + 1001;
+  assert.equal((await enter(9)).status, 200);
+});
+test('ten messages at once: five pass, five get 429', async (t) => {
+  const clock = 2_000_000_000; // fixed: every message lands at the same instant
+  const r5 = createRoom();
+  const s5 = createPublicServer(r5, { distDir: 'test/fixtures/site', holdMs: 200, now: () => clock });
+  t.after(() => s5.close());
+  await new Promise((r) => s5.listen(0, '127.0.0.1', r));
+  const at = s5.address().port;
+  const { token } = r5.join('Hal', clock);
+  const all = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+    raw('POST', '/room/enter', JSON.stringify({ token, title: `T${i}`, trips: i }), at)));
+  assert.equal(all.filter((r) => r.status === 200).length, 5);
+  assert.equal(all.filter((r) => r.status === 429).length, 5);
+});
+test('files are served from memory with the right bytes, HEAD without a body', async () => {
+  const want = readFileSync('test/fixtures/site/index.html');
+  const g = await raw('GET', '/index.html');
+  assert.equal(g.text, want.toString('utf8'));
+  assert.equal(Number(g.headers['content-length']), want.length);
+  const h = await raw('HEAD', '/index.html');
+  assert.equal(h.status, 200);
+  assert.equal(Number(h.headers['content-length']), want.length);
+  assert.equal(h.text, '');
 });
 test('names come back exactly as plain text', async () => {
   const j = await post('join', { name: '<b>x</b>' });

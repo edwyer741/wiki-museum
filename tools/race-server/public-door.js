@@ -6,8 +6,7 @@
 //   POST /room/join|enter|finish|giveup|leave
 //   GET  /room/wait?since=N&token=T      held until the room changes
 import http from 'node:http';
-import { readdirSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { checkMessage, readJson } from './messages.js';
 
@@ -21,17 +20,19 @@ const SAFE = { 'X-Content-Type-Options': 'nosniff' };
 const TOKEN = /^[0-9a-f]{32}$/;
 const VERSION = /^\d{1,15}$/;
 
-// URL path → file on disk, for every regular file under distDir whose type is
-// in the table. Symlinks and dot-files are skipped. Built once.
+// URL path → { body, type }, for every regular file under distDir whose type is
+// in the table. Symlinks and dot-files are skipped. Built and read into memory
+// once, so every request shares one buffer (no disk reads, no per-request copies).
 function listFiles(distDir) {
   const root = resolve(distDir);
   const files = new Map();
   const walk = (dir, prefix) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.name.startsWith('.')) continue;
+      const ext = extname(entry.name).toLowerCase();
       if (entry.isDirectory()) walk(join(dir, entry.name), `${prefix}${entry.name}/`);
-      else if (entry.isFile() && Object.hasOwn(TYPES, extname(entry.name).toLowerCase()))
-        files.set(`${prefix}${entry.name}`, join(dir, entry.name));
+      else if (entry.isFile() && Object.hasOwn(TYPES, ext))
+        files.set(`${prefix}${entry.name}`, { body: readFileSync(join(dir, entry.name)), type: TYPES[ext] });
     }
   };
   walk(root, '/');
@@ -67,14 +68,16 @@ export const GUEST_ACTIONS = new Map([
 // close() answers every held wait; call it before closing the server.
 export function createRoomRoutes(room, { holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5 } = {}) {
   const held = new Map(); // token -> { res, timer }
-  const counts = new Map(); // token -> { second, n }
+  const counts = new Map(); // token -> times of the last `perSecond` accepted messages, oldest first
 
+  // Sliding window: refused when `perSecond` messages were accepted in the last 1000 ms.
   function tooFast(token, t) {
-    const second = Math.floor(t / 1000);
-    const c = counts.get(token);
-    if (!c || c.second !== second) { counts.set(token, { second, n: 1 }); return false; }
-    c.n++;
-    return c.n > perSecond;
+    const times = counts.get(token) ?? [];
+    if (times.length >= perSecond && t - times[0] < 1000) return true;
+    times.push(t);
+    if (times.length > perSecond) times.shift();
+    counts.set(token, times);
+    return false;
   }
 
   // Answers a held wait: the snapshot, or "nothing" when the hold ran out.
@@ -166,8 +169,8 @@ export function createPublicServer(room, { distDir = 'dist', holdMs = 25000, now
       const file = files.get(key);
       if (file === undefined) return sendJson(res, 404, { error: 'Not found' });
       if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
-      const body = await readFile(file);
-      res.writeHead(200, { 'Content-Type': TYPES[extname(file).toLowerCase()], 'Content-Length': body.length, ...SAFE });
+      const { body, type } = file;
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length, ...SAFE });
       res.end(req.method === 'HEAD' ? undefined : body);
     } catch {
       if (!res.headersSent) sendJson(res, 404, { error: 'Not found' });
