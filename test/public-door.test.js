@@ -273,3 +273,45 @@ test('waits count toward the per-token limit: the 6th in a second gets 429 (cont
   // a made-up token is refused before it is counted
   assert.equal((await w('c'.repeat(32))).status, 403);
 });
+
+test('waits and messages have separate limits', async (t) => {
+  const t0 = 5_000_000_000;
+  let clock = t0;
+  const r8 = createRoom();
+  const s8 = createPublicServer(r8, { distDir: 'test/fixtures/site', holdMs: 200, now: () => clock });
+  t.after(() => s8.close());
+  await new Promise((r) => s8.listen(0, '127.0.0.1', r));
+  const at = s8.address().port;
+  const a = r8.join('Ida', clock).token;
+  const w = () => raw('GET', `/room/wait?since=0&token=${a}`, undefined, at);
+  const enter = () => raw('POST', '/room/enter', JSON.stringify({ token: a, title: 'Dog', trips: 1 }), at);
+  for (let i = 0; i < 5; i++) assert.equal((await w()).status, 200, `wait ${i}`);
+  for (let i = 0; i < 5; i++) assert.equal((await enter()).status, 200, `enter ${i}`);
+  assert.equal((await w()).status, 429);
+  assert.equal((await enter()).status, 429);
+  clock = t0 + 1000;
+  assert.equal((await w()).status, 200);
+  assert.equal((await enter()).status, 200);
+});
+
+test("a removed player's counts are dropped", async (t) => {
+  const { createRoomRoutes } = await import('../tools/race-server/public-door.js');
+  const r9 = createRoom();
+  const actions = new Map([['remove', (room, v) => (room.remove(v.id) ? { status: 200, body: { ok: true } } : { status: 400, body: { error: 'cannot remove' } })]]);
+  const routes = createRoomRoutes(r9, { holdMs: 200, actions });
+  const s9 = http.createServer(async (req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (!(await routes.handle(req, res, u.pathname, u.searchParams))) res.end();
+  });
+  t.after(() => { routes.close(); s9.close(); s9.closeAllConnections(); });
+  await new Promise((r) => s9.listen(0, '127.0.0.1', r));
+  const at = s9.address().port;
+  const { token, id } = r9.join('Ida', Date.now());
+  assert.equal((await raw('GET', `/room/wait?since=0&token=${token}`, undefined, at)).status, 200);
+  assert.deepEqual(routes.windowSizes(), { messages: 0, waits: 1 });
+  assert.equal((await raw('POST', '/room/remove', JSON.stringify({ id }), at)).status, 200);
+  assert.deepEqual(routes.windowSizes(), { messages: 0, waits: 0 });
+  // the removed token is refused and never counted again
+  assert.equal((await raw('GET', `/room/wait?since=0&token=${token}`, undefined, at)).status, 403);
+  assert.deepEqual(routes.windowSizes(), { messages: 0, waits: 0 });
+});

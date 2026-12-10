@@ -127,8 +127,20 @@ test('giveUp records time and trips; later finish is ignored', () => {
   room.finish(a.token, 5, 9000);
   const p = room.snapshot(9000).players[0];
   assert.equal(p.status, 'gave up');
-  assert.equal(p.time, 7000);
+  assert.equal(p.time, 5000); // 8000 now - 3000 startsAt
   assert.equal(p.trips, 4);
+});
+test('a give-up records where and when', () => {
+  const room = createRoom();
+  const a = room.join('Sam', 0);
+  room.publish(RACE);
+  assert.deepEqual(room.start(1000), { startsAt: 4000 });
+  room.giveUp(a.token, 'Octopus', 3, 9000);
+  const p = room.snapshot(9000).players[0];
+  assert.equal(p.status, 'gave up');
+  assert.equal(p.article, 'Octopus');
+  assert.equal(p.trips, 3);
+  assert.equal(p.time, 5000);
 });
 test('finish before the countdown ends is ignored', () => {
   const room = createRoom();

@@ -77,3 +77,11 @@ test('--local skips the tunnel; anything else opens it', () => {
   assert.equal(wantsTunnel(['node', 'night.js', '--local']), false);
   assert.equal(wantsTunnel(['node', 'night.js', '--locale']), true);
 });
+
+test('cloudflared settings in any of its folders stop a race night', async () => {
+  const { cloudflaredConfigFound } = await import('../tools/race-server/night.js');
+  const home = 'C:/Users/x';
+  assert.equal(cloudflaredConfigFound({ exists: (p) => p === `${home}/.cloudflare-warp/config.yaml`, home }), `${home}/.cloudflare-warp/config.yaml`);
+  assert.equal(cloudflaredConfigFound({ exists: (p) => p === `${home}/cloudflare-warp/config.yml`, home }), `${home}/cloudflare-warp/config.yml`);
+  assert.equal(cloudflaredConfigFound({ exists: (p) => p === `${home}/.cloudflared/config.yaml`, home }), `${home}/.cloudflared/config.yaml`);
+});

@@ -6,6 +6,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
   const players = new Map(); // token -> player, in join order
   const removed = new Set(); // tokens of players the host removed
   const listeners = [];
+  const removeListeners = [];
   let version = 0;
   let nextId = 1;
   let hostToken = null;
@@ -78,6 +79,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
       if (p.host) return false;
       players.delete(token);
       removed.add(token);
+      for (const fn of removeListeners) fn(token);
       changed();
       return true;
     }
@@ -129,7 +131,8 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     if (racing(p)) {
       p.status = 'gave up';
       p.trips = trips;
-      p.time = at;
+      p.article = at;
+      p.time = Math.max(0, now - startsAt);
       changed();
     }
     return {};
@@ -149,6 +152,9 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     if (error) return { error };
     return {};
   };
+
+  // fn(token) runs when the host removes a player (for the routes layer only; never in a snapshot).
+  room.onRemove = (fn) => { removeListeners.push(fn); };
 
   room.onChange = (fn) => {
     listeners.push(fn);

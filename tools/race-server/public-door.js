@@ -60,7 +60,7 @@ export const GUEST_ACTIONS = new Map([
 ]);
 
 // The room's routes with their limits, shared by both doors:
-//   - per token at most `perSecond` messages and waits a second, together (429);
+//   - per token at most `perSecond` messages a second and, counted apart, `waitsPerSecond` waits a second (429);
 //   - one held wait per token (a newer one answers the older with the snapshot);
 //   - at most `joinsPerSecond` accepted joins a second in all, there being no token yet (429);
 //   - at most `maxWaits` held waits in total (429);
@@ -69,20 +69,25 @@ export const GUEST_ACTIONS = new Map([
 // handle(req, res, path, query) returns false when the path is not a room route.
 // close() answers every held wait; call it before closing the server.
 export function createRoomRoutes(room, {
-  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, joinsPerSecond = 2, info = () => ({ room: true }),
+  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, waitsPerSecond = 5, joinsPerSecond = 2, info = () => ({ room: true }),
 } = {}) {
   const held = new Map(); // token -> { res, timer }
   const counts = new Map(); // token -> times of the last `perSecond` accepted messages, oldest first
 
-  // Sliding window: refused when `perSecond` messages were accepted in the last 1000 ms.
-  function tooFast(token, t) {
-    const times = counts.get(token) ?? [];
-    if (times.length >= perSecond && t - times[0] < 1000) return true;
+  const waitCounts = new Map(); // token -> times of the last `waitsPerSecond` accepted waits, oldest first
+
+  // Sliding window: refused when `limit` entries were accepted in the last 1000 ms.
+  function tooFast(map, limit, token, t) {
+    const times = map.get(token) ?? [];
+    if (times.length >= limit && t - times[0] < 1000) return true;
     times.push(t);
-    if (times.length > perSecond) times.shift();
-    counts.set(token, times);
+    if (times.length > limit) times.shift();
+    map.set(token, times);
     return false;
   }
+  const forget = (token) => { counts.delete(token); waitCounts.delete(token); };
+  // A removed player's token is never counted again: drop what it holds.
+  room.onRemove?.(forget);
 
   // Joins have no token to count against: one window for everybody.
   const joinTimes = [];
@@ -114,8 +119,8 @@ export function createRoomRoutes(room, {
     const t = now();
     const seen = room.seen(token, t);
     if (seen.error) return sendJson(res, 403, { error: seen.error });
-    // Waits count like messages: two tabs on one token can't trade waits without pause.
-    if (tooFast(token, t)) return sendJson(res, 429, { error: 'too many messages' });
+    // Waits have their own window: two tabs on one token can't trade waits without pause.
+    if (tooFast(waitCounts, waitsPerSecond, token, t)) return sendJson(res, 429, { error: 'too many messages' });
     if (!VERSION.test(since)) return sendJson(res, 400, { error: 'bad since' });
     if (room.version > Number(since)) return sendJson(res, 200, room.snapshot(t));
     answer(token, false); // a newer wait replaces the older one
@@ -140,11 +145,11 @@ export function createRoomRoutes(room, {
     if (v.token !== undefined) {
       const seen = room.seen(v.token, t);
       if (seen.error) return sendJson(res, 403, { error: seen.error });
-      if (tooFast(v.token, t)) return sendJson(res, 429, { error: 'too many messages' });
+      if (tooFast(counts, perSecond, v.token, t)) return sendJson(res, 429, { error: 'too many messages' });
     }
     if (type === 'join' && joinsTooFast(t)) return sendJson(res, 429, { error: 'too many joins' });
     const r = actions.get(type)(room, v, t);
-    if (type === 'leave' && r.status === 200) counts.delete(v.token);
+    if (type === 'leave' && r.status === 200) forget(v.token);
     sendJson(res, r.status, r.body);
   }
 
@@ -166,7 +171,10 @@ export function createRoomRoutes(room, {
     for (const token of [...held.keys()]) answer(token, true);
   }
 
-  return { handle, close };
+  // Test hook: how many tokens each window holds.
+  const windowSizes = () => ({ messages: counts.size, waits: waitCounts.size });
+
+  return { handle, close, windowSizes };
 }
 
 export function createPublicServer(room, { distDir = 'dist', holdMs = 25000, now = Date.now, joinsPerSecond } = {}) {
