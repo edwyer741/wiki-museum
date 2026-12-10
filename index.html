@@ -47,6 +47,12 @@
 
       <!-- Race setup: pick a start and a goal (or roll random ones). -->
       <div id="setup" class="hidden">
+        <!-- Today's race: the same pair for everyone (public/daily.json). -->
+        <div id="daily" class="hidden">
+          <div class="daily-title"></div>
+          <div class="daily-pair"></div>
+          <button type="button" id="play-daily">Play today's race</button>
+        </div>
         <div class="setup-row">
           <label for="start-input">Start</label>
           <input id="start-input" type="text" autocomplete="off" spellcheck="false" placeholder="Any article" />

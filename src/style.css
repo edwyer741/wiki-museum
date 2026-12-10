@@ -116,6 +116,30 @@ body {
   color: #fff4d8;
 }
 
+/* Today's race: a gold-edged box at the top of the setup. */
+#daily {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border: 2px solid #c89040;
+  background: rgba(26, 16, 24, 0.6);
+}
+
+.daily-title {
+  color: #c89040;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 18px;
+}
+
+.daily-pair {
+  font-size: 26px;
+  color: #fff4d8;
+  text-align: center;
+}
+
 #setup input:read-only {
   border-style: dashed;
 }

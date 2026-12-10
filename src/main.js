@@ -26,6 +26,7 @@ import { createOptions, lookScale } from './options.js';
 import { routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes, giveUpShown } from './screens.js';
 import { routesFromHere } from './give-up.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
+import { loadDaily, todaysRace } from './daily.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -607,8 +608,9 @@ if (linkRace && saved?.run && saved.run.race.start === linkRace.start && saved.r
 } else {
   // The race setup.
   statusText.classList.add('hidden');
-  findServer().then((info) => {
-    showSetup({ race: linkRace, info, onStart: startRace });
+  // The race server (host's PC only) and today's race, asked at once.
+  Promise.all([findServer(), loadDaily((...a) => fetch(...a))]).then(([info, file]) => {
+    showSetup({ race: linkRace, info, daily: todaysRace(file, new Date()), onStart: startRace });
     if (linkRace && !info) statusText.classList.add('hidden');
   });
 }

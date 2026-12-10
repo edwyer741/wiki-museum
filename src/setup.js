@@ -45,8 +45,9 @@ export function statsLine(race) {
 
 // Shows the setup. `race` is a race from the address bar (or null);
 // `info` is the server's answer to /api/info (or null: no server).
-// Calls onStart(race) when Start race is pressed.
-export function showSetup({ race, info, onStart }) {
+// `daily`: today's race (daily.js todaysRace), or null: no box.
+// Calls onStart(race) when Start race (or Play today's race) is pressed.
+export function showSetup({ race, info, daily = null, onStart }) {
   const setup = $('setup');
   const startInput = $('start-input');
   const goalInput = $('goal-input');
@@ -57,6 +58,7 @@ export function showSetup({ race, info, onStart }) {
   setup.classList.remove('hidden');
   setup.addEventListener('click', (e) => e.stopPropagation());
   setup.addEventListener('keydown', (e) => e.stopPropagation());
+  showDaily(daily, onStart);
 
   let current = race; // the pair as rated, ready to start
   let level = 'medium';
@@ -89,7 +91,9 @@ export function showSetup({ race, info, onStart }) {
     } else {
       setup.querySelectorAll('.setup-row').forEach((r) => r.classList.add('hidden'));
       stats.textContent = '';
-      showNote("Race setup needs the link map running on the host's PC. Ask the host for a race link.");
+      showNote(daily
+        ? "Making your own race needs the host's PC."
+        : "Race setup needs the link map running on the host's PC. Ask the host for a race link.");
     }
     startBtn.addEventListener('click', () => current && onStart(current));
     return;
@@ -210,6 +214,17 @@ export function showSetup({ race, info, onStart }) {
   } else {
     ready(null);
   }
+}
+
+// The daily box at the top of the setup: shown only when there's a pair today.
+function showDaily(daily, onStart) {
+  const box = $('daily');
+  box.classList.toggle('hidden', !daily);
+  if (!daily) return;
+  const level = daily.level ? ` · ${LEVEL_NAMES[daily.level]}` : '';
+  box.querySelector('.daily-title').textContent = `Today's race · ${daily.day}${level}`;
+  box.querySelector('.daily-pair').textContent = `${daily.start} → ${daily.goal}`;
+  $('play-daily').onclick = () => onStart(daily);
 }
 
 export function hideSetup() {
