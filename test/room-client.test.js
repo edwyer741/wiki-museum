@@ -12,7 +12,11 @@ function fakeFetch(queue = []) {
   const fn = (url, opts = {}) => {
     calls.push({ url, opts });
     const item = queue.shift();
-    if (!item) return new Promise(() => {});
+    if (!item) {
+      return new Promise((_, reject) => {
+        opts.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      });
+    }
     if (item.throws) return Promise.reject(new TypeError('network'));
     return Promise.resolve({
       status: item.status,
@@ -386,11 +390,45 @@ test('a report gives up after 5 tries', async () => {
   assert.deepEqual(sleep.waits, [1000, 1000, 1000, 1000]);
 });
 
-test('a network failure or other answer ends a report without retry', async () => {
-  const { fetch, client } = withIdentity([{ throws: true }, { status: 400, json: { error: 'bad' } }]);
-  assert.deepEqual(await client.report('enter', {}), { status: 0, body: null });
+test('a report answered 0 (network failure) then 200 is retried', async () => {
+  const { fetch, sleep, client } = withIdentity([{ throws: true }, { status: 200, json: { ok: 1 } }]);
+  assert.deepEqual(await client.report('finish', {}), { status: 200, body: { ok: 1 } });
+  assert.equal(fetch.calls.length, 2);
+  assert.deepEqual(sleep.waits, [1000]);
+});
+
+test('a report answered 503 then 200 is retried', async () => {
+  const { fetch, client } = withIdentity([{ status: 503, json: null }, { status: 200, json: { ok: 1 } }]);
+  assert.equal((await client.report('finish', {})).status, 200);
+  assert.equal(fetch.calls.length, 2);
+});
+
+test('a 403 or 400 report is not retried', async () => {
+  const { fetch, client } = withIdentity([{ status: 403, json: { error: 'x' } }, { status: 400, json: { error: 'bad' } }]);
+  assert.equal((await client.report('finish', {})).status, 403);
   assert.equal((await client.report('enter', {})).status, 400);
   assert.equal(fetch.calls.length, 2);
+});
+
+test('a hung request is aborted after postTimeoutMs and the report retries', async () => {
+  const { fetch, client } = withIdentity([null, { status: 200, json: { ok: 1 } }], { postTimeoutMs: 20 });
+  assert.deepEqual(await client.report('finish', {}), { status: 200, body: { ok: 1 } });
+  assert.equal(fetch.calls.length, 2);
+  assert.ok(fetch.calls[0].opts.signal.aborted);
+});
+
+test('send times out too, resolving as a network failure without retry', async () => {
+  const { fetch, client } = withIdentity([], { postTimeoutMs: 20 });
+  assert.deepEqual(await client.send('x', {}), { status: 0, body: null });
+  assert.equal(fetch.calls.length, 1);
+});
+
+test('a report queued behind a retried one still goes after it', async () => {
+  const { fetch, client } = withIdentity([{ status: 503, json: null }, { status: 200, json: {} }, { status: 200, json: {} }]);
+  const a = client.report('enter', {});
+  const b = client.report('finish', {});
+  await a; await b;
+  assert.deepEqual(fetch.calls.map((c) => c.url.split('/').pop()), ['enter', 'enter', 'finish']);
 });
 
 test('no identity, no report', async () => {

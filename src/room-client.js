@@ -57,7 +57,7 @@ export function serverOffset(samples) {
 export function createRoomClient({
   fetch, storage, host = false, now = Date.now,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)), retryMs = 2000, lostAfter = 3,
-  reportRetryMs = 1000, reportTries = 5, minGapMs = 400,
+  reportRetryMs = 1000, reportTries = 5, minGapMs = 400, postTimeoutMs = 10000,
 }) {
   let identity = null; // the host's lives here only
   let samples = [];
@@ -76,13 +76,16 @@ export function createRoomClient({
   const me = () => identity ?? (host ? null : readStored());
 
   async function post(type, body) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), postTimeoutMs);
     try {
       const res = await fetch(`./room/${type}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        signal: controller.signal,
       });
       const json = await readJson(res);
       return { status: res.status, body: json === undefined ? null : json };
-    } catch { return { status: 0, body: null }; }
+    } catch { return { status: 0, body: null }; } finally { clearTimeout(timer); }
   }
 
   function enqueue(run) {
@@ -179,8 +182,9 @@ export function createRoomClient({
     send(type, body) {
       return enqueue(() => post(type, body));
     },
-    // Progress reports: carry the token, keep their order, and on 429 try again
-    // (holding the queue, so a later report cannot overtake) up to reportTries.
+    // Progress reports: carry the token, keep their order, and on 429, a network
+    // failure/timeout (0) or a 5xx try again (holding the queue, so a later report
+    // cannot overtake) up to reportTries. The server is idempotent for these.
     report(type, body) {
       return enqueue(async () => {
         const token = me()?.token;
@@ -188,7 +192,7 @@ export function createRoomClient({
         let result = { status: 0, body: null };
         for (let attempt = 1; attempt <= reportTries; attempt++) {
           result = await post(type, { ...body, token });
-          if (result.status !== 429) return result;
+          if (result.status !== 429 && result.status !== 0 && result.status < 500) return result;
           if (attempt < reportTries) await sleep(reportRetryMs);
         }
         return result;
