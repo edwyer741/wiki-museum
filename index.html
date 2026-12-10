@@ -47,6 +47,13 @@
 
       <!-- Race setup: pick a start and a goal (or roll random ones). -->
       <div id="setup" class="hidden">
+        <!-- The host's race night box: invite link and who is in the room. -->
+        <div id="room-host" class="hidden">
+          <div class="invite-line"></div>
+          <button type="button" id="copy-invite" disabled>Copy invite link</button>
+          <input id="host-name-input" maxlength="20" autocomplete="nickname" />
+          <div class="room-players"></div>
+        </div>
         <!-- Today's race: the same pair for everyone (public/daily.json). -->
         <div id="daily" class="hidden">
           <div class="daily-title"></div>
@@ -77,6 +84,24 @@
           <button type="button" id="copy-link" disabled>Copy race link</button>
         </div>
         <p id="map-date" class="small"></p>
+      </div>
+
+      <!-- Race night waiting room for friends. -->
+      <div id="waiting" class="hidden">
+        <div class="waiting-title">Race night</div>
+        <div class="waiting-pair"></div>
+        <div id="join-form">
+          <input id="name-input" maxlength="20" autocomplete="nickname" />
+          <button type="button" id="join-btn">Join</button>
+        </div>
+        <div class="waiting-count"></div>
+        <div class="waiting-players"></div>
+        <div id="rename-row" class="hidden">
+          <input id="rename-input" maxlength="20" />
+          <button type="button" id="rename-btn">Change name</button>
+        </div>
+        <div class="waiting-status"></div>
+        <p id="waiting-note"></p>
       </div>
 
       <p id="status">Loading…</p>
@@ -186,6 +211,7 @@
       </p>
     </div>
 
+    <div id="countdown" class="hidden"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -722,3 +722,114 @@ body {
   background: #f0d080;
   color: #1a1018;
 }
+
+/* Race night: the friends' waiting room, the host's room box, the countdown. */
+#waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(720px, 100%);
+  margin: 8px 0;
+  cursor: default;
+}
+
+#join-form,
+#rename-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.waiting-title {
+  color: #c89040;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 18px;
+}
+
+.waiting-pair {
+  font-size: 26px;
+  color: #fff4d8;
+  text-align: center;
+}
+
+.waiting-count {
+  color: #c89040;
+  font-size: 18px;
+}
+
+.waiting-players {
+  font-size: 22px;
+  color: #fff4d8;
+  text-align: center;
+}
+
+.waiting-players .me {
+  color: #c89040;
+  font-weight: bold;
+}
+
+.waiting-status {
+  font-size: 20px;
+  opacity: 0.8;
+}
+
+#waiting-note {
+  margin: 0;
+  font-size: 18px;
+  color: #f0a070;
+}
+
+#room-host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border: 2px solid #c89040;
+  background: rgba(26, 16, 24, 0.6);
+}
+
+.invite-line {
+  font-size: 18px;
+  color: #fff4d8;
+  word-break: break-all;
+  text-align: center;
+}
+
+.room-players {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 20px;
+  color: #fff4d8;
+}
+
+.room-count {
+  color: #c89040;
+  font-size: 18px;
+}
+
+.room-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+#countdown {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 220px;
+  font-weight: bold;
+  color: #c89040;
+  text-shadow: 0 0 24px rgba(26, 16, 24, 0.9);
+  pointer-events: none;
+  z-index: 50;
+}
