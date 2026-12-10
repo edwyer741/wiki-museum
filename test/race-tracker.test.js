@@ -89,6 +89,14 @@ test('long names are cut, not spread', () => {
   assert.match(block('#players'), /max-width/);
 });
 
+test('the tracker is never taller than half the screen, so it cannot cover the aim box', () => {
+  const css = readFileSync('src/style.css', 'utf8');
+  const start = css.indexOf('#players {');
+  const rule = css.slice(start, css.indexOf('}', start));
+  assert.match(rule, /max-height: calc\(50vh - 60px\)/);
+  assert.match(rule, /overflow: hidden/);
+});
+
 test('notices sit in the bottom-right corner, clear of the aim box', () => {
   const css = readFileSync('src/style.css', 'utf8');
   const start = css.indexOf('#notices {');
