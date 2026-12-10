@@ -248,7 +248,7 @@ test('joins: at most 2 accepted a second, whoever sends them (sliding window, co
   assert.equal((await join('D')).status, 429);
 });
 
-test('waits count toward the per-token limit: the 6th in a second gets 429 (controlled clock)', async (t) => {
+test('waits have a per-token limit: the 4th in a second gets 429 (controlled clock)', async (t) => {
   const t0 = 4_000_000_000;
   let clock = t0;
   const r7 = createRoom();
@@ -259,14 +259,14 @@ test('waits count toward the per-token limit: the 6th in a second gets 429 (cont
   const a = r7.join('Ida', clock).token;
   const b = r7.join('Jo', clock).token;
   const w = (token) => raw('GET', `/room/wait?since=0&token=${token}`, undefined, at); // behind the times: answers at once
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     clock = t0 + i * 100;
     assert.equal((await w(a)).status, 200, `wait ${i}`);
   }
-  clock = t0 + 500;
-  const sixth = await w(a);
-  assert.equal(sixth.status, 429);
-  assert.deepEqual(sixth.body, { error: 'too many messages' });
+  clock = t0 + 300;
+  const fourth = await w(a);
+  assert.equal(fourth.status, 429);
+  assert.deepEqual(fourth.body, { error: 'too many messages' });
   assert.equal((await w(b)).status, 200); // another token is not affected
   clock = t0 + 1000; // the first has left the window
   assert.equal((await w(a)).status, 200);
@@ -285,7 +285,7 @@ test('waits and messages have separate limits', async (t) => {
   const a = r8.join('Ida', clock).token;
   const w = () => raw('GET', `/room/wait?since=0&token=${a}`, undefined, at);
   const enter = () => raw('POST', '/room/enter', JSON.stringify({ token: a, title: 'Dog', trips: 1 }), at);
-  for (let i = 0; i < 5; i++) assert.equal((await w()).status, 200, `wait ${i}`);
+  for (let i = 0; i < 3; i++) assert.equal((await w()).status, 200, `wait ${i}`);
   for (let i = 0; i < 5; i++) assert.equal((await enter()).status, 200, `enter ${i}`);
   assert.equal((await w()).status, 429);
   assert.equal((await enter()).status, 429);

@@ -60,7 +60,7 @@ export const GUEST_ACTIONS = new Map([
 ]);
 
 // The room's routes with their limits, shared by both doors:
-//   - per token at most `perSecond` messages a second and, counted apart, `waitsPerSecond` waits a second (429);
+//   - per token at most `perSecond` messages a second and, counted apart, `waitsPerSecond` (3) waits a second (429);
 //   - one held wait per token (a newer one answers the older with the snapshot);
 //   - at most `joinsPerSecond` accepted joins a second in all, there being no token yet (429);
 //   - at most `maxWaits` held waits in total (429);
@@ -69,7 +69,7 @@ export const GUEST_ACTIONS = new Map([
 // handle(req, res, path, query) returns false when the path is not a room route.
 // close() answers every held wait; call it before closing the server.
 export function createRoomRoutes(room, {
-  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, waitsPerSecond = 5, joinsPerSecond = 2, info = () => ({ room: true }),
+  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, waitsPerSecond = 3, joinsPerSecond = 2, info = () => ({ room: true }),
 } = {}) {
   const held = new Map(); // token -> { res, timer }
   const counts = new Map(); // token -> times of the last `perSecond` accepted messages, oldest first

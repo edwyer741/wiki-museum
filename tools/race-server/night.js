@@ -36,7 +36,8 @@ export function findCloudflared({ exists = existsSync, path = process.env.PATH ?
   return FALLBACKS.find((f) => exists(f)) ?? null;
 }
 
-// An ingress config in any of cloudflared's settings folders (~/.cloudflared, ~/.cloudflare-warp, ~/cloudflare-warp) could change what the quick tunnel points
+// An ingress config in any of cloudflared's settings folders (~/.cloudflared,
+// ~/.cloudflare-warp, ~/cloudflare-warp) could change what the quick tunnel points
 // at. Returns the first such file found (so it can be named), or null.
 export function cloudflaredConfigFound({ exists = existsSync, home = process.env.USERPROFILE ?? homedir() } = {}) {
   if (!home) return null;
