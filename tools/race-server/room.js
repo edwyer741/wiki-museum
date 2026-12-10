@@ -1,0 +1,175 @@
+// In-memory state for one race night. Pure logic: no network, no clock of its own
+// (callers pass `now` in milliseconds).
+import { randomBytes } from 'node:crypto';
+
+export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 60000 } = {}) {
+  const players = new Map(); // token -> player, in join order
+  const removed = new Set(); // tokens of players the host removed
+  const listeners = [];
+  let version = 0;
+  let nextId = 1;
+  let hostToken = null;
+  let race = null;
+  let startsAt = null;
+
+  const room = { invite: null };
+
+  function changed() {
+    version++;
+    for (const fn of listeners) fn();
+  }
+
+  function resetProgress(p, inRace) {
+    p.inRace = inRace;
+    p.status = inRace ? 'racing' : 'waiting';
+    p.article = null;
+    p.trips = 0;
+    p.time = null;
+  }
+
+  function add(name, now, host) {
+    const token = randomBytes(16).toString('hex');
+    const p = { id: nextId++, name, host, lastSeen: now };
+    resetProgress(p, false);
+    players.set(token, p);
+    if (host) hostToken = token;
+    return { token, id: p.id };
+  }
+
+  // Looks the token up and marks the player as seen. Returns the player or an error.
+  function lookup(token, now) {
+    if (removed.has(token)) return { error: 'removed' };
+    const p = players.get(token);
+    if (!p) return { error: 'unknown' };
+    if (now > p.lastSeen) p.lastSeen = now;
+    return { p };
+  }
+
+  const racing = (p) => p.inRace && p.status === 'racing';
+
+  room.join = (name, now) => {
+    if (players.size >= maxPlayers) return { error: 'full' };
+    const r = add(name, now, false);
+    changed();
+    return r;
+  };
+
+  room.hostJoin = (name, now) => {
+    if (hostToken) {
+      const p = players.get(hostToken);
+      p.lastSeen = now;
+      if (p.name !== name) {
+        p.name = name;
+        changed();
+      }
+      return { token: hostToken, id: p.id };
+    }
+    const r = add(name, now, true);
+    changed();
+    return r;
+  };
+
+  room.remove = (id) => {
+    for (const [token, p] of players) {
+      if (p.id !== id) continue;
+      if (p.host) return false;
+      players.delete(token);
+      removed.add(token);
+      changed();
+      return true;
+    }
+    return false;
+  };
+
+  room.publish = (r) => {
+    race = r;
+    startsAt = null;
+    for (const p of players.values()) resetProgress(p, false);
+    changed();
+  };
+
+  room.start = (now) => {
+    if (!race) return { error: 'no race' };
+    startsAt = now + countdownMs;
+    for (const p of players.values()) {
+      resetProgress(p, true);
+      p.lastSeen = Math.max(p.lastSeen, now);
+    }
+    changed();
+    return { startsAt };
+  };
+
+  room.enter = (token, title, trips, now) => {
+    const { p, error } = lookup(token, now);
+    if (error) return { error };
+    if (p.status !== 'finished' && p.status !== 'gave up') {
+      p.article = title;
+      p.trips = trips;
+      changed();
+    }
+    return {};
+  };
+
+  room.finish = (token, trips, now) => {
+    const { p, error } = lookup(token, now);
+    if (error) return { error };
+    if (racing(p) && startsAt !== null && now >= startsAt) {
+      p.status = 'finished';
+      p.trips = trips;
+      p.time = now - startsAt;
+      changed();
+    }
+    return {};
+  };
+
+  room.giveUp = (token, at, trips, now) => {
+    const { p, error } = lookup(token, now);
+    if (error) return { error };
+    if (racing(p)) {
+      p.status = 'gave up';
+      p.trips = trips;
+      p.time = at;
+      changed();
+    }
+    return {};
+  };
+
+  room.leave = (token) => {
+    const { p, error } = lookup(token, 0);
+    if (error) return { error };
+    players.delete(token);
+    if (p.host) hostToken = null;
+    changed();
+    return {};
+  };
+
+  room.seen = (token, now) => {
+    const { p, error } = lookup(token, now);
+    if (error) return { error };
+    return {};
+  };
+
+  room.onChange = (fn) => {
+    listeners.push(fn);
+  };
+
+  room.snapshot = (now) => ({
+    version,
+    serverNow: now,
+    race,
+    startsAt,
+    players: [...players.values()].map((p) => ({
+      id: p.id,
+      name: p.name,
+      host: p.host,
+      inRace: p.inRace,
+      status: racing(p) && now - p.lastSeen > leftAfterMs ? 'left' : p.status,
+      article: p.article,
+      trips: p.trips,
+      time: p.time,
+    })),
+  });
+
+  Object.defineProperty(room, 'version', { get: () => version, enumerable: true });
+  return room;
+}
