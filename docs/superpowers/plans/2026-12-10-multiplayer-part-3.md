@@ -32,8 +32,8 @@
 
 ## Calls made in this plan (Claude's)
 
-- **Waits get their own limit of 5 a second per player,** separate from the 5 messages a second. The spec's limit is on messages. Part 2 counted waits against the same 5 to stop two tabs from looping, and a busy race would then refuse progress reports. Both limits stay at 5, so the server never does more work for a player than before.
-- **The game waits at least 250 ms between its waiting requests,** so a burst of room changes is picked up as one update and stays under 5 a second.
+- **Waits get their own limit of 3 a second per player,** separate from the spec's 5 messages a second. Part 2 counted waits against the same 5 to stop two tabs from looping, and a busy race would then refuse progress reports. A player can now make at most 8 requests a second instead of 5; the extra 3 are cheap waiting requests, at most one held open per player. (Ruling, after the Task 1 review.)
+- **The game waits at least 400 ms between its waiting requests,** so a burst of room changes is picked up as one update and stays under 3 a second.
 - **A refused report (429) is tried again**: after 1 s, up to 5 times, in order. An `enter` can never overtake a `finish`.
 - **The tracker shows only the other players in this race,** in join order. Late joiners and the player themselves aren't listed; your own progress is already in the HUD. Before a player's first report, they show at the start article with 0 trips.
 - **Notices last 6 s,** and at most 3 show at once, newest at the bottom. There are none for yourself and none for what happened before you started watching.
@@ -61,7 +61,7 @@
 
 **Interfaces:**
 - Produces:
-  - `createRoomRoutes(room, { …, perSecond = 5, waitsPerSecond = 5 })`. Messages and waits are counted in two separate per-token sliding windows, each refused with 429 when full.
+  - `createRoomRoutes(room, { …, perSecond = 5, waitsPerSecond = 3 })`. Messages and waits are counted in two separate per-token sliding windows, each refused with 429 when full.
   - The waits window keeps the rule that the token must be known (`room.seen`) before it is counted. `leave` deletes both windows' entries, and so does `remove` (the host's action, when it succeeds).
   - `room.giveUp(token, at, trips, now)` sets `article = at`, `trips`, and `time = now - startsAt`.
   - `cloudflaredConfigFound({ exists, home })` checks `config.yml` and `config.yaml` in `${home}/.cloudflared`, `${home}/.cloudflare-warp` and `${home}/cloudflare-warp`.
@@ -105,8 +105,8 @@
     - On 429 it waits `reportRetryMs` (default 1000, via the injected `sleep`) and tries again, up to `reportTries` attempts in all (default 5). The queue holds while it waits, so later reports stay behind it.
     - Any other answer, or a network failure, ends it with that answer; it is not retried.
     - With no identity it resolves `{status: 0, body: null}` without a request.
-  - The wait loop spaces its requests: after a 200 answer with a snapshot, the next wait starts no sooner than `minGapMs` (default 250) after the previous wait started, using `sleep` for the difference.
-  - New `createRoomClient` options: `reportRetryMs = 1000`, `reportTries = 5`, `minGapMs = 250`.
+  - The wait loop spaces its requests: after a 200 answer with a snapshot, the next wait starts no sooner than `minGapMs` (default 400) after the previous wait started, using `sleep` for the difference.
+  - New `createRoomClient` options: `reportRetryMs = 1000`, `reportTries = 5`, `minGapMs = 400`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `report adds the token and goes in order`: `report('enter', {title:'Tea', trips:1})` then `report('finish', {trips:1})` give POST bodies `{title:'Tea', trips:1, token}` then `{trips:1, token}`, in that order.
@@ -116,9 +116,9 @@
     - `sleep` was called with 1000.
   - `a report gives up after 5 tries`: five 429s give `{status:429}`, and there are exactly 5 fetches.
   - `no identity, no report`: no fetch, and `{status:0, body:null}`.
-  - `waits are spaced at least 250 ms apart`:
-    - with `now` controlled, two snapshot answers 30 ms apart make the client `sleep(220)` before the second wait;
-    - a hold that already lasted longer than 250 ms adds no sleep.
+  - `waits are spaced at least 400 ms apart`:
+    - with `now` controlled, two snapshot answers 30 ms apart make the client `sleep(370)` before the second wait;
+    - a hold that already lasted longer than 400 ms adds no sleep.
 
 - [ ] **Step 2: Run** `node --test test/room-client.test.js`. Expected: the new tests FAIL.
 
@@ -126,7 +126,7 @@
 
 - [ ] **Step 4: Run** `npm test`. Expected: all pass.
 
-- [ ] **Step 5: Commit** with the message "Room client: progress reports retry in order; waits spaced 250 ms".
+- [ ] **Step 5: Commit** with the message "Room client: progress reports retry in order; waits spaced 400 ms".
 
 ---
 
