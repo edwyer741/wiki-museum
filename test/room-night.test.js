@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoomNight } from '../src/room-night.js';
+import { ROOM_TEXT } from '../src/room-view.js';
 
 const RACE = { start: 'Tea', goal: 'Coffee', trips: 2, routes: 3, level: 'easy', w: null };
 const P = (id, extra = {}) => ({ id, name: `P${id}`, host: id === 1, inRace: false, status: 'waiting', ...extra });
@@ -10,7 +11,7 @@ const P = (id, extra = {}) => ({ id, name: `P${id}`, host: id === 1, inRace: fal
 function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
   const calls = [];
   const view = {};
-  for (const name of ['showWaiting', 'showHostRoom', 'showCountdown', 'hideRoom']) {
+  for (const name of ['showWaiting', 'showHostRoom', 'showCountdown', 'hideRoom', 'showRoomMessage']) {
     view[name] = (...args) => calls.push({ name, args });
   }
   const clock = { t: at };
@@ -28,6 +29,7 @@ function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
     cancel: (h) => cancelled.push(h),
     onCountdown: (race) => countdowns.push(race),
     onRace: (race, startedAt) => races.push({ race, startedAt }),
+    onUnknown: () => calls.push({ name: 'onUnknown', args: [] }),
   });
   const runLast = () => timers[timers.length - 1].fn();
   const shown = () => calls.filter((c) => c.name === 'showCountdown').map((c) => c.args[0]);
@@ -143,4 +145,28 @@ test("while racing, news doesn't redraw the room", () => {
   t.night.redraw();
   assert.equal(t.named('showWaiting').length, before);
   assert.equal(t.countdowns.length, 1);
+});
+
+test('before racing, room statuses show in the waiting room', () => {
+  const t = setup({ at: 10_000 });
+  t.night.handle(snap(1, null));
+  assert.equal(t.night.racing(), false);
+  t.night.status('lost');
+  t.night.status('ok');
+  t.night.status('removed');
+  t.night.status('unknown');
+  assert.deepEqual(t.named('showRoomMessage').map((c) => c.args), [
+    [ROOM_TEXT.lost], [null], [ROOM_TEXT.removed, { hideJoin: true }],
+  ]);
+  assert.equal(t.named('onUnknown').length, 1);
+});
+
+test("while racing, room statuses don't touch the page", () => {
+  const t = setup({ at: 20_000 });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 19_000, { inRace: true }));
+  assert.equal(t.night.racing(), true);
+  const before = t.calls.length;
+  for (const s of ['lost', 'ok', 'unknown', 'removed']) t.night.status(s);
+  assert.equal(t.calls.length, before);
 });

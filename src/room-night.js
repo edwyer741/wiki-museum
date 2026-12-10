@@ -3,10 +3,11 @@
 // on the server's clock, then the race. The room, the view and the clock are
 // passed in, so the tests drive it without a browser.
 import { raceFromRoom } from './room-client.js';
+import { ROOM_TEXT } from './room-view.js';
 
 export function createRoomNight({
   client, view, hostRoom = null, friendRoom = null, now = Date.now,
-  later = (fn, ms) => setTimeout(fn, ms), cancel = clearTimeout, onCountdown, onRace,
+  later = (fn, ms) => setTimeout(fn, ms), cancel = clearTimeout, onCountdown, onRace, onUnknown = () => {},
 }) {
   let last = null; // the newest snapshot
   let seenStart; // undefined until the first snapshot
@@ -60,5 +61,15 @@ export function createRoomNight({
       countDown(startsAt, raceFromRoom(snapshot.race));
     },
     redraw: draw,
+    racing: () => racing,
+    // The room client's status. While racing locally the page belongs to the
+    // race: statuses aren't shown (a mid-race notice is Part 4).
+    status(s) {
+      if (racing) return;
+      if (s === 'lost') view.showRoomMessage(ROOM_TEXT.lost);
+      else if (s === 'ok') view.showRoomMessage(null);
+      else if (s === 'removed') view.showRoomMessage(ROOM_TEXT.removed, { hideJoin: true });
+      else if (s === 'unknown') onUnknown();
+    },
   };
 }

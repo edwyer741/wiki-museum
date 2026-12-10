@@ -649,14 +649,10 @@ function friendNight() {
     else joined(name);
   }
   const friendRoom = { name: client.savedName(), onRename };
-  const night = createRoomNight({ client, view: roomView, friendRoom, ...nightHooks });
+  const onUnknown = () => { if (!renaming && !asking) askName(roomView.ROOM_TEXT.restarted); };
+  const night = createRoomNight({ client, view: roomView, friendRoom, onUnknown, ...nightHooks });
   client.onSnapshot(night.handle);
-  client.onStatus((status) => {
-    if (status === 'lost') roomView.showRoomMessage(roomView.ROOM_TEXT.lost);
-    else if (status === 'ok') roomView.showRoomMessage(null);
-    else if (status === 'removed') roomView.showRoomMessage(roomView.ROOM_TEXT.removed, { hideJoin: true });
-    else if (status === 'unknown' && !renaming && !asking) askName(roomView.ROOM_TEXT.restarted);
-  });
+  client.onStatus(night.status); // shown only while not racing (room-night.js)
   if (!client.connect()) askName();
 }
 
