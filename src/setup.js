@@ -66,6 +66,7 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
 
   let current = race; // the pair as rated, ready to start
   let level = 'medium';
+  const last = new Map(); // each title field's text as last looked up
   const ask = { n: 0 }; // only the newest answer counts
 
   const showNote = (text) => {
@@ -84,6 +85,8 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
     ask.n++; // a measurement still in flight must not overwrite the daily pair
     startInput.value = d.start;
     goalInput.value = d.goal;
+    last.set(startInput, d.start);
+    last.set(goalInput, d.goal);
     if (d.level && LEVELS.includes(d.level)) {
       level = d.level;
       for (const b of setup.querySelectorAll('.level')) b.classList.toggle('selected', b.dataset.level === level);
@@ -143,15 +146,15 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
 
   // Typing a title: look it up when you leave the field or press Enter.
   for (const input of [startInput, goalInput]) {
-    let last = input.value;
+    last.set(input, input.value);
     const settle = async () => {
       const text = input.value.trim();
-      if (text === last) return;
-      last = text;
+      if (text === last.get(input)) return;
+      last.set(input, text);
       if (!text) return ready(null);
       try {
         input.value = (await api(`lookup?${new URLSearchParams({ title: text })}`)).title;
-        last = input.value;
+        last.set(input, input.value);
         showNote('');
         await rate();
       } catch (err) {

@@ -67,3 +67,40 @@ test('solo setup is unchanged', () => {
   document.getElementById('play-daily').dispatchEvent(new Event('click'));
   assert.equal(started, daily);
 });
+
+test('after "Use today\'s race", retyping the earlier title is looked up and rated again', async () => {
+  const plain = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('lookup')) {
+      const title = new URL(url, 'http://x/').searchParams.get('title');
+      return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ title }) };
+    }
+    return plain(url);
+  };
+  try {
+    const wait = () => new Promise((r) => setTimeout(r, 20));
+    const picked = [];
+    const other = { ...daily, start: 'Milk', goal: 'Bread', route: ['Milk', 'Bread'] };
+    showSetup({ race: null, info: { dumpDate: null }, daily: other, onStart() {}, room: { onPick: (r) => picked.push(r) } });
+    const start = document.getElementById('start-input');
+    const goal = document.getElementById('goal-input');
+    for (const [input, text] of [[start, 'Tea'], [goal, 'Coffee']]) {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+      await wait();
+    }
+    assert.equal(picked.at(-1).start, 'Tea');
+    document.getElementById('play-daily').dispatchEvent(new Event('click'));
+    assert.equal(picked.at(-1), other);
+    start.value = 'Tea';
+    start.dispatchEvent(new Event('input'));
+    start.dispatchEvent(new Event('change'));
+    await wait();
+    assert.equal(picked.at(-1).start, 'Tea'); // rated again, not left on the daily pair
+    assert.equal(picked.at(-1).goal, 'Bread');
+    assert.equal(document.getElementById('start-race').disabled, false);
+  } finally {
+    globalThis.fetch = plain;
+  }
+});
