@@ -159,7 +159,7 @@ test('the tunnel goes away: lost after 3 failures, retried every 2 s, found agai
     { status: 200, json: { token: 't', id: 1 } },
     { status: 530, json: null }, { throws: true }, { status: 530, json: null },
     snap(2),
-  ]);
+  ], { minGapMs: 0 });
   const states = [];
   const got = [];
   client.onStatus((s) => { states.push(s); got.push(['status', s]); });
@@ -292,7 +292,7 @@ test('a wait answered with the version it already had (another tab took over the
     snap(5), // the server replaced this wait with another tab's
     snap(4), // older still: also not news
     snap(6),
-  ]);
+  ], { minGapMs: 0 });
   const got = [];
   client.onSnapshot((s) => got.push(s.version));
   await client.join('Sam');
@@ -325,8 +325,8 @@ test('two tabs on one token: the server answers the older wait when a newer one 
   storage.setItem('wm-room', JSON.stringify({ token: 'shared', id: 1 }));
   const sleeps = [];
   const sleep = (ms) => new Promise((r) => sleeps.push({ ms, r }));
-  const a = createRoomClient({ fetch, storage, sleep, now: () => 1000 });
-  const b = createRoomClient({ fetch, storage, sleep, now: () => 1000 });
+  const a = createRoomClient({ fetch, storage, sleep, now: () => 1000, minGapMs: 0 });
+  const b = createRoomClient({ fetch, storage, sleep, now: () => 1000, minGapMs: 0 });
   a.connect();
   b.connect();
   for (let i = 0; i < 20; i++) await settle();
@@ -342,4 +342,99 @@ test('two tabs on one token: the server answers the older wait when a newer one 
   assert.ok(fetches <= 8, `fetches: ${fetches}`);
   a.stop();
   b.stop();
+});
+
+// ---- Multiplayer Part 3, Task 2: reports and spacing ----
+const withIdentity = (queue, extra = {}) => {
+  const fetch = fakeFetch(queue);
+  const sleep = fakeSleep();
+  const storage = memory();
+  storage.setItem('wm-room', JSON.stringify({ token: 'tok', id: 1 }));
+  const client = createRoomClient({ fetch, storage, sleep, now: () => 1000, ...extra });
+  return { fetch, sleep, storage, client };
+};
+
+test('report adds the token and goes in order', async () => {
+  const { fetch, client } = withIdentity([{ status: 200, json: { ok: true } }, { status: 200, json: { ok: true } }]);
+  const a = client.report('enter', { title: 'Tea', trips: 1 });
+  const b = client.report('finish', { trips: 1 });
+  assert.deepEqual(await a, { status: 200, body: { ok: true } });
+  await b;
+  assert.match(fetch.calls[0].url, /room\/enter$/);
+  assert.match(fetch.calls[1].url, /room\/finish$/);
+  assert.deepEqual(JSON.parse(fetch.calls[0].opts.body), { title: 'Tea', trips: 1, token: 'tok' });
+  assert.deepEqual(JSON.parse(fetch.calls[1].opts.body), { trips: 1, token: 'tok' });
+});
+
+test('a refused report is tried again after 1 s, in order', async () => {
+  const { fetch, sleep, client } = withIdentity([
+    { status: 429, json: { error: 'slow' } }, { status: 200, json: { ok: 1 } }, { status: 200, json: { ok: 2 } },
+  ]);
+  const a = client.report('enter', { title: 'Tea', trips: 1 });
+  const b = client.report('finish', { trips: 1 });
+  assert.deepEqual(await a, { status: 200, body: { ok: 1 } });
+  assert.deepEqual(await b, { status: 200, body: { ok: 2 } });
+  assert.deepEqual(sleep.waits, [1000]);
+  assert.deepEqual(fetch.calls.map((c) => c.url.split('/').pop()), ['enter', 'enter', 'finish']);
+});
+
+test('a report gives up after 5 tries', async () => {
+  const { fetch, sleep, client } = withIdentity(Array.from({ length: 8 }, () => ({ status: 429, json: { error: 'slow' } })));
+  const r = await client.report('enter', { title: 'Tea', trips: 1 });
+  assert.equal(r.status, 429);
+  assert.equal(fetch.calls.length, 5);
+  assert.deepEqual(sleep.waits, [1000, 1000, 1000, 1000]);
+});
+
+test('a network failure or other answer ends a report without retry', async () => {
+  const { fetch, client } = withIdentity([{ throws: true }, { status: 400, json: { error: 'bad' } }]);
+  assert.deepEqual(await client.report('enter', {}), { status: 0, body: null });
+  assert.equal((await client.report('enter', {})).status, 400);
+  assert.equal(fetch.calls.length, 2);
+});
+
+test('no identity, no report', async () => {
+  const { fetch, client } = withIdentity([]);
+  client.stop();
+  const f = fakeFetch([]);
+  const bare = createRoomClient({ fetch: f, storage: memory(), sleep: fakeSleep() });
+  assert.deepEqual(await bare.report('enter', { trips: 1 }), { status: 0, body: null });
+  assert.equal(f.calls.length, 0);
+  assert.equal(fetch.calls.length, 0);
+});
+
+// A wait that takes `took` ms of fake time, then answers with the next snapshot.
+function timedWaits(tooks) {
+  const clock = { t: 1000 };
+  let k = 0;
+  const fetch = () => {
+    const took = tooks[k];
+    k += 1;
+    if (took === undefined) return new Promise(() => {});
+    clock.t += took;
+    const version = k;
+    return Promise.resolve({ status: 200, ok: true, json: () => Promise.resolve({ version, serverNow: clock.t, players: [] }) });
+  };
+  const sleeps = [];
+  const sleep = (ms) => { sleeps.push(ms); clock.t += ms; return Promise.resolve(); };
+  const storage = memory();
+  storage.setItem('wm-room', JSON.stringify({ token: 'tok', id: 1 }));
+  const client = createRoomClient({ fetch, storage, sleep, now: () => clock.t });
+  return { client, sleeps };
+}
+
+test('waits are spaced at least 400 ms apart', async () => {
+  const { client, sleeps } = timedWaits([30, 30, 30]);
+  client.connect();
+  await settle();
+  client.stop();
+  assert.deepEqual(sleeps.slice(0, 3), [370, 370, 370]);
+});
+
+test('a hold that already lasted longer than 400 ms adds no sleep', async () => {
+  const { client, sleeps } = timedWaits([500, 450, 400]);
+  client.connect();
+  await settle();
+  client.stop();
+  assert.deepEqual(sleeps, []);
 });

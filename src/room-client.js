@@ -57,6 +57,7 @@ export function serverOffset(samples) {
 export function createRoomClient({
   fetch, storage, host = false, now = Date.now,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)), retryMs = 2000, lostAfter = 3,
+  reportRetryMs = 1000, reportTries = 5, minGapMs = 400,
 }) {
   let identity = null; // the host's lives here only
   let samples = [];
@@ -74,6 +75,22 @@ export function createRoomClient({
   };
   const me = () => identity ?? (host ? null : readStored());
 
+  async function post(type, body) {
+    try {
+      const res = await fetch(`./room/${type}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const json = await readJson(res);
+      return { status: res.status, body: json === undefined ? null : json };
+    } catch { return { status: 0, body: null }; }
+  }
+
+  function enqueue(run) {
+    const result = queue.then(run);
+    queue = result.then(() => {}, () => {});
+    return result;
+  }
+
   async function loop() {
     let since = 0;
     let failures = 0;
@@ -82,6 +99,7 @@ export function createRoomClient({
       let res;
       let body;
       const token = me()?.token;
+      const startedAt = now();
       try {
         res = await fetch(`./room/wait?since=${since}&token=${encodeURIComponent(token)}`, { cache: 'no-store' });
         body = await readJson(res);
@@ -112,6 +130,9 @@ export function createRoomClient({
         if (!(body.version > since)) { await sleep(retryMs); continue; }
         since = body.version;
         snapshotFn(body);
+        // Space the waits: the server allows only a few per second per token.
+        const gap = minGapMs - (now() - startedAt);
+        if (gap > 0) await sleep(gap);
         continue;
       }
       await sleep(retryMs); // any other answer: never spin
@@ -156,18 +177,22 @@ export function createRoomClient({
       return true;
     },
     send(type, body) {
-      const run = async () => {
-        try {
-          const res = await fetch(`./room/${type}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-          });
-          const json = await readJson(res);
-          return { status: res.status, body: json === undefined ? null : json };
-        } catch { return { status: 0, body: null }; }
-      };
-      const result = queue.then(run);
-      queue = result.then(() => {}, () => {});
-      return result;
+      return enqueue(() => post(type, body));
+    },
+    // Progress reports: carry the token, keep their order, and on 429 try again
+    // (holding the queue, so a later report cannot overtake) up to reportTries.
+    report(type, body) {
+      return enqueue(async () => {
+        const token = me()?.token;
+        if (!token) return { status: 0, body: null };
+        let result = { status: 0, body: null };
+        for (let attempt = 1; attempt <= reportTries; attempt++) {
+          result = await post(type, { ...body, token });
+          if (result.status !== 429) return result;
+          if (attempt < reportTries) await sleep(reportRetryMs);
+        }
+        return result;
+      });
     },
     offset: () => serverOffset(samples),
     onSnapshot(fn) { snapshotFn = fn; },
