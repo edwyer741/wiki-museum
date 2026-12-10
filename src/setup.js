@@ -47,7 +47,11 @@ export function statsLine(race) {
 // `info` is the server's answer to /api/info (or null: no server).
 // `daily`: today's race (daily.js todaysRace), or null: no box.
 // Calls onStart(race) when Start race (or Play today's race) is pressed.
-export function showSetup({ race, info, daily = null, onStart }) {
+// `room`: { onPick(race) } while the host sets up a race night (host's view
+// only): the daily button fills the pair in, and every ready pair is offered
+// to the room through onPick.
+export function showSetup({ race, info, daily = null, onStart, room = null }) {
+  if (!info) room = null; // friends' view: exactly as today
   const setup = $('setup');
   const startInput = $('start-input');
   const goalInput = $('goal-input');
@@ -58,7 +62,7 @@ export function showSetup({ race, info, daily = null, onStart }) {
   setup.classList.remove('hidden');
   setup.addEventListener('click', (e) => e.stopPropagation());
   setup.addEventListener('keydown', (e) => e.stopPropagation());
-  showDaily(daily, onStart);
+  startBtn.textContent = room ? 'Start race for everyone' : 'Start race';
 
   let current = race; // the pair as rated, ready to start
   let level = 'medium';
@@ -74,7 +78,19 @@ export function showSetup({ race, info, daily = null, onStart }) {
     const ok = Boolean(r && r.connected !== false && r.start && r.goal && r.start !== r.goal);
     startBtn.disabled = !ok;
     copyBtn.disabled = !ok || !info;
+    if (ok && room) room.onPick(r);
   };
+  showDaily(daily, onStart, room && ((d) => {
+    ask.n++; // a measurement still in flight must not overwrite the daily pair
+    startInput.value = d.start;
+    goalInput.value = d.goal;
+    if (d.level && LEVELS.includes(d.level)) {
+      level = d.level;
+      for (const b of setup.querySelectorAll('.level')) b.classList.toggle('selected', b.dataset.level === level);
+    }
+    showNote('');
+    ready(d);
+  }));
 
   // --- Friends' view: a race link, no server. Everything is fixed. ---
   if (!info) {
@@ -217,14 +233,16 @@ export function showSetup({ race, info, daily = null, onStart }) {
 }
 
 // The daily box at the top of the setup: shown only when there's a pair today.
-function showDaily(daily, onStart) {
+// `fillIn`: in a race night, the button fills the pair in instead of starting.
+function showDaily(daily, onStart, fillIn = null) {
   const box = $('daily');
   box.classList.toggle('hidden', !daily);
+  $('play-daily').textContent = fillIn ? "Use today's race" : "Play today's race";
   if (!daily) return;
   const level = daily.level ? ` · ${LEVEL_NAMES[daily.level]}` : '';
   box.querySelector('.daily-title').textContent = `Today's race · ${daily.day}${level}`;
   box.querySelector('.daily-pair').textContent = `${daily.start} → ${daily.goal}`;
-  $('play-daily').onclick = () => onStart(daily);
+  $('play-daily').onclick = () => (fillIn ? fillIn(daily) : onStart(daily));
 }
 
 export function hideSetup() {
