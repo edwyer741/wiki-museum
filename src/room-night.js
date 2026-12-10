@@ -18,7 +18,9 @@ export function createRoomNight({
     if (!last || racing) return;
     const meId = client.me()?.id;
     if (hostRoom) view.showHostRoom(last, meId, hostRoom);
-    else view.showWaiting(last, meId, friendRoom ?? undefined);
+    // racingHere: this page isn't racing (draw returns while it is), so a
+    // rejoin mid-race reads "A race is on" even if the server counts me in it.
+    else view.showWaiting(last, meId, { ...friendRoom, racingHere: racing });
   }
 
   function countDown(startsAt, race) {

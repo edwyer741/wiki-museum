@@ -284,3 +284,62 @@ test('a 403 for a token that is no longer current is ignored', async () => {
   assert.match(fetch.calls[3].url, /token=B/);
   client.stop();
 });
+
+test('a wait answered with the version it already had (another tab took over the token): no snapshot, sleep 2 s', async () => {
+  const { sleep, fetch, client } = make([
+    { status: 200, json: { token: 't', id: 1 } },
+    snap(5),
+    snap(5), // the server replaced this wait with another tab's
+    snap(4), // older still: also not news
+    snap(6),
+  ]);
+  const got = [];
+  client.onSnapshot((s) => got.push(s.version));
+  await client.join('Sam');
+  await settle();
+  assert.deepEqual(got, [5, 6]);
+  assert.deepEqual(sleep.waits, [2000, 2000]);
+  assert.match(fetch.calls[3].url, /since=5&/);
+  assert.match(fetch.calls[4].url, /since=5&/);
+  client.stop();
+});
+
+test('two tabs on one token: the server answers the older wait when a newer one comes, and the fetches stay bounded', async () => {
+  // A fake server holding one wait per token, like the real one.
+  const version = 5;
+  let held = null;
+  let fetches = 0;
+  const fetch = (url) => {
+    fetches += 1;
+    if (fetches > 200) return new Promise(() => {}); // a runaway: stop answering so the test can end
+    const since = Number(new URL(url, 'http://x/').searchParams.get('since'));
+    const json = { version, serverNow: 1000, players: [] };
+    const res = { status: 200, ok: true, json: () => Promise.resolve(json) };
+    return new Promise((resolve) => setImmediate(() => {
+      if (version > since) return resolve(res);
+      if (held) held(res); // the newer wait answers the older one with the snapshot
+      held = resolve;
+    }));
+  };
+  const storage = memory();
+  storage.setItem('wm-room', JSON.stringify({ token: 'shared', id: 1 }));
+  const sleeps = [];
+  const sleep = (ms) => new Promise((r) => sleeps.push({ ms, r }));
+  const a = createRoomClient({ fetch, storage, sleep, now: () => 1000 });
+  const b = createRoomClient({ fetch, storage, sleep, now: () => 1000 });
+  a.connect();
+  b.connect();
+  for (let i = 0; i < 20; i++) await settle();
+  assert.ok(fetches <= 5, `fetches: ${fetches}`);
+  assert.equal(sleeps.length, 1);
+  assert.equal(sleeps[0].ms, 2000);
+  // Each round of sleeping lets one more wait through, no more.
+  for (let round = 0; round < 3; round++) {
+    sleeps.shift().r();
+    for (let i = 0; i < 20; i++) await settle();
+    assert.equal(sleeps.length, 1);
+  }
+  assert.ok(fetches <= 8, `fetches: ${fetches}`);
+  a.stop();
+  b.stop();
+});

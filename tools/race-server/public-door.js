@@ -60,7 +60,7 @@ export const GUEST_ACTIONS = new Map([
 ]);
 
 // The room's routes with their limits, shared by both doors:
-//   - per token at most `perSecond` messages a second (429);
+//   - per token at most `perSecond` messages and waits a second, together (429);
 //   - one held wait per token (a newer one answers the older with the snapshot);
 //   - at most `joinsPerSecond` accepted joins a second in all, there being no token yet (429);
 //   - at most `maxWaits` held waits in total (429);
@@ -114,6 +114,8 @@ export function createRoomRoutes(room, {
     const t = now();
     const seen = room.seen(token, t);
     if (seen.error) return sendJson(res, 403, { error: seen.error });
+    // Waits count like messages: two tabs on one token can't trade waits without pause.
+    if (tooFast(token, t)) return sendJson(res, 429, { error: 'too many messages' });
     if (!VERSION.test(since)) return sendJson(res, 400, { error: 'bad since' });
     if (room.version > Number(since)) return sendJson(res, 200, room.snapshot(t));
     answer(token, false); // a newer wait replaces the older one

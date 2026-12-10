@@ -247,3 +247,29 @@ test('joins: at most 2 accepted a second, whoever sends them (sliding window, co
   assert.equal((await join('C')).status, 200);
   assert.equal((await join('D')).status, 429);
 });
+
+test('waits count toward the per-token limit: the 6th in a second gets 429 (controlled clock)', async (t) => {
+  const t0 = 4_000_000_000;
+  let clock = t0;
+  const r7 = createRoom();
+  const s7 = createPublicServer(r7, { distDir: 'test/fixtures/site', holdMs: 200, now: () => clock });
+  t.after(() => s7.close());
+  await new Promise((r) => s7.listen(0, '127.0.0.1', r));
+  const at = s7.address().port;
+  const a = r7.join('Ida', clock).token;
+  const b = r7.join('Jo', clock).token;
+  const w = (token) => raw('GET', `/room/wait?since=0&token=${token}`, undefined, at); // behind the times: answers at once
+  for (let i = 0; i < 5; i++) {
+    clock = t0 + i * 100;
+    assert.equal((await w(a)).status, 200, `wait ${i}`);
+  }
+  clock = t0 + 500;
+  const sixth = await w(a);
+  assert.equal(sixth.status, 429);
+  assert.deepEqual(sixth.body, { error: 'too many messages' });
+  assert.equal((await w(b)).status, 200); // another token is not affected
+  clock = t0 + 1000; // the first has left the window
+  assert.equal((await w(a)).status, 200);
+  // a made-up token is refused before it is counted
+  assert.equal((await w('c'.repeat(32))).status, 403);
+});

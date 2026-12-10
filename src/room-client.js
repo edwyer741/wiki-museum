@@ -106,7 +106,12 @@ export function createRoomClient({
       if (res.status === 200 && body) {
         samples.push(body.serverNow - now());
         if (samples.length > 10) samples = samples.slice(-10);
-        if (!body.nothing) { since = body.version; snapshotFn(body); }
+        if (body.nothing) continue;
+        // Not news: another tab on the same token took over the wait. Pause, or
+        // two tabs would answer each other's waits as fast as the line allows.
+        if (!(body.version > since)) { await sleep(retryMs); continue; }
+        since = body.version;
+        snapshotFn(body);
         continue;
       }
       await sleep(retryMs); // any other answer: never spin

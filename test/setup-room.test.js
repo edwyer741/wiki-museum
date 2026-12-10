@@ -37,3 +37,43 @@ test('a title lookup still in flight when today\'s race is filled in cannot over
     globalThis.fetch = plain;
   }
 });
+
+test("a pair the room refused: a note, and Start stays off until a later offer succeeds", async () => {
+  const plain = async () => { throw new Error('unexpected'); };
+  globalThis.fetch = plain;
+  const answers = [];
+  const picked = [];
+  // onPick answers true when the room took the pair, false when it didn't.
+  const onPick = (r) => { picked.push(r); return new Promise((res) => answers.push(res)); };
+  showSetup({ race: null, info: { dumpDate: null }, daily, onStart() {}, room: { onPick } });
+  const startBtn = document.getElementById('start-race');
+  const note = document.getElementById('setup-note');
+  document.getElementById('play-daily').dispatchEvent(new Event('click'));
+  assert.equal(picked.length, 1);
+  answers[0](false);
+  await wait();
+  assert.equal(note.textContent, "Couldn't offer this race to the room.");
+  assert.equal(note.classList.contains('hidden'), false);
+  assert.equal(startBtn.disabled, true);
+  // offered again: Start stays off while the room hasn't said yes
+  document.getElementById('play-daily').dispatchEvent(new Event('click'));
+  assert.equal(picked.length, 2);
+  assert.equal(startBtn.disabled, true);
+  answers[1](true);
+  await wait();
+  assert.equal(startBtn.disabled, false);
+  assert.equal(note.textContent, '');
+});
+
+test('an older offer answering late does not decide for the newer one', async () => {
+  const answers = [];
+  const onPick = () => new Promise((res) => answers.push(res));
+  showSetup({ race: null, info: { dumpDate: null }, daily, onStart() {}, room: { onPick } });
+  const startBtn = document.getElementById('start-race');
+  document.getElementById('play-daily').dispatchEvent(new Event('click'));
+  document.getElementById('play-daily').dispatchEvent(new Event('click'));
+  answers[1](true);
+  answers[0](false);
+  await wait();
+  assert.equal(startBtn.disabled, false);
+});

@@ -49,7 +49,8 @@ export function statsLine(race) {
 // Calls onStart(race) when Start race (or Play today's race) is pressed.
 // `room`: { onPick(race) } while the host sets up a race night (host's view
 // only): the daily button fills the pair in, and every ready pair is offered
-// to the room through onPick.
+// to the room through onPick (which may answer false, or a promise of it,
+// when the room refused the pair: Start then stays off until one is taken).
 export function showSetup({ race, info, daily = null, onStart, room = null }) {
   if (!info) room = null; // friends' view: exactly as today
   const setup = $('setup');
@@ -80,13 +81,27 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
     note.textContent = text ?? '';
     note.classList.toggle('hidden', !text);
   };
+  // A race night: onPick answers false when the room refused the pair. Then
+  // friends still hold the old one, so Start stays off until an offer is taken.
+  let offered = true;
+  let offers = 0; // only the newest offer's answer counts
+  const REFUSED = "Couldn't offer this race to the room.";
   const ready = (r) => {
     current = r;
     stats.textContent = r ? statsLine(r) || ' ' : ' ';
     const ok = Boolean(r && r.connected !== false && r.start && r.goal && r.start !== r.goal);
-    startBtn.disabled = !ok;
+    startBtn.disabled = !ok || !offered;
     copyBtn.disabled = !ok || !info;
-    if (ok && room) room.onPick(r);
+    if (ok && room) {
+      const n = ++offers;
+      Promise.resolve(room.onPick(r)).then((took) => {
+        if (n !== offers) return;
+        offered = took !== false;
+        if (current === r) startBtn.disabled = !offered;
+        if (!offered) showNote(REFUSED);
+        else if (note.textContent === REFUSED) showNote('');
+      });
+    }
   };
   showDaily(daily, onStart, room && ((d) => {
     ask.n++; // a measurement still in flight must not overwrite the daily pair

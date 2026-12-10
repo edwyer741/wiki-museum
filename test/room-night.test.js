@@ -170,3 +170,12 @@ test("while racing, room statuses don't touch the page", () => {
   for (const s of ['lost', 'ok', 'unknown', 'removed']) t.night.status(s);
   assert.equal(t.calls.length, before);
 });
+
+test('reopening the link mid-race: the server counts me as racing, this page is not, so the race is on', async () => {
+  const { statusLine } = await import('../src/room-view.js');
+  const t = setup({ at: 50_000 });
+  t.night.handle(snap(1, 40_000, { inRace: true, status: 'racing' }, [P(1, { inRace: true, status: 'racing' })]));
+  const [s, meId, opts] = t.named('showWaiting')[0].args;
+  assert.equal(statusLine(s, meId, opts), "A race is on. You'll join the next one.");
+  assert.equal(t.countdowns.length, 0);
+});

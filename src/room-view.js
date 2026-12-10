@@ -33,13 +33,15 @@ export function playerItems(snapshot, meId) {
   }));
 }
 
-export function statusLine(snapshot, meId) {
+// racingHere: this page is racing. A page that isn't (the link reopened
+// mid-race) waits for the next race, whatever the server says about "me".
+export function statusLine(snapshot, meId, { racingHere = false } = {}) {
   const hostPlayer = snapshot.players.find((p) => p.host);
   const H = hostPlayer ? hostPlayer.name : 'the host';
   if (!snapshot.race) return `Waiting for ${H} to pick a race…`;
   const racing = (p) => p.inRace && p.status === 'racing';
   const me = snapshot.players.find((p) => p.id === meId);
-  if (snapshot.players.some(racing) && !(me && racing(me))) {
+  if (snapshot.players.some(racing) && !(racingHere && me && racing(me))) {
     return "A race is on. You'll join the next one.";
   }
   return `Waiting for ${H} to start…`;
@@ -49,10 +51,12 @@ const $ = (id) => document.getElementById(id);
 const show = (el, on = true) => el.classList.toggle('hidden', !on);
 const q = (sel) => document.querySelector(sel);
 
-function submitName(input, cb, current) {
-  const v = input.value.trim();
-  if (v && v !== current) cb(v);
-}
+const lock = (input, btn, on) => { input.disabled = on; btn.disabled = on; };
+
+// One join at a time: from submit until the answer the form is shut. A
+// successful join leaves it shut (the waiting room replaces it); an error
+// shows the form again (showJoin), and a throw reopens it here.
+let joinBusy = false;
 
 export function showJoin({ name = '', note = '', onJoin }) {
   const input = $('name-input');
@@ -62,13 +66,30 @@ export function showJoin({ name = '', note = '', onJoin }) {
   show(q('.waiting-players'), false);
   show(q('.waiting-status'), false);
   show($('rename-row'), false);
-  const go = () => submitName(input, onJoin);
-  $('join-btn').onclick = go;
+  const btn = $('join-btn');
+  joinBusy = false;
+  lock(input, btn, false);
+  const go = async () => {
+    const v = input.value.trim();
+    if (joinBusy || !v) return;
+    joinBusy = true;
+    lock(input, btn, true);
+    try {
+      await onJoin(v);
+    } catch {
+      joinBusy = false;
+      lock(input, btn, false);
+    }
+  };
+  btn.onclick = go;
   input.onkeydown = (e) => { if (e.key === 'Enter') go(); };
   show($('waiting'));
 }
 
-export function showWaiting(snapshot, meId, { name, onRename } = {}) {
+// One rename at a time, across redraws: shut from submit until the answer.
+let renameBusy = false;
+
+export function showWaiting(snapshot, meId, { name, onRename, racingHere = false } = {}) {
   show($('join-form'), false);
   q('.waiting-pair').textContent = pairLine(snapshot.race);
   q('.waiting-count').textContent = countLine(snapshot);
@@ -83,15 +104,27 @@ export function showWaiting(snapshot, meId, { name, onRename } = {}) {
   });
   show(list);
   const status = q('.waiting-status');
-  status.textContent = statusLine(snapshot, meId);
+  status.textContent = statusLine(snapshot, meId, { racingHere });
   show(status);
 
   const row = $('rename-row');
   if (onRename) {
     const input = $('rename-input');
-    input.value = name ?? '';
-    const go = () => submitName(input, onRename, name);
-    $('rename-btn').onclick = go;
+    const btn = $('rename-btn');
+    if (!renameBusy) input.value = name ?? '';
+    lock(input, btn, renameBusy);
+    const go = async () => {
+      const v = input.value.trim();
+      if (renameBusy || !v || v === name) return;
+      renameBusy = true;
+      lock(input, btn, true);
+      try {
+        await onRename(v);
+      } catch { /* shown by the caller */ }
+      renameBusy = false;
+      lock(input, btn, false);
+    };
+    btn.onclick = go;
     input.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     show(row);
   } else {
@@ -144,7 +177,10 @@ export function showCountdown(n) {
 
 export function showRoomMessage(text, { hideJoin = false } = {}) {
   $('waiting-note').textContent = text ?? '';
-  if (hideJoin) show($('join-form'), false);
+  if (hideJoin) {
+    show($('join-form'), false);
+    show($('rename-row'), false); // removed: Change name would seat them again
+  }
   show($('waiting'));
 }
 

@@ -671,7 +671,8 @@ function hostNight(room, info, daily) {
     info,
     daily,
     onStart: () => client.send('start', {}),
-    room: { onPick: (r) => client.send('publish', { race: roomRace(r) }) },
+    // false when the room refused the pair: setup.js keeps Start off then.
+    room: { onPick: async (r) => (await client.send('publish', { race: roomRace(r) })).status === 200 },
   });
   client.join(client.savedName() || 'Host');
 

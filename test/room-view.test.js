@@ -38,7 +38,9 @@ test('statusLine', () => {
   assert.equal(statusLine(three(), 'b'), 'Waiting for Ed to start…');
   const racing = snap([P('a', 'Ed', { host: true, inRace: true, status: 'racing' }), P('b', 'Sam')]);
   assert.equal(statusLine(racing, 'b'), "A race is on. You'll join the next one.");
-  assert.equal(statusLine(racing, 'a'), 'Waiting for Ed to start…');
+  // Racing on this page: the start line. Not racing here (a reopened link mid-race): the race is on.
+  assert.equal(statusLine(racing, 'a', { racingHere: true }), 'Waiting for Ed to start…');
+  assert.equal(statusLine(racing, 'a'), "A race is on. You'll join the next one.");
   assert.equal(statusLine(snap([P('b', 'Sam')], null), 'b'), 'Waiting for the host to pick a race…');
 });
 
@@ -112,7 +114,7 @@ test('showWaiting hides the join form and fills the list', () => {
   assert.equal($('.waiting-status').textContent, 'Waiting for Ed to start…');
 });
 
-test('rename row appears only with onRename, and only fires on a new name', () => {
+test('rename row appears only with onRename, and only fires on a new name', async () => {
   showWaiting(three(), 'b');
   assert.equal($('#rename-row').classList.contains('hidden'), true);
   const names = [];
@@ -125,6 +127,7 @@ test('rename row appears only with onRename, and only fires on a new name', () =
   $('#rename-input').value = ' Samu ';
   $('#rename-btn').click();
   assert.deepEqual(names, ['Samu']);
+  await new Promise((r) => setImmediate(r)); // the rename has answered: the row opens again
   $('#rename-input').value = 'Zed';
   const ev = new document.defaultView.Event('keydown');
   ev.key = 'Enter';
@@ -156,4 +159,78 @@ test('the countdown shows the number and hides at null; hideRoom hides both', ()
   hideRoom();
   assert.equal($('#countdown').classList.contains('hidden'), true);
   assert.equal($('#waiting').classList.contains('hidden'), true);
+});
+
+const enter = (el) => { const ev = new document.defaultView.Event('keydown'); ev.key = 'Enter'; el.dispatchEvent(ev); };
+
+test('join: two rapid clicks or held Enter send one join until it answers; the form stays shut after', async () => {
+  const got = [];
+  let finish;
+  showJoin({ name: 'Sam', onJoin: (n) => { got.push(n); return new Promise((r) => { finish = r; }); } });
+  $('#join-btn').click();
+  $('#join-btn').click();
+  enter($('#name-input'));
+  assert.deepEqual(got, ['Sam']);
+  assert.equal($('#join-btn').disabled, true);
+  assert.equal($('#name-input').disabled, true);
+  finish();
+  await new Promise((r) => setImmediate(r));
+  // joined, the first snapshot not here yet: still not clickable
+  $('#join-btn').click();
+  assert.deepEqual(got, ['Sam']);
+  assert.equal($('#join-btn').disabled, true);
+  // an error brings the form back (main shows it again), usable
+  showJoin({ name: 'Sam', note: 'busy', onJoin: (n) => { got.push(n); } });
+  assert.equal($('#join-btn').disabled, false);
+  assert.equal($('#name-input').disabled, false);
+  $('#join-btn').click();
+  assert.deepEqual(got, ['Sam', 'Sam']);
+});
+
+test('join: a join that throws opens the form again', async () => {
+  const got = [];
+  showJoin({ name: 'Sam', onJoin: (n) => { got.push(n); return Promise.reject(new Error('x')); } });
+  $('#join-btn').click();
+  await new Promise((r) => setImmediate(r));
+  assert.equal($('#join-btn').disabled, false);
+  $('#join-btn').click();
+  assert.deepEqual(got, ['Sam', 'Sam']);
+});
+
+test('Change name: one rename at a time, even across redraws, then usable again', async () => {
+  const names = [];
+  let finish;
+  const onRename = (n) => { names.push(n); return new Promise((r) => { finish = r; }); };
+  showWaiting(three(), 'b', { name: 'Sam', onRename });
+  $('#rename-input').value = 'Samu';
+  $('#rename-btn').click();
+  $('#rename-btn').click();
+  enter($('#rename-input'));
+  assert.deepEqual(names, ['Samu']);
+  assert.equal($('#rename-btn').disabled, true);
+  assert.equal($('#rename-input').disabled, true);
+  showWaiting(three(), 'b', { name: 'Sam', onRename }); // a snapshot arrives meanwhile
+  assert.equal($('#rename-btn').disabled, true);
+  $('#rename-input').value = 'Other';
+  $('#rename-btn').click();
+  assert.deepEqual(names, ['Samu']);
+  finish();
+  await new Promise((r) => setImmediate(r));
+  showWaiting(three(), 'b', { name: 'Samu', onRename });
+  assert.equal($('#rename-btn').disabled, false);
+  assert.equal($('#rename-input').disabled, false);
+  $('#rename-input').value = 'Zed';
+  $('#rename-btn').click();
+  assert.deepEqual(names, ['Samu', 'Zed']);
+  finish();
+  await new Promise((r) => setImmediate(r));
+});
+
+test('removed: the rename row goes too, so one click cannot seat the player again', () => {
+  const names = [];
+  showWaiting(three(), 'b', { name: 'Sam', onRename: (n) => names.push(n) });
+  assert.equal($('#rename-row').classList.contains('hidden'), false);
+  showRoomMessage(ROOM_TEXT.removed, { hideJoin: true });
+  assert.equal($('#rename-row').classList.contains('hidden'), true);
+  assert.equal($('#join-form').classList.contains('hidden'), true);
 });
