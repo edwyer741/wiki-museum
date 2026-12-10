@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { findInvite, findCloudflared, openWhenListening } from '../tools/race-server/night.js';
+import { findInvite, findCloudflared, openWhenListening, wantsTunnel } from '../tools/race-server/night.js';
 
 test('findInvite', () => {
   assert.equal(findInvite('INF |  https://sweet-cat-alpha.trycloudflare.com  |'), 'https://sweet-cat-alpha.trycloudflare.com');
@@ -70,4 +70,10 @@ test('the invite is cleared when cloudflared exits or errors', async () => {
     child.emit(event, event === 'error' ? new Error('x') : 1);
     assert.equal(room.invite, null, event);
   }
+});
+
+test('--local skips the tunnel; anything else opens it', () => {
+  assert.equal(wantsTunnel(['node', 'night.js']), true);
+  assert.equal(wantsTunnel(['node', 'night.js', '--local']), false);
+  assert.equal(wantsTunnel(['node', 'night.js', '--locale']), true);
 });

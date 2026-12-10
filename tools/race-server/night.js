@@ -70,16 +70,20 @@ export function openWhenListening(servers, startTunnel, fail) {
   }
 }
 
+// --local: only this PC's own door, no tunnel to the internet (for testing).
+export const wantsTunnel = (argv) => !argv.includes('--local');
+
 async function main() {
-  const config = cloudflaredConfigFound();
+  const tunnel = wantsTunnel(process.argv);
+  const config = tunnel ? cloudflaredConfigFound() : null;
   if (config) {
     console.error([`Found ${config}.`,
       'A cloudflared config file could change where the link leads, so no race night is started.',
       'Rename or move that file, then run npm run race-night again.'].join('\n'));
     process.exit(1);
   }
-  const cloudflared = findCloudflared();
-  if (!cloudflared) {
+  const cloudflared = tunnel ? findCloudflared() : null;
+  if (tunnel && !cloudflared) {
     console.error('cloudflared is not installed. It opens the link your friends use.\n'
       + 'Install it (once) in PowerShell:\n  winget install --id Cloudflare.cloudflared\n'
       + 'then open a new PowerShell window and run npm run race-night again.');
@@ -107,7 +111,10 @@ async function main() {
     { server: publicDoor, port: PUBLIC_PORT },
   ], () => {
     console.log(`Race server ready: http://localhost:${PRIVATE_PORT}`);
-    openTunnel(room, publicDoor);
+    if (tunnel) { openTunnel(room, publicDoor); return; }
+    room.invite = `http://${HOST}:${PUBLIC_PORT}`;
+    console.log(`Friends' door on this PC only (no tunnel): http://127.0.0.1:${PUBLIC_PORT}`);
+    console.log('Press Ctrl+C to stop.');
   }, (msg) => { console.error(msg); process.exit(1); });
   privateDoor.listen(PRIVATE_PORT, HOST);
   publicDoor.listen(PUBLIC_PORT, HOST);
