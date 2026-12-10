@@ -1,0 +1,2924 @@
+{
+  "days": {
+    "2026-12-09": {
+      "start": "Nintendo",
+      "goal": "Corazon Aquino",
+      "trips": 3,
+      "routes": 58,
+      "level": "medium",
+      "w": "TmludGVuZG98SmFwYW58Tm9iZWwgUHJpemV8Q29yYXpvbiBBcXVpbm8"
+    },
+    "2026-12-10": {
+      "start": "Medical ethics",
+      "goal": "Gustave Flaubert",
+      "trips": 3,
+      "routes": 34,
+      "level": "medium",
+      "w": "TWVkaWNhbCBldGhpY3N8RXRoaWNzfERlc2lyZXxHdXN0YXZlIEZsYXViZXJ0"
+    },
+    "2026-12-11": {
+      "start": "Semiconductor device",
+      "goal": "Body of water",
+      "trips": 3,
+      "routes": 14,
+      "level": "hard",
+      "w": "U2VtaWNvbmR1Y3RvciBkZXZpY2V8U2lsaWNvbnxSaXZlcnxCb2R5IG9mIHdhdGVy"
+    },
+    "2026-12-12": {
+      "start": "Infinity",
+      "goal": "Cai Lun",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "SW5maW5pdHl8R290dGZyaWVkIFdpbGhlbG0gTGVpYm5penxKb2hhbm5lcyBHdXRlbmJlcmd8Q2FpIEx1bg"
+    },
+    "2026-12-13": {
+      "start": "Incandescent light bulb",
+      "goal": "Gabon",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "SW5jYW5kZXNjZW50IGxpZ2h0IGJ1bGJ8S2FvbGluaXRlfEdhYm9u"
+    },
+    "2026-12-14": {
+      "start": "Candide",
+      "goal": "Peace of Westphalia",
+      "trips": 2,
+      "routes": 8,
+      "level": "easy",
+      "w": "Q2FuZGlkZXxFbGVjdG9yYWwgUGFsYXRpbmF0ZXxQZWFjZSBvZiBXZXN0cGhhbGlh"
+    },
+    "2026-12-15": {
+      "start": "Gila monster",
+      "goal": "United Arab Emirates",
+      "trips": 3,
+      "routes": 141,
+      "level": "easy",
+      "w": "R2lsYSBtb25zdGVyfFNvdXRod2VzdGVybiBVbml0ZWQgU3RhdGVzfE5hdGlvbmFsIEJhc2tldGJhbGwgQXNzb2NpYXRpb258VW5pdGVkIEFyYWIgRW1pcmF0ZXM"
+    },
+    "2026-12-16": {
+      "start": "Jim Henson",
+      "goal": "Mycology",
+      "trips": 3,
+      "routes": 31,
+      "level": "medium",
+      "w": "SmltIEhlbnNvbnxVbml2ZXJzaXR5IG9mIE1hcnlsYW5kLCBDb2xsZWdlIFBhcmt8TGlzdCBvZiBVbml2ZXJzaXR5IG9mIE1hcnlsYW5kLCBDb2xsZWdlIFBhcmsgcGVvcGxlfE15Y29sb2d5"
+    },
+    "2026-12-17": {
+      "start": "Hussite Wars",
+      "goal": "Groundwater",
+      "trips": 3,
+      "routes": 36,
+      "level": "medium",
+      "w": "SHVzc2l0ZSBXYXJzfENhdGhvbGljIENodXJjaHxFZ3lwdHxHcm91bmR3YXRlcg"
+    },
+    "2026-12-18": {
+      "start": "Scorpion",
+      "goal": "Riot",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "U2NvcnBpb258U2hlZXJuZXNzfEFyc29ufFJpb3Q"
+    },
+    "2026-12-19": {
+      "start": "Sea level",
+      "goal": "Gujranwala",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "U2VhIGxldmVsfEVhcnRofEh1bWlkIHN1YnRyb3BpY2FsIGNsaW1hdGV8R3VqcmFud2FsYQ"
+    },
+    "2026-12-20": {
+      "start": "Hat",
+      "goal": "Gravitational wave",
+      "trips": 3,
+      "routes": 4,
+      "level": "extreme",
+      "w": "SGF0fE1pbGl0YXJ5fFJhZGlhdGlvbnxHcmF2aXRhdGlvbmFsIHdhdmU"
+    },
+    "2026-12-21": {
+      "start": "Jaw",
+      "goal": "Firefly",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "SmF3fE1hbmRpYmxlIChhcnRocm9wb2QgbW91dGhwYXJ0KXxGaXJlZmx5"
+    },
+    "2026-12-22": {
+      "start": "Gibraltar",
+      "goal": "Sound recording and reproduction",
+      "trips": 3,
+      "routes": 148,
+      "level": "easy",
+      "w": "R2licmFsdGFyfFNwYWlufFNpbGVudCBmaWxtfFNvdW5kIHJlY29yZGluZyBhbmQgcmVwcm9kdWN0aW9u"
+    },
+    "2026-12-23": {
+      "start": "Substance use disorder",
+      "goal": "Dermatology",
+      "trips": 3,
+      "routes": 74,
+      "level": "medium",
+      "w": "U3Vic3RhbmNlIHVzZSBkaXNvcmRlcnxEcnVnfEJpb3BoYXJtYWNldXRpY2FsfERlcm1hdG9sb2d5"
+    },
+    "2026-12-24": {
+      "start": "Great Turkish War",
+      "goal": "Evolution",
+      "trips": 3,
+      "routes": 94,
+      "level": "medium",
+      "w": "R3JlYXQgVHVya2lzaCBXYXJ8T3R0b21hbiBFbXBpcmV8RWFybHkgbW9kZXJuIHBlcmlvZHxFdm9sdXRpb24"
+    },
+    "2026-12-25": {
+      "start": "Visual impairment",
+      "goal": "History of Iraq",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "VmlzdWFsIGltcGFpcm1lbnR8SW50ZWxsZWN0dWFsIGRpc2FiaWxpdHl8QWwtV2FsaWQgSXxIaXN0b3J5IG9mIElyYXE"
+    },
+    "2026-12-26": {
+      "start": "Sperm whale",
+      "goal": "Rake (tool)",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "U3Blcm0gd2hhbGV8TGV2aWF0aGFufFN1bWVyfFJha2UgKHRvb2wp"
+    },
+    "2026-12-27": {
+      "start": "Meiosis",
+      "goal": "Artemisia Gentileschi",
+      "trips": 3,
+      "routes": 1,
+      "level": "extreme",
+      "w": "TWVpb3Npc3xBdWd1c3QgV2Vpc21hbm58SXRhbHl8QXJ0ZW1pc2lhIEdlbnRpbGVzY2hp"
+    },
+    "2026-12-28": {
+      "start": "Sand",
+      "goal": "Romania",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "U2FuZHxNYWduZXRpdGV8Um9tYW5pYQ"
+    },
+    "2026-12-29": {
+      "start": "John Donne",
+      "goal": "Georgia (country)",
+      "trips": 3,
+      "routes": 182,
+      "level": "easy",
+      "w": "Sm9obiBEb25uZXxDbGVyZ3l8Q2hyaXN0aWFuaXR5fEdlb3JnaWEgKGNvdW50cnkp"
+    },
+    "2026-12-30": {
+      "start": "Sahara",
+      "goal": "Question",
+      "trips": 3,
+      "routes": 59,
+      "level": "medium",
+      "w": "U2FoYXJhfE1hbGl8QWdub3N0aWNpc218UXVlc3Rpb24"
+    },
+    "2026-12-31": {
+      "start": "Jane Goodall",
+      "goal": "Dairy",
+      "trips": 3,
+      "routes": 72,
+      "level": "medium",
+      "w": "SmFuZSBHb29kYWxsfEFudGhyb3BvbG9naXN0fEh1bWFuIGhlaWdodHxEYWlyeQ"
+    },
+    "2027-01-01": {
+      "start": "Aesop's Fables",
+      "goal": "Old World flycatcher",
+      "trips": 3,
+      "routes": 6,
+      "level": "hard",
+      "w": "QWVzb3AncyBGYWJsZXN8VGhlIEFudCBhbmQgdGhlIEdyYXNzaG9wcGVyfERyYWdvbmZseXxPbGQgV29ybGQgZmx5Y2F0Y2hlcg"
+    },
+    "2027-01-02": {
+      "start": "Hugo Chávez",
+      "goal": "Right angle",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "SHVnbyBDaMOhdmV6fExhaXNzZXotZmFpcmV8QXhpb218UmlnaHQgYW5nbGU"
+    },
+    "2027-01-03": {
+      "start": "Migraine",
+      "goal": "Fortaleza",
+      "trips": 3,
+      "routes": 5,
+      "level": "extreme",
+      "w": "TWlncmFpbmV8U3BhbmlzaCBsYW5ndWFnZXxVbmlvbiBvZiBTb3V0aCBBbWVyaWNhbiBOYXRpb25zfEZvcnRhbGV6YQ"
+    },
+    "2027-01-04": {
+      "start": "Averroes",
+      "goal": "French Revolutionary Wars",
+      "trips": 3,
+      "routes": 181,
+      "level": "easy",
+      "w": "QXZlcnJvZXN8QWwtQW5kYWx1c3xGcmFuY2V8RnJlbmNoIFJldm9sdXRpb25hcnkgV2Fycw"
+    },
+    "2027-01-05": {
+      "start": "Vector space",
+      "goal": "Frame of reference",
+      "trips": 2,
+      "routes": 7,
+      "level": "easy",
+      "w": "VmVjdG9yIHNwYWNlfFNwZWNpYWwgcmVsYXRpdml0eXxGcmFtZSBvZiByZWZlcmVuY2U"
+    },
+    "2027-01-06": {
+      "start": "Cuban Revolution",
+      "goal": "Morse code",
+      "trips": 3,
+      "routes": 76,
+      "level": "medium",
+      "w": "Q3ViYW4gUmV2b2x1dGlvbnxNaWxpdGFyeXxUcmVhdGlzZXxNb3JzZSBjb2Rl"
+    },
+    "2027-01-07": {
+      "start": "History of Earth",
+      "goal": "Cao Cao",
+      "trips": 3,
+      "routes": 58,
+      "level": "medium",
+      "w": "SGlzdG9yeSBvZiBFYXJ0aHxIdW1hbiBoaXN0b3J5fEhpc3Rvcnkgb2YgQ2hpbmF8Q2FvIENhbw"
+    },
+    "2027-01-08": {
+      "start": "Benjamin Britten",
+      "goal": "Holomorphic function",
+      "trips": 4,
+      "routes": 400,
+      "level": "hard",
+      "w": "QmVuamFtaW4gQnJpdHRlbnxQZWRvcGhpbGlhfENvcnJlbGF0aW9ufEFic29sdXRlIHZhbHVlfEhvbG9tb3JwaGljIGZ1bmN0aW9u"
+    },
+    "2027-01-09": {
+      "start": "Hail",
+      "goal": "Monty Python",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "SGFpbHxTdXBlcmNvb2xpbmd8TGFyY2h8TW9udHkgUHl0aG9u"
+    },
+    "2027-01-10": {
+      "start": "Budgerigar",
+      "goal": "Gill",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "QnVkZ2VyaWdhcnxXYXRlcnxHaWxs"
+    },
+    "2027-01-11": {
+      "start": "Iris (plant)",
+      "goal": "Albedo",
+      "trips": 3,
+      "routes": 101,
+      "level": "easy",
+      "w": "SXJpcyAocGxhbnQpfEZsb3dlcmluZyBwbGFudHxDbGltYXRlIGNoYW5nZXxBbGJlZG8"
+    },
+    "2027-01-12": {
+      "start": "Akkadian Empire",
+      "goal": "Sulfuric acid",
+      "trips": 3,
+      "routes": 133,
+      "level": "easy",
+      "w": "QWtrYWRpYW4gRW1waXJlfEVhcmx5IER5bmFzdGljIFBlcmlvZCAoTWVzb3BvdGFtaWEpfENvcHBlcnxTdWxmdXJpYyBhY2lk"
+    },
+    "2027-01-13": {
+      "start": "Fela Kuti",
+      "goal": "John A. Macdonald",
+      "trips": 3,
+      "routes": 26,
+      "level": "medium",
+      "w": "RmVsYSBLdXRpfFdvbWVuJ3MgcmlnaHRzfFN1cHJlbWUgQ291cnQgb2YgQ2FuYWRhfEpvaG4gQS4gTWFjZG9uYWxk"
+    },
+    "2027-01-14": {
+      "start": "Hadith",
+      "goal": "Khmer Empire",
+      "trips": 3,
+      "routes": 28,
+      "level": "medium",
+      "w": "SGFkaXRofE9yYWwgdHJhZGl0aW9ufEJ1ZGRoaXNtfEtobWVyIEVtcGlyZQ"
+    },
+    "2027-01-15": {
+      "start": "Neo-Assyrian Empire",
+      "goal": "Hornet",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "TmVvLUFzc3lyaWFuIEVtcGlyZXxTY29ycGlvbnxXYXNwfEhvcm5ldA"
+    },
+    "2027-01-16": {
+      "start": "Symmetry",
+      "goal": "Jinan",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "U3ltbWV0cnl8TGFuZ3VhZ2V8TWFuZGFyaW4gQ2hpbmVzZXxKaW5hbg"
+    },
+    "2027-01-17": {
+      "start": "Arctic Archipelago",
+      "goal": "Diplodocus",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "QXJjdGljIEFyY2hpcGVsYWdvfEdyZWVubGFuZHxNZXNvem9pY3xEaXBsb2RvY3Vz"
+    },
+    "2027-01-18": {
+      "start": "Italian cuisine",
+      "goal": "Düsseldorf",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "SXRhbGlhbiBjdWlzaW5lfENhcm5pdmFsfETDvHNzZWxkb3Jm"
+    },
+    "2027-01-19": {
+      "start": "History of transport",
+      "goal": "Honoré de Balzac",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "SGlzdG9yeSBvZiB0cmFuc3BvcnR8RnJhbmNlfEhvbm9yw6kgZGUgQmFsemFj"
+    },
+    "2027-01-20": {
+      "start": "Origin of language",
+      "goal": "World's fair",
+      "trips": 3,
+      "routes": 58,
+      "level": "medium",
+      "w": "T3JpZ2luIG9mIGxhbmd1YWdlfExhbmd1YWdlfEVudGVydGFpbm1lbnR8V29ybGQncyBmYWly"
+    },
+    "2027-01-21": {
+      "start": "Apollo",
+      "goal": "Brazzaville",
+      "trips": 3,
+      "routes": 30,
+      "level": "medium",
+      "w": "QXBvbGxvfExhdGUgTGF0aW58UmVpbXN8QnJhenphdmlsbGU"
+    },
+    "2027-01-22": {
+      "start": "Shyness",
+      "goal": "Bihar",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "U2h5bmVzc3xDaGlsZCBhYnVzZXxDaGlsZCBzZXh1YWwgYWJ1c2V8QmloYXI"
+    },
+    "2027-01-23": {
+      "start": "Tsinghua University",
+      "goal": "Janis Joplin",
+      "trips": 3,
+      "routes": 16,
+      "level": "hard",
+      "w": "VHNpbmdodWEgVW5pdmVyc2l0eXxKb2huIEhheXxCcm93biBVbml2ZXJzaXR5fEphbmlzIEpvcGxpbg"
+    },
+    "2027-01-24": {
+      "start": "Hemoglobin",
+      "goal": "Ramanuja",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "SGVtb2dsb2JpbnxTY3VscHR1cmV8SmFpbmlzbXxSYW1hbnVqYQ"
+    },
+    "2027-01-25": {
+      "start": "Post-classical history",
+      "goal": "Emigration",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "UG9zdC1jbGFzc2ljYWwgaGlzdG9yeXxXZXN0IEFmcmljYXxFbWlncmF0aW9u"
+    },
+    "2027-01-26": {
+      "start": "Paleo-Indians",
+      "goal": "Lyndon B. Johnson",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "UGFsZW8tSW5kaWFuc3xBbGFza2F8THluZG9uIEIuIEpvaG5zb24"
+    },
+    "2027-01-27": {
+      "start": "Colombia",
+      "goal": "Delusion",
+      "trips": 3,
+      "routes": 99,
+      "level": "medium",
+      "w": "Q29sb21iaWF8U2xhdmVyeXxBbnRpLXBzeWNoaWF0cnl8RGVsdXNpb24"
+    },
+    "2027-01-28": {
+      "start": "Chord (music)",
+      "goal": "Percy Bysshe Shelley",
+      "trips": 3,
+      "routes": 21,
+      "level": "medium",
+      "w": "Q2hvcmQgKG11c2ljKXxBZGRlZCB0b25lIGNob3JkfFRoZSBSb2xsaW5nIFN0b25lc3xQZXJjeSBCeXNzaGUgU2hlbGxleQ"
+    },
+    "2027-01-29": {
+      "start": "Muskox",
+      "goal": "Symphony No. 2 (Mahler)",
+      "trips": 4,
+      "routes": 221,
+      "level": "hard",
+      "w": "TXVza294fFN2YWxiYXJkfEZpbmxhbmR8RXJra2kgTWVsYXJ0aW58U3ltcGhvbnkgTm8uIDIgKE1haGxlcik"
+    },
+    "2027-01-30": {
+      "start": "Musket",
+      "goal": "Kattegat",
+      "trips": 3,
+      "routes": 20,
+      "level": "hard",
+      "w": "TXVza2V0fEV1cmFzaWFuIHNwYXJyb3doYXdrfEV1cmFzaWFuIGdvc2hhd2t8S2F0dGVnYXQ"
+    },
+    "2027-01-31": {
+      "start": "Olmec colossal heads",
+      "goal": "Oil well",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "T2xtZWMgY29sb3NzYWwgaGVhZHN8R3VsZiBvZiBNZXhpY298T2lsIHdlbGw"
+    },
+    "2027-02-01": {
+      "start": "Pole vault",
+      "goal": "Sudan",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "UG9sZSB2YXVsdHxBbmNpZW50IEVneXB0fFN1ZGFu"
+    },
+    "2027-02-02": {
+      "start": "Venezuela",
+      "goal": "Plesiosaur",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "VmVuZXp1ZWxhfFJlcHRpbGV8UGxlc2lvc2F1cg"
+    },
+    "2027-02-03": {
+      "start": "Octopus",
+      "goal": "Condiment",
+      "trips": 3,
+      "routes": 60,
+      "level": "medium",
+      "w": "T2N0b3B1c3xDZXBoYWxvcG9kfENobG9yaWRlfENvbmRpbWVudA"
+    },
+    "2027-02-04": {
+      "start": "Tokyo Story",
+      "goal": "Man Ray",
+      "trips": 3,
+      "routes": 30,
+      "level": "medium",
+      "w": "VG9reW8gU3Rvcnl8VG9reW98UGFyaXN8TWFuIFJheQ"
+    },
+    "2027-02-05": {
+      "start": "Firefighting",
+      "goal": "Romance of the Three Kingdoms",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "RmlyZWZpZ2h0aW5nfFJvbWV8Wmhlamlhbmd8Um9tYW5jZSBvZiB0aGUgVGhyZWUgS2luZ2RvbXM"
+    },
+    "2027-02-06": {
+      "start": "HTTP",
+      "goal": "Viscosity",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "SFRUUHxDb21wdXRlciBtb3VzZXxFbGFzdGljaXR5IChwaHlzaWNzKXxWaXNjb3NpdHk"
+    },
+    "2027-02-07": {
+      "start": "Prism (optics)",
+      "goal": "Fennel",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "UHJpc20gKG9wdGljcyl8V2hpdGV8VG9vdGhwYXN0ZXxGZW5uZWw"
+    },
+    "2027-02-08": {
+      "start": "Chemical engineering",
+      "goal": "Texas",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "Q2hlbWljYWwgZW5naW5lZXJpbmd8T2lsIHJlZmluZXJ5fFRleGFz"
+    },
+    "2027-02-09": {
+      "start": "Coordinated Universal Time",
+      "goal": "Andes",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "Q29vcmRpbmF0ZWQgVW5pdmVyc2FsIFRpbWV8UGxhdGUgdGVjdG9uaWNzfEFuZGVz"
+    },
+    "2027-02-10": {
+      "start": "Swallowtail butterfly",
+      "goal": "Khmer language",
+      "trips": 3,
+      "routes": 28,
+      "level": "medium",
+      "w": "U3dhbGxvd3RhaWwgYnV0dGVyZmx5fFRyb3BpY3N8SmFja2ZydWl0fEtobWVyIGxhbmd1YWdl"
+    },
+    "2027-02-11": {
+      "start": "Diaper",
+      "goal": "Mayonnaise",
+      "trips": 3,
+      "routes": 30,
+      "level": "medium",
+      "w": "RGlhcGVyfE5ldyBaZWFsYW5kIEVuZ2xpc2h8TWNEb25hbGQnc3xNYXlvbm5haXNl"
+    },
+    "2027-02-12": {
+      "start": "Cali",
+      "goal": "Ellesmere Island",
+      "trips": 3,
+      "routes": 15,
+      "level": "hard",
+      "w": "Q2FsaXxDYWxpZm9ybmlhfENhbmFkYXxFbGxlc21lcmUgSXNsYW5k"
+    },
+    "2027-02-13": {
+      "start": "Adult",
+      "goal": "Aardvark",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "QWR1bHR8QW5pbWFsfEluc2VjdGl2b3JlfEFhcmR2YXJr"
+    },
+    "2027-02-14": {
+      "start": "Expected value",
+      "goal": "Biomolecule",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "RXhwZWN0ZWQgdmFsdWV8TW9udGUgQ2FybG8gbWV0aG9kfEJpb21vbGVjdWxl"
+    },
+    "2027-02-15": {
+      "start": "McDonald's",
+      "goal": "Rapeseed",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "TWNEb25hbGQnc3xQcm9zbyBtaWxsZXR8UmFwZXNlZWQ"
+    },
+    "2027-02-16": {
+      "start": "Homelessness",
+      "goal": "Diet (nutrition)",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "SG9tZWxlc3NuZXNzfEh1bnRlci1nYXRoZXJlcnxEaWV0IChudXRyaXRpb24p"
+    },
+    "2027-02-17": {
+      "start": "Sumer",
+      "goal": "Maria Montessori",
+      "trips": 3,
+      "routes": 29,
+      "level": "medium",
+      "w": "U3VtZXJ8Q2FuYWx8QW1zdGVyZGFtfE1hcmlhIE1vbnRlc3Nvcmk"
+    },
+    "2027-02-18": {
+      "start": "Jazz",
+      "goal": "Relativism",
+      "trips": 3,
+      "routes": 38,
+      "level": "medium",
+      "w": "SmF6enxTaGVldCBtdXNpY3xBcnR8UmVsYXRpdmlzbQ"
+    },
+    "2027-02-19": {
+      "start": "Tulsidas",
+      "goal": "Detergent",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "VHVsc2lkYXN8R2FuZ2VzfEFtcGhpYmlhbnxEZXRlcmdlbnQ"
+    },
+    "2027-02-20": {
+      "start": "Cuban Missile Crisis",
+      "goal": "Astrid Lindgren",
+      "trips": 3,
+      "routes": 14,
+      "level": "hard",
+      "w": "Q3ViYW4gTWlzc2lsZSBDcmlzaXN8VW5pdGVkIEtpbmdkb218Q2hpbGRyZW4ncyBsaXRlcmF0dXJlfEFzdHJpZCBMaW5kZ3Jlbg"
+    },
+    "2027-02-21": {
+      "start": "Gardenia",
+      "goal": "Elevator",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "R2FyZGVuaWF8R2lsZGVkIEFnZXxFbGV2YXRvcg"
+    },
+    "2027-02-22": {
+      "start": "Syrian civil war",
+      "goal": "Spartacus",
+      "trips": 3,
+      "routes": 135,
+      "level": "easy",
+      "w": "U3lyaWFuIGNpdmlsIHdhcnxHb2xhbiBIZWlnaHRzfEF1Z3VzdHVzfFNwYXJ0YWN1cw"
+    },
+    "2027-02-23": {
+      "start": "Noam Chomsky",
+      "goal": "Nation",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "Tm9hbSBDaG9tc2t5fFdvcmxkIEJhbmsgR3JvdXB8TmF0aW9u"
+    },
+    "2027-02-24": {
+      "start": "Abu Bakr",
+      "goal": "Mother",
+      "trips": 3,
+      "routes": 28,
+      "level": "medium",
+      "w": "QWJ1IEJha3J8QWJ1IEJha3IgKG5hbWUpfFBhcmVudC1pbi1sYXd8TW90aGVy"
+    },
+    "2027-02-25": {
+      "start": "Franz Schubert",
+      "goal": "Michael Faraday",
+      "trips": 3,
+      "routes": 53,
+      "level": "medium",
+      "w": "RnJhbnogU2NodWJlcnR8Q2xhc3NpY2FsIHBlcmlvZCAobXVzaWMpfElzYWFjIE5ld3RvbnxNaWNoYWVsIEZhcmFkYXk"
+    },
+    "2027-02-26": {
+      "start": "Tundra",
+      "goal": "Ten Commandments",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "VHVuZHJhfFPDoW1pIHBlb3BsZXxDaHJpc3RpYW5pdHl8VGVuIENvbW1hbmRtZW50cw"
+    },
+    "2027-02-27": {
+      "start": "Chaitanya Mahaprabhu",
+      "goal": "Social network",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "Q2hhaXRhbnlhIE1haGFwcmFiaHV8V2VzdCBCZW5nYWx8SW5mcmFzdHJ1Y3R1cmV8U29jaWFsIG5ldHdvcms"
+    },
+    "2027-02-28": {
+      "start": "Skeleton",
+      "goal": "Gecko",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "U2tlbGV0b258U3BpbmFsIGNvbHVtbnxHZWNrbw"
+    },
+    "2027-03-01": {
+      "start": "Book of Kells",
+      "goal": "Socrates",
+      "trips": 3,
+      "routes": 223,
+      "level": "easy",
+      "w": "Qm9vayBvZiBLZWxsc3xDZWx0c3xFdXJvcGV8U29jcmF0ZXM"
+    },
+    "2027-03-02": {
+      "start": "Decimal",
+      "goal": "Arabian Sea",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "RGVjaW1hbHxEcmF2aWRpYW4gbGFuZ3VhZ2VzfEFyYWJpYW4gU2Vh"
+    },
+    "2027-03-03": {
+      "start": "Emergency department",
+      "goal": "Espionage",
+      "trips": 3,
+      "routes": 64,
+      "level": "medium",
+      "w": "RW1lcmdlbmN5IGRlcGFydG1lbnR8QW1idWxhbmNlfE5vbi1jb21iYXRhbnR8RXNwaW9uYWdl"
+    },
+    "2027-03-04": {
+      "start": "António de Oliveira Salazar",
+      "goal": "Aq Qoyunlu",
+      "trips": 3,
+      "routes": 75,
+      "level": "medium",
+      "w": "QW50w7NuaW8gZGUgT2xpdmVpcmEgU2FsYXphcnxEaWN0YXRvcnNoaXB8SXJhcXxBcSBRb3l1bmx1"
+    },
+    "2027-03-05": {
+      "start": "Pliny the Elder",
+      "goal": "Lysistrata",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "UGxpbnkgdGhlIEVsZGVyfFJvbWFuIEVtcGlyZXxTbGF2ZXJ5IGluIGFuY2llbnQgR3JlZWNlfEx5c2lzdHJhdGE"
+    },
+    "2027-03-06": {
+      "start": "Shaktism",
+      "goal": "John Singer Sargent",
+      "trips": 3,
+      "routes": 12,
+      "level": "hard",
+      "w": "U2hha3Rpc218U2hha3RpfEFydHxKb2huIFNpbmdlciBTYXJnZW50"
+    },
+    "2027-03-07": {
+      "start": "Stefan Dušan",
+      "goal": "Magnitude (astronomy)",
+      "trips": 3,
+      "routes": 3,
+      "level": "extreme",
+      "w": "U3RlZmFuIER1xaFhbnxFdXJvcGV8R2FsaWxlbyBHYWxpbGVpfE1hZ25pdHVkZSAoYXN0cm9ub215KQ"
+    },
+    "2027-03-08": {
+      "start": "Safavid dynasty",
+      "goal": "Rostov-on-Don",
+      "trips": 3,
+      "routes": 186,
+      "level": "easy",
+      "w": "U2FmYXZpZCBkeW5hc3R5fFNhZmZhcmlkIGR5bmFzdHl8V2FybG9yZHxSb3N0b3Ytb24tRG9u"
+    },
+    "2027-03-09": {
+      "start": "Great Attractor",
+      "goal": "Polarization (waves)",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "R3JlYXQgQXR0cmFjdG9yfENvc21pYyBtaWNyb3dhdmUgYmFja2dyb3VuZHxQb2xhcml6YXRpb24gKHdhdmVzKQ"
+    },
+    "2027-03-10": {
+      "start": "Ethnocentrism",
+      "goal": "Enzyme",
+      "trips": 3,
+      "routes": 96,
+      "level": "medium",
+      "w": "RXRobm9jZW50cmlzbXxTb2NpYWwgc2NpZW5jZXxCaW9sb2d5fEVuenltZQ"
+    },
+    "2027-03-11": {
+      "start": "Deviance (sociology)",
+      "goal": "George III",
+      "trips": 3,
+      "routes": 88,
+      "level": "medium",
+      "w": "RGV2aWFuY2UgKHNvY2lvbG9neSl8Q3JpbWV8VHJlYXNvbnxHZW9yZ2UgSUlJ"
+    },
+    "2027-03-12": {
+      "start": "G. H. Hardy",
+      "goal": "Aerospace manufacturer",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "Ry4gSC4gSGFyZHl8UHJpbmNldG9uIFVuaXZlcnNpdHl8SmVmZiBCZXpvc3xBZXJvc3BhY2UgbWFudWZhY3R1cmVy"
+    },
+    "2027-03-13": {
+      "start": "Boxing",
+      "goal": "Caesium",
+      "trips": 3,
+      "routes": 16,
+      "level": "hard",
+      "w": "Qm94aW5nfEV0aGlvcGlhfEdvbGR8Q2Flc2l1bQ"
+    },
+    "2027-03-14": {
+      "start": "Joan of Arc",
+      "goal": "Common quail",
+      "trips": 3,
+      "routes": 1,
+      "level": "extreme",
+      "w": "Sm9hbiBvZiBBcmN8TG9pcmV8TmVhbmRlcnRoYWx8Q29tbW9uIHF1YWls"
+    },
+    "2027-03-15": {
+      "start": "Audrey Hepburn",
+      "goal": "Tbilisi",
+      "trips": 3,
+      "routes": 156,
+      "level": "easy",
+      "w": "QXVkcmV5IEhlcGJ1cm58RUdPVHxCaWxseSBKb2VsfFRiaWxpc2k"
+    },
+    "2027-03-16": {
+      "start": "Atropatene",
+      "goal": "Prussia",
+      "trips": 3,
+      "routes": 101,
+      "level": "easy",
+      "w": "QXRyb3BhdGVuZXxJcmFuaWFuIHBlb3BsZXN8R2VybWFuc3xQcnVzc2lh"
+    },
+    "2027-03-17": {
+      "start": "Consumer electronics",
+      "goal": "Redshift",
+      "trips": 3,
+      "routes": 88,
+      "level": "medium",
+      "w": "Q29uc3VtZXIgZWxlY3Ryb25pY3N8V2FzaGluZyBtYWNoaW5lfEdyYXZpdHl8UmVkc2hpZnQ"
+    },
+    "2027-03-18": {
+      "start": "Toyotomi Hideyoshi",
+      "goal": "Saint Lucia",
+      "trips": 3,
+      "routes": 42,
+      "level": "medium",
+      "w": "VG95b3RvbWkgSGlkZXlvc2hpfEZldWRhbGlzbXxNb25hcmNoeXxTYWludCBMdWNpYQ"
+    },
+    "2027-03-19": {
+      "start": "Frost",
+      "goal": "Theft",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "RnJvc3R8VmluZXlhcmR8Q2hhcmRvbm5heXxUaGVmdA"
+    },
+    "2027-03-20": {
+      "start": "Kharkiv",
+      "goal": "Johnny B. Goode",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "S2hhcmtpdnxEcnVka2h8R3VpdGFyIHNvbG98Sm9obm55IEIuIEdvb2Rl"
+    },
+    "2027-03-21": {
+      "start": "Thought experiment",
+      "goal": "Aung San",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "VGhvdWdodCBleHBlcmltZW50fFBvbGl0aWNzIG9mIHRoZSBVbml0ZWQgU3RhdGVzfEFudGktZmFzY2lzbXxBdW5nIFNhbg"
+    },
+    "2027-03-22": {
+      "start": "Perception",
+      "goal": "Halakha",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "UGVyY2VwdGlvbnxNZWRpdGF0aW9ufEhhbGFraGE"
+    },
+    "2027-03-23": {
+      "start": "Minneapolis",
+      "goal": "Augustus",
+      "trips": 2,
+      "routes": 6,
+      "level": "easy",
+      "w": "TWlubmVhcG9saXN8SHVuZ2FyeXxBdWd1c3R1cw"
+    },
+    "2027-03-24": {
+      "start": "Building",
+      "goal": "Jean Le Rond d'Alembert",
+      "trips": 3,
+      "routes": 37,
+      "level": "medium",
+      "w": "QnVpbGRpbmd8U2l6ZXxBc3Ryb25vbXl8SmVhbiBMZSBSb25kIGQnQWxlbWJlcnQ"
+    },
+    "2027-03-25": {
+      "start": "Forging",
+      "goal": "Eucharist",
+      "trips": 3,
+      "routes": 32,
+      "level": "medium",
+      "w": "Rm9yZ2luZ3xGb3JnZXJ5fEFsYnJlY2h0IETDvHJlcnxFdWNoYXJpc3Q"
+    },
+    "2027-03-26": {
+      "start": "Antarctic ice sheet",
+      "goal": "Lychee",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "QW50YXJjdGljIGljZSBzaGVldHxDb250aW5lbnR8TWFkYWdhc2NhcnxMeWNoZWU"
+    },
+    "2027-03-27": {
+      "start": "Kalidasa",
+      "goal": "Henri de Toulouse-Lautrec",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "S2FsaWRhc2F8UmFiaW5kcmFuYXRoIFRhZ29yZXxXaWxsaWFtIFJvdGhlbnN0ZWlufEhlbnJpIGRlIFRvdWxvdXNlLUxhdXRyZWM"
+    },
+    "2027-03-28": {
+      "start": "Domain (taxonomy)",
+      "goal": "Philip Glass",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "RG9tYWluICh0YXhvbm9teSl8TGF0aW58SWdvciBTdHJhdmluc2t5fFBoaWxpcCBHbGFzcw"
+    },
+    "2027-03-29": {
+      "start": "Strait of Gibraltar",
+      "goal": "Wave interference",
+      "trips": 1,
+      "routes": 1,
+      "level": "easy",
+      "w": "U3RyYWl0IG9mIEdpYnJhbHRhcnxXYXZlIGludGVyZmVyZW5jZQ"
+    },
+    "2027-03-30": {
+      "start": "Diamond",
+      "goal": "Space station",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "RGlhbW9uZHxSdXNzaWF8U3BhY2Ugc3RhdGlvbg"
+    },
+    "2027-03-31": {
+      "start": "Candle",
+      "goal": "Wall Street crash of 1929",
+      "trips": 3,
+      "routes": 73,
+      "level": "medium",
+      "w": "Q2FuZGxlfExpZ2h0fEp1bGlhbiBTY2h3aW5nZXJ8V2FsbCBTdHJlZXQgY3Jhc2ggb2YgMTkyOQ"
+    },
+    "2027-04-01": {
+      "start": "Flamenco",
+      "goal": "Chromosome",
+      "trips": 3,
+      "routes": 38,
+      "level": "medium",
+      "w": "RmxhbWVuY298U3BhaW58SHVtYW58Q2hyb21vc29tZQ"
+    },
+    "2027-04-02": {
+      "start": "Maiduguri",
+      "goal": "Béla Bartók",
+      "trips": 3,
+      "routes": 6,
+      "level": "hard",
+      "w": "TWFpZHVndXJpfFVuaXRlZCBLaW5nZG9tIG9mIEdyZWF0IEJyaXRhaW4gYW5kIElyZWxhbmR8QXVzdHJpYS1IdW5nYXJ5fELDqWxhIEJhcnTDs2s"
+    },
+    "2027-04-03": {
+      "start": "Yahweh",
+      "goal": "Plastic surgery",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "WWFod2VofEpld3N8R3JhbmFkYXxQbGFzdGljIHN1cmdlcnk"
+    },
+    "2027-04-04": {
+      "start": "Harp",
+      "goal": "Ruby",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "SGFycHxNeWFubWFyfFJ1Ynk"
+    },
+    "2027-04-05": {
+      "start": "Göktürks",
+      "goal": "Shamanism",
+      "trips": 2,
+      "routes": 8,
+      "level": "easy",
+      "w": "R8O2a3TDvHJrc3xSb3VyYW4gS2hhZ2FuYXRlfFNoYW1hbmlzbQ"
+    },
+    "2027-04-06": {
+      "start": "French colonial empire",
+      "goal": "Malay language",
+      "trips": 2,
+      "routes": 7,
+      "level": "easy",
+      "w": "RnJlbmNoIGNvbG9uaWFsIGVtcGlyZXxTdW1hdHJhfE1hbGF5IGxhbmd1YWdl"
+    },
+    "2027-04-07": {
+      "start": "Goethe's Faust",
+      "goal": "Documentary film",
+      "trips": 3,
+      "routes": 93,
+      "level": "medium",
+      "w": "R29ldGhlJ3MgRmF1c3R8VHJhZ2VkeXxHZW5yZXxEb2N1bWVudGFyeSBmaWxt"
+    },
+    "2027-04-08": {
+      "start": "Submarine",
+      "goal": "Emerald",
+      "trips": 3,
+      "routes": 43,
+      "level": "medium",
+      "w": "U3VibWFyaW5lfFNoaXB8QW5jaWVudCBFZ3lwdHxFbWVyYWxk"
+    },
+    "2027-04-09": {
+      "start": "Baptism",
+      "goal": "Electric potential",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "QmFwdGlzbXxEZWFkIFNlYSBTY3JvbGxzfEN5Y2xvdHJvbnxFbGVjdHJpYyBwb3RlbnRpYWw"
+    },
+    "2027-04-10": {
+      "start": "Niger",
+      "goal": "Rodgers and Hammerstein",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "TmlnZXJ8V2VzdCBBZnJpY2F8SGlzdG9yeSBvZiB0aGVhdHJlfFJvZGdlcnMgYW5kIEhhbW1lcnN0ZWlu"
+    },
+    "2027-04-11": {
+      "start": "Xerxes I",
+      "goal": "Horus",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "WGVyeGVzIEl8RWd5cHRpYW5zfEhvcnVz"
+    },
+    "2027-04-12": {
+      "start": "Brontë family",
+      "goal": "Arthur Wellesley, 1st Duke of Wellington",
+      "trips": 2,
+      "routes": 8,
+      "level": "easy",
+      "w": "QnJvbnTDqyBmYW1pbHl8SG9yYXRpbyBOZWxzb24sIDFzdCBWaXNjb3VudCBOZWxzb258QXJ0aHVyIFdlbGxlc2xleSwgMXN0IER1a2Ugb2YgV2VsbGluZ3Rvbg"
+    },
+    "2027-04-13": {
+      "start": "Louis Riel",
+      "goal": "Attack on Pearl Harbor",
+      "trips": 3,
+      "routes": 272,
+      "level": "easy",
+      "w": "TG91aXMgUmllbHxJbmRpZ2Vub3VzIHBlb3BsZXMgaW4gQ2FuYWRhfFZhbmNvdXZlcnxBdHRhY2sgb24gUGVhcmwgSGFyYm9y"
+    },
+    "2027-04-14": {
+      "start": "Central Africa",
+      "goal": "Futurism",
+      "trips": 3,
+      "routes": 62,
+      "level": "medium",
+      "w": "Q2VudHJhbCBBZnJpY2F8RnJlbmNoIGxhbmd1YWdlfEl0YWx5fEZ1dHVyaXNt"
+    },
+    "2027-04-15": {
+      "start": "Beach",
+      "goal": "Trans-Saharan trade",
+      "trips": 3,
+      "routes": 98,
+      "level": "medium",
+      "w": "QmVhY2h8TGFuZGZvcm18RGVzZXJ0fFRyYW5zLVNhaGFyYW4gdHJhZGU"
+    },
+    "2027-04-16": {
+      "start": "Steam engine",
+      "goal": "Survey methodology",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "U3RlYW0gZW5naW5lfEpvaG4gU21lYXRvbnxTY2llbnRpZmljIG1ldGhvZHxTdXJ2ZXkgbWV0aG9kb2xvZ3k"
+    },
+    "2027-04-17": {
+      "start": "Genetic code",
+      "goal": "Tengri",
+      "trips": 4,
+      "routes": 224,
+      "level": "hard",
+      "w": "R2VuZXRpYyBjb2RlfFRheeKAk1NhY2hzIGRpc2Vhc2V8RWFzdGVybiBFdXJvcGV8Qm9yaXMgSSBvZiBCdWxnYXJpYXxUZW5ncmk"
+    },
+    "2027-04-18": {
+      "start": "Paris Commune",
+      "goal": "Holi",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "UGFyaXMgQ29tbXVuZXxLb2xrYXRhfEhvbGk"
+    },
+    "2027-04-19": {
+      "start": "Fahrenheit",
+      "goal": "Karst",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "RmFocmVuaGVpdHxUaGUgQmFoYW1hc3xLYXJzdA"
+    },
+    "2027-04-20": {
+      "start": "Pennsylvania",
+      "goal": "Cluster munition",
+      "trips": 3,
+      "routes": 217,
+      "level": "easy",
+      "w": "UGVubnN5bHZhbmlhfEdFIFRyYW5zcG9ydGF0aW9ufFNoaXB8Q2x1c3RlciBtdW5pdGlvbg"
+    },
+    "2027-04-21": {
+      "start": "Pope Alexander VI",
+      "goal": "Courage",
+      "trips": 3,
+      "routes": 69,
+      "level": "medium",
+      "w": "UG9wZSBBbGV4YW5kZXIgVkl8Q2F0aG9saWMgQ2h1cmNofExhdGluIENodXJjaHxDb3VyYWdl"
+    },
+    "2027-04-22": {
+      "start": "Miracle",
+      "goal": "Sturgeon",
+      "trips": 3,
+      "routes": 23,
+      "level": "medium",
+      "w": "TWlyYWNsZXxUaG9tYXMgSmVmZmVyc29ufE1pc3Npc3NpcHBpIFJpdmVyfFN0dXJnZW9u"
+    },
+    "2027-04-23": {
+      "start": "Babur",
+      "goal": "François Duvalier",
+      "trips": 3,
+      "routes": 12,
+      "level": "hard",
+      "w": "QmFidXJ8U2FtYXJrYW5kfE1hdXNvbGV1bXxGcmFuw6dvaXMgRHV2YWxpZXI"
+    },
+    "2027-04-24": {
+      "start": "Japanese writing system",
+      "goal": "Statutory interpretation",
+      "trips": 3,
+      "routes": 15,
+      "level": "hard",
+      "w": "SmFwYW5lc2Ugd3JpdGluZyBzeXN0ZW18S2FuYXxHbG9zcyAoYW5ub3RhdGlvbil8U3RhdHV0b3J5IGludGVycHJldGF0aW9u"
+    },
+    "2027-04-25": {
+      "start": "Star Wars",
+      "goal": "Wealth",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "U3RhciBXYXJzfFBvbGl0aWNhbCBzY2llbmNlfFdlYWx0aA"
+    },
+    "2027-04-26": {
+      "start": "Alan Turing",
+      "goal": "Rosalind Franklin",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "QWxhbiBUdXJpbmd8VW5pdmVyc2l0eSBvZiBDYW1icmlkZ2V8Um9zYWxpbmQgRnJhbmtsaW4"
+    },
+    "2027-04-27": {
+      "start": "Brown algae",
+      "goal": "Natural resource",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "QnJvd24gYWxnYWV8SWxsaW5vaXN8TmF0dXJhbCByZXNvdXJjZQ"
+    },
+    "2027-04-28": {
+      "start": "Wire",
+      "goal": "Molière",
+      "trips": 3,
+      "routes": 26,
+      "level": "medium",
+      "w": "V2lyZXxNZXRhbHxKb3JnZSBKdWFuIHkgU2FudGFjaWxpYXxNb2xpw6hyZQ"
+    },
+    "2027-04-29": {
+      "start": "Sufism",
+      "goal": "Alibaba Group",
+      "trips": 3,
+      "routes": 42,
+      "level": "medium",
+      "w": "U3VmaXNtfFNoaWEgSXNsYW18Q2hpbmF8QWxpYmFiYSBHcm91cA"
+    },
+    "2027-04-30": {
+      "start": "To Kill a Mockingbird",
+      "goal": "Skanderbeg",
+      "trips": 3,
+      "routes": 14,
+      "level": "hard",
+      "w": "VG8gS2lsbCBhIE1vY2tpbmdiaXJkfEVwaXRoZXR8TWVobWVkIElJfFNrYW5kZXJiZWc"
+    },
+    "2027-05-01": {
+      "start": "Marcel Duchamp",
+      "goal": "Phase diagram",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "TWFyY2VsIER1Y2hhbXB8TGVvbmFyZG8gZGEgVmluY2l8TWV0YWwgY2FzdGluZ3xQaGFzZSBkaWFncmFt"
+    },
+    "2027-05-02": {
+      "start": "Uttar Pradesh",
+      "goal": "Watercolor painting",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "VXR0YXIgUHJhZGVzaHxCaWhhcnxXYXRlcmNvbG9yIHBhaW50aW5n"
+    },
+    "2027-05-03": {
+      "start": "Crux",
+      "goal": "Chinese Communist Party",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "Q3J1eHwxc3QgTWFyaW5lIERpdmlzaW9ufENoaW5lc2UgQ29tbXVuaXN0IFBhcnR5"
+    },
+    "2027-05-04": {
+      "start": "Sin",
+      "goal": "Childbirth",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "U2lufFNpbiBvZmZlcmluZ3xDaGlsZGJpcnRo"
+    },
+    "2027-05-05": {
+      "start": "Jurisprudence",
+      "goal": "Anna Akhmatova",
+      "trips": 3,
+      "routes": 28,
+      "level": "medium",
+      "w": "SnVyaXNwcnVkZW5jZXxBZ2Ugb2YgRW5saWdodGVubWVudHxOZW9jbGFzc2ljaXNtfEFubmEgQWtobWF0b3Zh"
+    },
+    "2027-05-06": {
+      "start": "Reform Judaism",
+      "goal": "Sophia Loren",
+      "trips": 3,
+      "routes": 52,
+      "level": "medium",
+      "w": "UmVmb3JtIEp1ZGFpc218R2VybWFuIENvbmZlZGVyYXRpb258TmFwb2xlb25pYyBXYXJzfFNvcGhpYSBMb3Jlbg"
+    },
+    "2027-05-07": {
+      "start": "Great Artesian Basin",
+      "goal": "Mantis",
+      "trips": 3,
+      "routes": 14,
+      "level": "hard",
+      "w": "R3JlYXQgQXJ0ZXNpYW4gQmFzaW58RnJlc2ggd2F0ZXJ8SW5zZWN0fE1hbnRpcw"
+    },
+    "2027-05-08": {
+      "start": "Paraná River",
+      "goal": "Nuclear physics",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "UGFyYW7DoSBSaXZlcnxIeWRyb2VsZWN0cmljaXR5fE51Y2xlYXIgcG93ZXJ8TnVjbGVhciBwaHlzaWNz"
+    },
+    "2027-05-09": {
+      "start": "Methane",
+      "goal": "Gulf of St. Lawrence",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "TWV0aGFuZXxJY2UgYWdlfEd1bGYgb2YgU3QuIExhd3JlbmNl"
+    },
+    "2027-05-10": {
+      "start": "Andalusia",
+      "goal": "Metal",
+      "trips": 2,
+      "routes": 5,
+      "level": "easy",
+      "w": "QW5kYWx1c2lhfEJyb256ZSBBZ2V8TWV0YWw"
+    },
+    "2027-05-11": {
+      "start": "Ontogeny",
+      "goal": "Moth",
+      "trips": 1,
+      "routes": 1,
+      "level": "easy",
+      "w": "T250b2dlbnl8TW90aA"
+    },
+    "2027-05-12": {
+      "start": "Sakha Republic",
+      "goal": "Brahma",
+      "trips": 3,
+      "routes": 81,
+      "level": "medium",
+      "w": "U2FraGEgUmVwdWJsaWN8UnVzc2lhfEhpbmR1aXNtfEJyYWhtYQ"
+    },
+    "2027-05-13": {
+      "start": "Puritans",
+      "goal": "Prairie",
+      "trips": 3,
+      "routes": 86,
+      "level": "medium",
+      "w": "UHVyaXRhbnN8UHJvdGVzdGFudGlzbXxVbml0ZWQgU3RhdGVzfFByYWlyaWU"
+    },
+    "2027-05-14": {
+      "start": "Gwanggaeto the Great",
+      "goal": "Military organization",
+      "trips": 3,
+      "routes": 18,
+      "level": "hard",
+      "w": "R3dhbmdnYWV0byB0aGUgR3JlYXR8R29ndXJ5ZW98Q291cCBkJ8OpdGF0fE1pbGl0YXJ5IG9yZ2FuaXphdGlvbg"
+    },
+    "2027-05-15": {
+      "start": "Archipelago",
+      "goal": "Gnathostomata",
+      "trips": 3,
+      "routes": 18,
+      "level": "hard",
+      "w": "QXJjaGlwZWxhZ298SXNsYW5kfFByZWRhdGlvbnxHbmF0aG9zdG9tYXRh"
+    },
+    "2027-05-16": {
+      "start": "Pantheon, Rome",
+      "goal": "Superconductivity",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "UGFudGhlb24sIFJvbWV8TGVhZHxTdXBlcmNvbmR1Y3Rpdml0eQ"
+    },
+    "2027-05-17": {
+      "start": "Equator",
+      "goal": "India",
+      "trips": 2,
+      "routes": 11,
+      "level": "easy",
+      "w": "RXF1YXRvcnxJbmRvbmVzaWF8SW5kaWE"
+    },
+    "2027-05-18": {
+      "start": "John Churchill, 1st Duke of Marlborough",
+      "goal": "Soul",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "Sm9obiBDaHVyY2hpbGwsIDFzdCBEdWtlIG9mIE1hcmxib3JvdWdofFVuaXZlcnNpdHkgb2YgQ2FtYnJpZGdlfFNvdWw"
+    },
+    "2027-05-19": {
+      "start": "Speed of sound",
+      "goal": "Alzheimer's disease",
+      "trips": 3,
+      "routes": 95,
+      "level": "medium",
+      "w": "U3BlZWQgb2Ygc291bmR8U291bmR8SGVhcmluZ3xBbHpoZWltZXIncyBkaXNlYXNl"
+    },
+    "2027-05-20": {
+      "start": "Green politics",
+      "goal": "Dnieper",
+      "trips": 3,
+      "routes": 75,
+      "level": "medium",
+      "w": "R3JlZW4gcG9saXRpY3N8RW52aXJvbm1lbnRhbGlzbXxCZWxhcnVzfERuaWVwZXI"
+    },
+    "2027-05-21": {
+      "start": "Outsider art",
+      "goal": "Barcode",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "T3V0c2lkZXIgYXJ0fEF1dG9kaWRhY3RpY2lzbXxCb29rfEJhcmNvZGU"
+    },
+    "2027-05-22": {
+      "start": "Crochet",
+      "goal": "Architecture of India",
+      "trips": 3,
+      "routes": 16,
+      "level": "hard",
+      "w": "Q3JvY2hldHxUZXh0aWxlfE11Z2hhbCBFbXBpcmV8QXJjaGl0ZWN0dXJlIG9mIEluZGlh"
+    },
+    "2027-05-23": {
+      "start": "Zhang Heng",
+      "goal": "Eurypterid",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "WmhhbmcgSGVuZ3xUYW5nIGR5bmFzdHl8SG9yc2VzaG9lIGNyYWJ8RXVyeXB0ZXJpZA"
+    },
+    "2027-05-24": {
+      "start": "Judy Garland",
+      "goal": "Parkinson's disease",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "SnVkeSBHYXJsYW5kfERpcmsgQm9nYXJkZXxQYXJraW5zb24ncyBkaXNlYXNl"
+    },
+    "2027-05-25": {
+      "start": "Vallabhbhai Patel",
+      "goal": "Bal Gangadhar Tilak",
+      "trips": 2,
+      "routes": 14,
+      "level": "easy",
+      "w": "VmFsbGFiaGJoYWkgUGF0ZWx8SW5kaWFuIGluZGVwZW5kZW5jZSBtb3ZlbWVudHxCYWwgR2FuZ2FkaGFyIFRpbGFr"
+    },
+    "2027-05-26": {
+      "start": "Henry Dunant",
+      "goal": "Cobalt",
+      "trips": 3,
+      "routes": 42,
+      "level": "medium",
+      "w": "SGVucnkgRHVuYW50fEFjdGl2aXNtfEVudmlyb25tZW50YWwganVzdGljZXxDb2JhbHQ"
+    },
+    "2027-05-27": {
+      "start": "Henan",
+      "goal": "Monterrey",
+      "trips": 3,
+      "routes": 24,
+      "level": "medium",
+      "w": "SGVuYW58QW55YW5nfExpc3Qgb2YgdHdpbiB0b3ducyBhbmQgc2lzdGVyIGNpdGllcyBpbiBDaGluYXxNb250ZXJyZXk"
+    },
+    "2027-05-28": {
+      "start": "Nellie Bly",
+      "goal": "Frigatebird",
+      "trips": 4,
+      "routes": 591,
+      "level": "hard",
+      "w": "TmVsbGllIEJseXxSb29zZXZlbHQgSXNsYW5kfElzbGFuZHxTZWFiaXJkfEZyaWdhdGViaXJk"
+    },
+    "2027-05-29": {
+      "start": "Ronald Reagan",
+      "goal": "Macadamia",
+      "trips": 3,
+      "routes": 17,
+      "level": "hard",
+      "w": "Um9uYWxkIFJlYWdhbnxDdWx2ZXIgQ2l0eSwgQ2FsaWZvcm5pYXxVcnVhcGFufE1hY2FkYW1pYQ"
+    },
+    "2027-05-30": {
+      "start": "Joseph Priestley",
+      "goal": "Database",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "Sm9zZXBoIFByaWVzdGxleXxHb3R0ZnJpZWQgV2lsaGVsbSBMZWlibml6fERhdGFiYXNl"
+    },
+    "2027-05-31": {
+      "start": "Vijayanagara Empire",
+      "goal": "Microbiology",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "VmlqYXlhbmFnYXJhIEVtcGlyZXxBc3Ryb25vbXl8TWljcm9iaW9sb2d5"
+    },
+    "2027-06-01": {
+      "start": "Guinea pig",
+      "goal": "Vandals",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "R3VpbmVhIHBpZ3xQb3J0dWd1ZXNlIGxhbmd1YWdlfFZhbmRhbHM"
+    },
+    "2027-06-02": {
+      "start": "Event horizon",
+      "goal": "Chloride",
+      "trips": 3,
+      "routes": 25,
+      "level": "medium",
+      "w": "RXZlbnQgaG9yaXpvbnxBc3Ryb3BoeXNpY3N8Q2hlbWlzdHJ5fENobG9yaWRl"
+    },
+    "2027-06-03": {
+      "start": "Interplanetary medium",
+      "goal": "Isle of Man",
+      "trips": 3,
+      "routes": 22,
+      "level": "medium",
+      "w": "SW50ZXJwbGFuZXRhcnkgbWVkaXVtfFBsYW5ldHxPZGlufElzbGUgb2YgTWFu"
+    },
+    "2027-06-04": {
+      "start": "Svante Arrhenius",
+      "goal": "Varanasi",
+      "trips": 3,
+      "routes": 19,
+      "level": "hard",
+      "w": "U3ZhbnRlIEFycmhlbml1c3xNb29ufEluZGlhbiBhc3Ryb25vbXl8VmFyYW5hc2k"
+    },
+    "2027-06-05": {
+      "start": "Russo-Japanese War",
+      "goal": "Inorganic chemistry",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "UnVzc28tSmFwYW5lc2UgV2FyfENhc3VzIGJlbGxpfEdsaXdpY2V8SW5vcmdhbmljIGNoZW1pc3RyeQ"
+    },
+    "2027-06-06": {
+      "start": "Cerium",
+      "goal": "Smartphone",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "Q2VyaXVtfFJhcmUtZWFydGggZWxlbWVudHxTbWFydHBob25l"
+    },
+    "2027-06-07": {
+      "start": "Mississippi River",
+      "goal": "Great Wall of China",
+      "trips": 1,
+      "routes": 1,
+      "level": "easy",
+      "w": "TWlzc2lzc2lwcGkgUml2ZXJ8R3JlYXQgV2FsbCBvZiBDaGluYQ"
+    },
+    "2027-06-08": {
+      "start": "Eduard Bernstein",
+      "goal": "Greek mythology",
+      "trips": 3,
+      "routes": 157,
+      "level": "easy",
+      "w": "RWR1YXJkIEJlcm5zdGVpbnxTb2NpYWxpc218TXVzaWN8R3JlZWsgbXl0aG9sb2d5"
+    },
+    "2027-06-09": {
+      "start": "The Washington Post",
+      "goal": "Quinine",
+      "trips": 3,
+      "routes": 43,
+      "level": "medium",
+      "w": "VGhlIFdhc2hpbmd0b24gUG9zdHxUaGUgV2FsbCBTdHJlZXQgSm91cm5hbHxBZnJpY2F8UXVpbmluZQ"
+    },
+    "2027-06-10": {
+      "start": "Synthesizer",
+      "goal": "Mouse",
+      "trips": 3,
+      "routes": 24,
+      "level": "medium",
+      "w": "U3ludGhlc2l6ZXJ8QXVkaW8gc2lnbmFsfEhlYXJpbmcgcmFuZ2V8TW91c2U"
+    },
+    "2027-06-11": {
+      "start": "Alcohol (drug)",
+      "goal": "Rickshaw",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "QWxjb2hvbCAoZHJ1Zyl8Tm9ydGhlcm4gYW5kIHNvdXRoZXJuIENoaW5hfEx1IFh1bnxSaWNrc2hhdw"
+    },
+    "2027-06-12": {
+      "start": "Leo Tolstoy",
+      "goal": "Jacobus Henricus van 't Hoff",
+      "trips": 3,
+      "routes": 19,
+      "level": "hard",
+      "w": "TGVvIFRvbHN0b3l8Tm9iZWwgUHJpemUgaW4gTGl0ZXJhdHVyZSBjb250cm92ZXJzaWVzfE5vYmVsIFByaXplIGluIENoZW1pc3RyeXxKYWNvYnVzIEhlbnJpY3VzIHZhbiAndCBIb2Zm"
+    },
+    "2027-06-13": {
+      "start": "Adriatic Sea",
+      "goal": "Celery",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "QWRyaWF0aWMgU2VhfEFuY2llbnQgUm9tZXxDZWxlcnk"
+    },
+    "2027-06-14": {
+      "start": "European colonization of the Americas",
+      "goal": "Songhai Empire",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "RXVyb3BlYW4gY29sb25pemF0aW9uIG9mIHRoZSBBbWVyaWNhc3xTdWItU2FoYXJhbiBBZnJpY2F8U29uZ2hhaSBFbXBpcmU"
+    },
+    "2027-06-15": {
+      "start": "Salamander",
+      "goal": "Nervous system",
+      "trips": 2,
+      "routes": 9,
+      "level": "easy",
+      "w": "U2FsYW1hbmRlcnxBbXBoaWJpYW58TmVydm91cyBzeXN0ZW0"
+    },
+    "2027-06-16": {
+      "start": "Marco Polo",
+      "goal": "Art criticism",
+      "trips": 3,
+      "routes": 52,
+      "level": "medium",
+      "w": "TWFyY28gUG9sb3xTaWxrIFJvYWR8U29uZyBkeW5hc3R5fEFydCBjcml0aWNpc20"
+    },
+    "2027-06-17": {
+      "start": "Dreyfus affair",
+      "goal": "Chocolate",
+      "trips": 3,
+      "routes": 72,
+      "level": "medium",
+      "w": "RHJleWZ1cyBhZmZhaXJ8RnJlbmNoIFRoaXJkIFJlcHVibGljfEJlbGdpdW18Q2hvY29sYXRl"
+    },
+    "2027-06-18": {
+      "start": "History of Egypt",
+      "goal": "Clint Eastwood",
+      "trips": 3,
+      "routes": 14,
+      "level": "hard",
+      "w": "SGlzdG9yeSBvZiBFZ3lwdHxFZ3lwdHxDYWlybyBJbnRlcm5hdGlvbmFsIEZpbG0gRmVzdGl2YWx8Q2xpbnQgRWFzdHdvb2Q"
+    },
+    "2027-06-19": {
+      "start": "Russian language",
+      "goal": "Plane (mathematics)",
+      "trips": 3,
+      "routes": 19,
+      "level": "hard",
+      "w": "UnVzc2lhbiBsYW5ndWFnZXxBZmdoYW5pc3RhbnxGbG9vZHxQbGFuZSAobWF0aGVtYXRpY3Mp"
+    },
+    "2027-06-20": {
+      "start": "Sapporo",
+      "goal": "Class field theory",
+      "trips": 4,
+      "routes": 76,
+      "level": "extreme",
+      "w": "U2FwcG9yb3xKYXBhbnxFbXBpcmUgb2YgSmFwYW58VGVpamkgVGFrYWdpfENsYXNzIGZpZWxkIHRoZW9yeQ"
+    },
+    "2027-06-21": {
+      "start": "Odor",
+      "goal": "Indigenous peoples",
+      "trips": 3,
+      "routes": 123,
+      "level": "easy",
+      "w": "T2RvcnxBbWVyaWNhbiBFbmdsaXNofFJhbmNofEluZGlnZW5vdXMgcGVvcGxlcw"
+    },
+    "2027-06-22": {
+      "start": "Computational complexity theory",
+      "goal": "Differential geometry",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "Q29tcHV0YXRpb25hbCBjb21wbGV4aXR5IHRoZW9yeXxBeGlvbXxEaWZmZXJlbnRpYWwgZ2VvbWV0cnk"
+    },
+    "2027-06-23": {
+      "start": "Extraterrestrial life",
+      "goal": "Addition",
+      "trips": 3,
+      "routes": 65,
+      "level": "medium",
+      "w": "RXh0cmF0ZXJyZXN0cmlhbCBsaWZlfFBvc3QtY2xhc3NpY2FsIGhpc3Rvcnl8QWJhY3VzfEFkZGl0aW9u"
+    },
+    "2027-06-24": {
+      "start": "Clifford Geertz",
+      "goal": "Rio Grande",
+      "trips": 3,
+      "routes": 22,
+      "level": "medium",
+      "w": "Q2xpZmZvcmQgR2VlcnR6fFVuaXRlZCBTdGF0ZXMgTmF2eXxNZXhpY2Fu4oCTQW1lcmljYW4gV2FyfFJpbyBHcmFuZGU"
+    },
+    "2027-06-25": {
+      "start": "Equatorial coordinate system",
+      "goal": "Napoleonic Code",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "RXF1YXRvcmlhbCBjb29yZGluYXRlIHN5c3RlbXxFcXVhdG9yfEZyYW5jZXxOYXBvbGVvbmljIENvZGU"
+    },
+    "2027-06-26": {
+      "start": "Tide",
+      "goal": "Snow White and the Seven Dwarfs (film)",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "VGlkZXxNb29ufE5laWwgQXJtc3Ryb25nfFNub3cgV2hpdGUgYW5kIHRoZSBTZXZlbiBEd2FyZnMgKGZpbG0p"
+    },
+    "2027-06-27": {
+      "start": "Equatorial Guinea",
+      "goal": "Cardinalidae",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "RXF1YXRvcmlhbCBHdWluZWF8TWFsYXJpYXxQYXNzZXJpbmV8Q2FyZGluYWxpZGFl"
+    },
+    "2027-06-28": {
+      "start": "Thomas More",
+      "goal": "Natural science",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "VGhvbWFzIE1vcmV8QXJpc3RvdGxlfE5hdHVyYWwgc2NpZW5jZQ"
+    },
+    "2027-06-29": {
+      "start": "Benazir Bhutto",
+      "goal": "Mitanni",
+      "trips": 3,
+      "routes": 197,
+      "level": "easy",
+      "w": "QmVuYXppciBCaHV0dG98SXJhbnxBbmF0b2xpYXxNaXRhbm5p"
+    },
+    "2027-06-30": {
+      "start": "Contemporary philosophy",
+      "goal": "Florence Nightingale",
+      "trips": 3,
+      "routes": 22,
+      "level": "medium",
+      "w": "Q29udGVtcG9yYXJ5IHBoaWxvc29waHl8UHJvZmVzc2lvbnxNZWRpY2luZXxGbG9yZW5jZSBOaWdodGluZ2FsZQ"
+    },
+    "2027-07-01": {
+      "start": "Breathless (1960 film)",
+      "goal": "Ernst Haeckel",
+      "trips": 3,
+      "routes": 34,
+      "level": "medium",
+      "w": "QnJlYXRobGVzcyAoMTk2MCBmaWxtKXxKZWFuLUx1YyBHb2RhcmR8TmF6aXNtfEVybnN0IEhhZWNrZWw"
+    },
+    "2027-07-02": {
+      "start": "Combinatorics",
+      "goal": "Lobster",
+      "trips": 3,
+      "routes": 16,
+      "level": "hard",
+      "w": "Q29tYmluYXRvcmljc3xFdm9sdXRpb25hcnkgYmlvbG9neXxFdm9sdXRpb25hcnkgZGV2ZWxvcG1lbnRhbCBiaW9sb2d5fExvYnN0ZXI"
+    },
+    "2027-07-03": {
+      "start": "Husband",
+      "goal": "Optical fiber",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "SHVzYmFuZHxNYXJyaWFnZXxQYWtpc3RhbnxPcHRpY2FsIGZpYmVy"
+    },
+    "2027-07-04": {
+      "start": "Haptophyte",
+      "goal": "Sophist",
+      "trips": 3,
+      "routes": 5,
+      "level": "extreme",
+      "w": "SGFwdG9waHl0ZXxGdWNveGFudGhpbnxWaXNpYmxlIHNwZWN0cnVtfFNvcGhpc3Q"
+    },
+    "2027-07-05": {
+      "start": "Semitic languages",
+      "goal": "Isaac Newton",
+      "trips": 3,
+      "routes": 405,
+      "level": "easy",
+      "w": "U2VtaXRpYyBsYW5ndWFnZXN8U2luaXRpYyBsYW5ndWFnZXN8TGF0aW58SXNhYWMgTmV3dG9u"
+    },
+    "2027-07-06": {
+      "start": "Samarium",
+      "goal": "Columbia University",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "U2FtYXJpdW18RnJhbmNlfENvbHVtYmlhIFVuaXZlcnNpdHk"
+    },
+    "2027-07-07": {
+      "start": "Kilogram",
+      "goal": "Empire of Brazil",
+      "trips": 3,
+      "routes": 21,
+      "level": "medium",
+      "w": "S2lsb2dyYW18TWV0cm9sb2d5fEV4IG9mZmljaW8gbWVtYmVyfEVtcGlyZSBvZiBCcmF6aWw"
+    },
+    "2027-07-08": {
+      "start": "Calendar",
+      "goal": "Cello",
+      "trips": 3,
+      "routes": 37,
+      "level": "medium",
+      "w": "Q2FsZW5kYXJ8QW5jaWVudCBOZWFyIEVhc3R8SXJhcXxDZWxsbw"
+    },
+    "2027-07-09": {
+      "start": "Apology (Plato)",
+      "goal": "Damselfly",
+      "trips": 4,
+      "routes": 152,
+      "level": "hard",
+      "w": "QXBvbG9neSAoUGxhdG8pfENhcGl0YWwgcHVuaXNobWVudHxQb3N0LWNsYXNzaWNhbCBoaXN0b3J5fENoYXRoYW0gSXNsYW5kc3xEYW1zZWxmbHk"
+    },
+    "2027-07-10": {
+      "start": "Cyprinodontiformes",
+      "goal": "Lentil",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "Q3lwcmlub2RvbnRpZm9ybWVzfENhcnB8RG9tZXN0aWNhdGlvbnxMZW50aWw"
+    },
+    "2027-07-11": {
+      "start": "El Cid",
+      "goal": "Adrenal gland",
+      "trips": 3,
+      "routes": 5,
+      "level": "extreme",
+      "w": "RWwgQ2lkfFRvbGVkbywgU3BhaW58U3BpbmFsIGNvcmQgaW5qdXJ5fEFkcmVuYWwgZ2xhbmQ"
+    },
+    "2027-07-12": {
+      "start": "Scandinavia",
+      "goal": "Angola",
+      "trips": 3,
+      "routes": 210,
+      "level": "easy",
+      "w": "U2NhbmRpbmF2aWF8Tm9yZGljIGNvdW50cmllc3xTb3V0aGVybiBIZW1pc3BoZXJlfEFuZ29sYQ"
+    },
+    "2027-07-13": {
+      "start": "History of Thailand",
+      "goal": "Lower Paleolithic",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "SGlzdG9yeSBvZiBUaGFpbGFuZHxIb21vIGVyZWN0dXN8TG93ZXIgUGFsZW9saXRoaWM"
+    },
+    "2027-07-14": {
+      "start": "Strait of Dover",
+      "goal": "Decorative arts",
+      "trips": 3,
+      "routes": 25,
+      "level": "medium",
+      "w": "U3RyYWl0IG9mIERvdmVyfENhbGFpc3xUZXh0aWxlfERlY29yYXRpdmUgYXJ0cw"
+    },
+    "2027-07-15": {
+      "start": "Marathon",
+      "goal": "Charles Lindbergh",
+      "trips": 3,
+      "routes": 25,
+      "level": "medium",
+      "w": "TWFyYXRob258T2x5bXBpYyBHYW1lc3xBbnRpc2VtaXRpc218Q2hhcmxlcyBMaW5kYmVyZ2g"
+    },
+    "2027-07-16": {
+      "start": "Guy de Maupassant",
+      "goal": "Cusco",
+      "trips": 3,
+      "routes": 20,
+      "level": "hard",
+      "w": "R3V5IGRlIE1hdXBhc3NhbnR8U2hvcnQgc3Rvcnl8UGVydXxDdXNjbw"
+    },
+    "2027-07-17": {
+      "start": "Diving (sport)",
+      "goal": "The Picture of Dorian Gray",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "RGl2aW5nIChzcG9ydCl8VG9tYiBvZiB0aGUgRGl2ZXJ8U2F0eXJpY29ufFRoZSBQaWN0dXJlIG9mIERvcmlhbiBHcmF5"
+    },
+    "2027-07-18": {
+      "start": "Standard Model",
+      "goal": "Rose",
+      "trips": 3,
+      "routes": 3,
+      "level": "extreme",
+      "w": "U3RhbmRhcmQgTW9kZWx8Q2hpZW4tU2hpdW5nIFd1fFFpcGFvfFJvc2U"
+    },
+    "2027-07-19": {
+      "start": "Shahnameh",
+      "goal": "Fantasy",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "U2hhaG5hbWVofFJvbWFuY2UgZmlsbXxGYW50YXN5"
+    },
+    "2027-07-20": {
+      "start": "Eurasian Steppe",
+      "goal": "Mikhail Lomonosov",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "RXVyYXNpYW4gU3RlcHBlfEluZG8tRXVyb3BlYW4gbGFuZ3VhZ2VzfE1pa2hhaWwgTG9tb25vc292"
+    },
+    "2027-07-21": {
+      "start": "Estonia",
+      "goal": "Tardigrade",
+      "trips": 3,
+      "routes": 73,
+      "level": "medium",
+      "w": "RXN0b25pYXxBbGdhZXxTbm93IGFsZ2FlfFRhcmRpZ3JhZGU"
+    },
+    "2027-07-22": {
+      "start": "Gilbert and Sullivan",
+      "goal": "Cement",
+      "trips": 3,
+      "routes": 21,
+      "level": "medium",
+      "w": "R2lsYmVydCBhbmQgU3VsbGl2YW58QWVzdGhldGljc3xQYWludGluZ3xDZW1lbnQ"
+    },
+    "2027-07-23": {
+      "start": "Nova",
+      "goal": "Conjunction (grammar)",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "Tm92YXxDb25zdGVsbGF0aW9ufFN1bWVyaWFuIGxhbmd1YWdlfENvbmp1bmN0aW9uIChncmFtbWFyKQ"
+    },
+    "2027-07-24": {
+      "start": "Vedic period",
+      "goal": "Chinghiz Aitmatov",
+      "trips": 3,
+      "routes": 8,
+      "level": "hard",
+      "w": "VmVkaWMgcGVyaW9kfFlheiBjdWx0dXJlfEFzaGdhYmF0fENoaW5naGl6IEFpdG1hdG92"
+    },
+    "2027-07-25": {
+      "start": "Hebrew Bible",
+      "goal": "Radar",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "SGVicmV3IEJpYmxlfEFjcm9ueW18UmFkYXI"
+    },
+    "2027-07-26": {
+      "start": "Education",
+      "goal": "Typhoid fever",
+      "trips": 3,
+      "routes": 324,
+      "level": "easy",
+      "w": "RWR1Y2F0aW9ufEtub3dsZWRnZXxJbmR1c3RyaWFsIFJldm9sdXRpb258VHlwaG9pZCBmZXZlcg"
+    },
+    "2027-07-27": {
+      "start": "Landscape architecture",
+      "goal": "Gulf of Mexico",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "TGFuZHNjYXBlIGFyY2hpdGVjdHVyZXxJbGxpbm9pc3xHdWxmIG9mIE1leGljbw"
+    },
+    "2027-07-28": {
+      "start": "Plankton",
+      "goal": "Russian Orthodox Church",
+      "trips": 3,
+      "routes": 90,
+      "level": "medium",
+      "w": "UGxhbmt0b258V2luZHxTbGF2aWMgcGFnYW5pc218UnVzc2lhbiBPcnRob2RveCBDaHVyY2g"
+    },
+    "2027-07-29": {
+      "start": "8½",
+      "goal": "Apostasy",
+      "trips": 3,
+      "routes": 48,
+      "level": "medium",
+      "w": "OMK9fFNjaWVuY2UgZmljdGlvbiBmaWxtfFJlbGlnaW9ufEFwb3N0YXN5"
+    },
+    "2027-07-30": {
+      "start": "Fiqh",
+      "goal": "Contemporary classical music",
+      "trips": 3,
+      "routes": 17,
+      "level": "hard",
+      "w": "RmlxaHxVbml0ZWQgU3RhdGVzfEJhbmpvfENvbnRlbXBvcmFyeSBjbGFzc2ljYWwgbXVzaWM"
+    },
+    "2027-07-31": {
+      "start": "Charcoal",
+      "goal": "Afghan conflict",
+      "trips": 3,
+      "routes": 20,
+      "level": "hard",
+      "w": "Q2hhcmNvYWx8QW5pbWFsIGh1c2JhbmRyeXwyMHRoIGNlbnR1cnl8QWZnaGFuIGNvbmZsaWN0"
+    },
+    "2027-08-01": {
+      "start": "Punishment",
+      "goal": "Richard Nixon",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "UHVuaXNobWVudHxUd28gd3JvbmdzIGRvbid0IG1ha2UgYSByaWdodHxSaWNoYXJkIE5peG9u"
+    },
+    "2027-08-02": {
+      "start": "Orbit",
+      "goal": "Arabian Peninsula",
+      "trips": 3,
+      "routes": 135,
+      "level": "easy",
+      "w": "T3JiaXR8Q2VsZXN0aWFsIG1lY2hhbmljc3xDYW5ub258QXJhYmlhbiBQZW5pbnN1bGE"
+    },
+    "2027-08-03": {
+      "start": "Optics",
+      "goal": "Joule",
+      "trips": 2,
+      "routes": 6,
+      "level": "easy",
+      "w": "T3B0aWNzfExhc2VyIGhhaXIgcmVtb3ZhbHxKb3VsZQ"
+    },
+    "2027-08-04": {
+      "start": "Aaron Copland",
+      "goal": "Celia Cruz",
+      "trips": 3,
+      "routes": 34,
+      "level": "medium",
+      "w": "QWFyb24gQ29wbGFuZHxHcmVhdCBEZXByZXNzaW9ufExhdGluIEFtZXJpY2F8Q2VsaWEgQ3J1eg"
+    },
+    "2027-08-05": {
+      "start": "Matter",
+      "goal": "Religious war",
+      "trips": 3,
+      "routes": 29,
+      "level": "medium",
+      "w": "TWF0dGVyfE5hdHVyYWwgc2NpZW5jZXxIZXJlc3l8UmVsaWdpb3VzIHdhcg"
+    },
+    "2027-08-06": {
+      "start": "Galaxy",
+      "goal": "Biopsy",
+      "trips": 3,
+      "routes": 18,
+      "level": "hard",
+      "w": "R2FsYXh5fFVuaXZlcnNlfE1pY3Jvc2NvcGljIHNjYWxlfEJpb3BzeQ"
+    },
+    "2027-08-07": {
+      "start": "Sundanese language",
+      "goal": "Clock",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "U3VuZGFuZXNlIGxhbmd1YWdlfFN1bmRhIEtpbmdkb218U29uZyBkeW5hc3R5fENsb2Nr"
+    },
+    "2027-08-08": {
+      "start": "Leon Festinger",
+      "goal": "Siphon",
+      "trips": 3,
+      "routes": 1,
+      "level": "extreme",
+      "w": "TGVvbiBGZXN0aW5nZXJ8Qnl6YW50aW5lIEVtcGlyZXxMaXN0IG9mIEJ5emFudGluZSBpbnZlbnRpb25zfFNpcGhvbg"
+    },
+    "2027-08-09": {
+      "start": "Madhvacharya",
+      "goal": "Meteorology",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "TWFkaHZhY2hhcnlhfEthcm5hdGFrYXxNZXRlb3JvbG9neQ"
+    },
+    "2027-08-10": {
+      "start": "Tower block",
+      "goal": "Logistics",
+      "trips": 3,
+      "routes": 280,
+      "level": "easy",
+      "w": "VG93ZXIgYmxvY2t8U2t5c2NyYXBlcnxTaGVuemhlbnxMb2dpc3RpY3M"
+    },
+    "2027-08-11": {
+      "start": "Sewing",
+      "goal": "Benjamin Franklin",
+      "trips": 3,
+      "routes": 44,
+      "level": "medium",
+      "w": "U2V3aW5nfFBhbGVvbGl0aGljfExlZ3VtZXxCZW5qYW1pbiBGcmFua2xpbg"
+    },
+    "2027-08-12": {
+      "start": "Rudolf Nureyev",
+      "goal": "1911 Revolution",
+      "trips": 3,
+      "routes": 90,
+      "level": "medium",
+      "w": "UnVkb2xmIE51cmV5ZXZ8VHJhbnMtU2liZXJpYW4gUmFpbHdheXxNb25nb2xpYXwxOTExIFJldm9sdXRpb24"
+    },
+    "2027-08-13": {
+      "start": "Tibetans",
+      "goal": "Gaussian elimination",
+      "trips": 3,
+      "routes": 19,
+      "level": "hard",
+      "w": "VGliZXRhbnN8VW5pdGVkIEtpbmdkb218SXNhYWMgTmV3dG9ufEdhdXNzaWFuIGVsaW1pbmF0aW9u"
+    },
+    "2027-08-14": {
+      "start": "Saxophone",
+      "goal": "Henna",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "U2F4b3Bob25lfEJsdWVzfE11c2ljIG9mIFN1ZGFufEhlbm5h"
+    },
+    "2027-08-15": {
+      "start": "Silo",
+      "goal": "Lithuania",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "U2lsb3xHZXJtYW55fExpdGh1YW5pYQ"
+    },
+    "2027-08-16": {
+      "start": "Deism",
+      "goal": "Trigonometry",
+      "trips": 3,
+      "routes": 229,
+      "level": "easy",
+      "w": "RGVpc218TGF0aW58Um9tYW4gbnVtZXJhbHN8VHJpZ29ub21ldHJ5"
+    },
+    "2027-08-17": {
+      "start": "Spanish moss",
+      "goal": "Lichen",
+      "trips": 1,
+      "routes": 1,
+      "level": "easy",
+      "w": "U3BhbmlzaCBtb3NzfExpY2hlbg"
+    },
+    "2027-08-18": {
+      "start": "Gnosticism",
+      "goal": "Vlad the Impaler",
+      "trips": 3,
+      "routes": 37,
+      "level": "medium",
+      "w": "R25vc3RpY2lzbXxTYXRhbnxIb3Jyb3IgZmljdGlvbnxWbGFkIHRoZSBJbXBhbGVy"
+    },
+    "2027-08-19": {
+      "start": "Beetle",
+      "goal": "Abdul Hamid II",
+      "trips": 3,
+      "routes": 25,
+      "level": "medium",
+      "w": "QmVldGxlfEthemFraHN0YW58QXJtZW5pYXxBYmR1bCBIYW1pZCBJSQ"
+    },
+    "2027-08-20": {
+      "start": "Metamorphosis",
+      "goal": "Regression analysis",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "TWV0YW1vcnBob3Npc3xNZXRhbW9ycGhpc218U3RhdGlzdGljYWwgbWVjaGFuaWNzfFJlZ3Jlc3Npb24gYW5hbHlzaXM"
+    },
+    "2027-08-21": {
+      "start": "Euclidean vector",
+      "goal": "Cockatoo",
+      "trips": 4,
+      "routes": 180,
+      "level": "hard",
+      "w": "RXVjbGlkZWFuIHZlY3RvcnxXaGVlbHxBdXN0cmFsaWF8QmFua3NpYXxDb2NrYXRvbw"
+    },
+    "2027-08-22": {
+      "start": "Vientiane",
+      "goal": "Chittagong",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "VmllbnRpYW5lfEt1bm1pbmd8Q2hpdHRhZ29uZw"
+    },
+    "2027-08-23": {
+      "start": "Punjabi language",
+      "goal": "Hinduism",
+      "trips": 1,
+      "routes": 1,
+      "level": "easy",
+      "w": "UHVuamFiaSBsYW5ndWFnZXxIaW5kdWlzbQ"
+    },
+    "2027-08-24": {
+      "start": "Business",
+      "goal": "Mesopotamia",
+      "trips": 2,
+      "routes": 13,
+      "level": "easy",
+      "w": "QnVzaW5lc3N8QWdyaWN1bHR1cmV8TWVzb3BvdGFtaWE"
+    },
+    "2027-08-25": {
+      "start": "Probability theory",
+      "goal": "Pre-Columbian era",
+      "trips": 3,
+      "routes": 26,
+      "level": "medium",
+      "w": "UHJvYmFiaWxpdHkgdGhlb3J5fE1hdGhlbWF0aWNzfFBoaWxvc29waHl8UHJlLUNvbHVtYmlhbiBlcmE"
+    },
+    "2027-08-26": {
+      "start": "Macedonia (ancient kingdom)",
+      "goal": "Ray Charles",
+      "trips": 3,
+      "routes": 35,
+      "level": "medium",
+      "w": "TWFjZWRvbmlhIChhbmNpZW50IGtpbmdkb20pfENsYXNzaWNhbCBhbnRpcXVpdHl8Q29sb3NzZXVtfFJheSBDaGFybGVz"
+    },
+    "2027-08-27": {
+      "start": "John Keats",
+      "goal": "Astronomical object",
+      "trips": 3,
+      "routes": 19,
+      "level": "hard",
+      "w": "Sm9obiBLZWF0c3xUdWJlcmN1bG9zaXN8UnVzc2lhfEFzdHJvbm9taWNhbCBvYmplY3Q"
+    },
+    "2027-08-28": {
+      "start": "IPhone",
+      "goal": "Muskrat",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "SVBob25lfFNjb3R0IEZvcnN0YWxsfFdhc2hpbmd0b24gKHN0YXRlKXxNdXNrcmF0"
+    },
+    "2027-08-29": {
+      "start": "Excavata",
+      "goal": "Frederick Law Olmsted",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "RXhjYXZhdGF8UGhvdG9zeW50aGVzaXN8VW5pdmVyc2l0eSBvZiBDYWxpZm9ybmlhLCBCZXJrZWxleXxGcmVkZXJpY2sgTGF3IE9sbXN0ZWQ"
+    },
+    "2027-08-30": {
+      "start": "Arch",
+      "goal": "Astrology",
+      "trips": 2,
+      "routes": 5,
+      "level": "easy",
+      "w": "QXJjaHxNYXlhIGNpdmlsaXphdGlvbnxBc3Ryb2xvZ3k"
+    },
+    "2027-08-31": {
+      "start": "Asterix",
+      "goal": "Floodplain",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "QXN0ZXJpeHxJbmRpYXxGbG9vZHBsYWlu"
+    },
+    "2027-09-01": {
+      "start": "Transistor",
+      "goal": "On the Origin of Species",
+      "trips": 3,
+      "routes": 37,
+      "level": "medium",
+      "w": "VHJhbnNpc3RvcnxTaWduYWx8RXZvbHV0aW9uYXJ5IGJpb2xvZ3l8T24gdGhlIE9yaWdpbiBvZiBTcGVjaWVz"
+    },
+    "2027-09-02": {
+      "start": "Transantarctic Mountains",
+      "goal": "Robotics",
+      "trips": 3,
+      "routes": 32,
+      "level": "medium",
+      "w": "VHJhbnNhbnRhcmN0aWMgTW91bnRhaW5zfE1vdW50YWluIHJhbmdlfENoaW5hfFJvYm90aWNz"
+    },
+    "2027-09-03": {
+      "start": "Domestication",
+      "goal": "Lepton",
+      "trips": 3,
+      "routes": 9,
+      "level": "hard",
+      "w": "RG9tZXN0aWNhdGlvbnxFbmRvY3JpbmUgZ2xhbmR8TGVwdGlufExlcHRvbg"
+    },
+    "2027-09-04": {
+      "start": "Uluru",
+      "goal": "Hunger",
+      "trips": 3,
+      "routes": 12,
+      "level": "hard",
+      "w": "VWx1cnV8QWJvcmlnaW5hbCBBdXN0cmFsaWFuc3xTb3V0aCBBc2lhfEh1bmdlcg"
+    },
+    "2027-09-05": {
+      "start": "Mushroom",
+      "goal": "Raymond Chandler",
+      "trips": 3,
+      "routes": 4,
+      "level": "extreme",
+      "w": "TXVzaHJvb218VG9hZHN0b29sIChkaXNhbWJpZ3VhdGlvbil8SmFtZXMgQm9uZCB1bmNvbGxlY3RlZCBzaG9ydCBzdG9yaWVzfFJheW1vbmQgQ2hhbmRsZXI"
+    },
+    "2027-09-06": {
+      "start": "Natural satellite",
+      "goal": "Animal",
+      "trips": 3,
+      "routes": 129,
+      "level": "easy",
+      "w": "TmF0dXJhbCBzYXRlbGxpdGV8U2F0ZWxsaXRlfEF0bW9zcGhlcmUgb2YgRWFydGh8QW5pbWFs"
+    },
+    "2027-09-07": {
+      "start": "Wave",
+      "goal": "Metallic bonding",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "V2F2ZXxFbGVjdHJvbnxNZXRhbGxpYyBib25kaW5n"
+    },
+    "2027-09-08": {
+      "start": "English language",
+      "goal": "Sitcom",
+      "trips": 3,
+      "routes": 92,
+      "level": "medium",
+      "w": "RW5nbGlzaCBsYW5ndWFnZXxVbml0ZWQgS2luZ2RvbXxNZWRpYSBvZiBTY290bGFuZHxTaXRjb20"
+    },
+    "2027-09-09": {
+      "start": "Islamic architecture",
+      "goal": "Apiaceae",
+      "trips": 3,
+      "routes": 60,
+      "level": "medium",
+      "w": "SXNsYW1pYyBhcmNoaXRlY3R1cmV8SXNsYW1pYyB3b3JsZHxQeXJlbmVlc3xBcGlhY2VhZQ"
+    },
+    "2027-09-10": {
+      "start": "Pterygota",
+      "goal": "Sogdia",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "UHRlcnlnb3RhfEluc2VjdHxTaWxrfFNvZ2RpYQ"
+    },
+    "2027-09-11": {
+      "start": "Radio broadcasting",
+      "goal": "Tomás de Torquemada",
+      "trips": 3,
+      "routes": 12,
+      "level": "hard",
+      "w": "UmFkaW8gYnJvYWRjYXN0aW5nfFdlc3QgSW5kaWVzfENhdGhvbGljIE1vbmFyY2hzIG9mIFNwYWlufFRvbcOhcyBkZSBUb3JxdWVtYWRh"
+    },
+    "2027-09-12": {
+      "start": "Consent",
+      "goal": "Radio galaxy",
+      "trips": 3,
+      "routes": 1,
+      "level": "extreme",
+      "w": "Q29uc2VudHxJbnN0aXR1dGlvbmFsIHJldmlldyBib2FyZHxDaXRpemVuIHNjaWVuY2V8UmFkaW8gZ2FsYXh5"
+    },
+    "2027-09-13": {
+      "start": "Militarism",
+      "goal": "Karaoke",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "TWlsaXRhcmlzbXxKYXBhbnxLYXJhb2tl"
+    },
+    "2027-09-14": {
+      "start": "Steaming",
+      "goal": "Monaco",
+      "trips": 3,
+      "routes": 104,
+      "level": "easy",
+      "w": "U3RlYW1pbmd8WWVsbG93IFJpdmVyfEZvcmVzdHxNb25hY28"
+    },
+    "2027-09-15": {
+      "start": "Angle",
+      "goal": "Kingdom of Sicily",
+      "trips": 3,
+      "routes": 42,
+      "level": "medium",
+      "w": "QW5nbGV8QW5nZWx8T2xkIEZyZW5jaHxLaW5nZG9tIG9mIFNpY2lseQ"
+    },
+    "2027-09-16": {
+      "start": "Lydia",
+      "goal": "Salvador Dalí",
+      "trips": 3,
+      "routes": 68,
+      "level": "medium",
+      "w": "THlkaWF8QW5hdG9saWF8U292ZXJlaWdudHl8U2FsdmFkb3IgRGFsw60"
+    },
+    "2027-09-17": {
+      "start": "Tobacco mosaic virus",
+      "goal": "Court",
+      "trips": 3,
+      "routes": 15,
+      "level": "hard",
+      "w": "VG9iYWNjbyBtb3NhaWMgdmlydXN8VG9iYWNjb3xDb25uZWN0aWN1dHxDb3VydA"
+    },
+    "2027-09-18": {
+      "start": "History of physics",
+      "goal": "Gajah Mada",
+      "trips": 3,
+      "routes": 17,
+      "level": "hard",
+      "w": "SGlzdG9yeSBvZiBwaHlzaWNzfEhpc3Rvcnkgb2YgdGhlIE5ldGhlcmxhbmRzfEhpc3Rvcnkgb2YgSW5kb25lc2lhfEdhamFoIE1hZGE"
+    },
+    "2027-09-19": {
+      "start": "Earth's crust",
+      "goal": "Ageing",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "RWFydGgncyBjcnVzdHxGZWxzaWN8Q29tcG91bmQgKGxpbmd1aXN0aWNzKXxBZ2Vpbmc"
+    },
+    "2027-09-20": {
+      "start": "Constantinople",
+      "goal": "Pyramid",
+      "trips": 3,
+      "routes": 114,
+      "level": "easy",
+      "w": "Q29uc3RhbnRpbm9wbGV8SXN0YW5idWx8U29tYWxpYXxQeXJhbWlk"
+    },
+    "2027-09-21": {
+      "start": "Particle physics",
+      "goal": "Glass",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "UGFydGljbGUgcGh5c2ljc3xUb3VjaHNjcmVlbnxHbGFzcw"
+    },
+    "2027-09-22": {
+      "start": "Bobby Fischer",
+      "goal": "Mount Vesuvius",
+      "trips": 3,
+      "routes": 58,
+      "level": "medium",
+      "w": "Qm9iYnkgRmlzY2hlcnxUaWdyYW4gUGV0cm9zaWFufE1vdW50IEFyYXJhdHxNb3VudCBWZXN1dml1cw"
+    },
+    "2027-09-23": {
+      "start": "Maasai people",
+      "goal": "Chinese literature",
+      "trips": 3,
+      "routes": 21,
+      "level": "medium",
+      "w": "TWFhc2FpIHBlb3BsZXxLZW55YXxNaW5nIGR5bmFzdHl8Q2hpbmVzZSBsaXRlcmF0dXJl"
+    },
+    "2027-09-24": {
+      "start": "Magnetism",
+      "goal": "Batu Khan",
+      "trips": 3,
+      "routes": 12,
+      "level": "hard",
+      "w": "TWFnbmV0aXNtfEhpc3Rvcnkgb2YgSW5kaWF8VHVyY28tTW9uZ29sIHRyYWRpdGlvbnxCYXR1IEtoYW4"
+    },
+    "2027-09-25": {
+      "start": "Superposition principle",
+      "goal": "Hammer",
+      "trips": 3,
+      "routes": 6,
+      "level": "hard",
+      "w": "U3VwZXJwb3NpdGlvbiBwcmluY2lwbGV8UGh5c2ljc3xTdW1lcnxIYW1tZXI"
+    },
+    "2027-09-26": {
+      "start": "Mollusca",
+      "goal": "Shia Islam",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "TW9sbHVzY2F8T3lzdGVyfFNoaWEgSXNsYW0"
+    },
+    "2027-09-27": {
+      "start": "Ludwig Boltzmann",
+      "goal": "Georg Cantor",
+      "trips": 2,
+      "routes": 3,
+      "level": "easy",
+      "w": "THVkd2lnIEJvbHR6bWFubnxHZXJtYW4gcGhpbG9zb3BoeXxHZW9yZyBDYW50b3I"
+    },
+    "2027-09-28": {
+      "start": "Random variable",
+      "goal": "Logarithm",
+      "trips": 2,
+      "routes": 6,
+      "level": "easy",
+      "w": "UmFuZG9tIHZhcmlhYmxlfENlbnRyYWwgbGltaXQgdGhlb3JlbXxMb2dhcml0aG0"
+    },
+    "2027-09-29": {
+      "start": "Computer security",
+      "goal": "Mahavira",
+      "trips": 3,
+      "routes": 62,
+      "level": "medium",
+      "w": "Q29tcHV0ZXIgc2VjdXJpdHl8U21hbGwgYW5kIG1lZGl1bSBlbnRlcnByaXNlc3xJbmRpYXxNYWhhdmlyYQ"
+    },
+    "2027-09-30": {
+      "start": "Biochemistry",
+      "goal": "Georgia O'Keeffe",
+      "trips": 3,
+      "routes": 25,
+      "level": "medium",
+      "w": "QmlvY2hlbWlzdHJ5fFdhdGVyfEZyZWRlcmlja2EgRm9zdGVyfEdlb3JnaWEgTydLZWVmZmU"
+    },
+    "2027-10-01": {
+      "start": "Organic chemistry",
+      "goal": "Abbas the Great",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "T3JnYW5pYyBjaGVtaXN0cnl8RnVlbHxCYWt1fEFiYmFzIHRoZSBHcmVhdA"
+    },
+    "2027-10-02": {
+      "start": "Nematode",
+      "goal": "Cavalry",
+      "trips": 3,
+      "routes": 20,
+      "level": "hard",
+      "w": "TmVtYXRvZGV8QW5pbWFsfEVxdWVzdHJpYW5pc218Q2F2YWxyeQ"
+    },
+    "2027-10-03": {
+      "start": "Urban design",
+      "goal": "News",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "VXJiYW4gZGVzaWdufENpdHl8TmV3cw"
+    },
+    "2027-10-04": {
+      "start": "Renaissance",
+      "goal": "Novgorod Republic",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "UmVuYWlzc2FuY2V8SGlnaCBNaWRkbGUgQWdlc3xOb3Znb3JvZCBSZXB1YmxpYw"
+    },
+    "2027-10-05": {
+      "start": "Willy Brandt",
+      "goal": "Economic policy",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "V2lsbHkgQnJhbmR0fFVuaXRlZCBLaW5nZG9tfEVjb25vbWljIHBvbGljeQ"
+    },
+    "2027-10-06": {
+      "start": "Pasteurization",
+      "goal": "Ferdinand Magellan",
+      "trips": 3,
+      "routes": 34,
+      "level": "medium",
+      "w": "UGFzdGV1cml6YXRpb258Rm9vZCBwcmVzZXJ2YXRpb258V2VzdGVybiB3b3JsZHxGZXJkaW5hbmQgTWFnZWxsYW4"
+    },
+    "2027-10-07": {
+      "start": "Escherichia coli",
+      "goal": "Jamaica",
+      "trips": 3,
+      "routes": 89,
+      "level": "medium",
+      "w": "RXNjaGVyaWNoaWEgY29saXxHYXN0cm9pbnRlc3RpbmFsIHRyYWN0fFllbGxvdyBmZXZlcnxKYW1haWNh"
+    },
+    "2027-10-08": {
+      "start": "Jewish literature",
+      "goal": "Cotonou",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "SmV3aXNoIGxpdGVyYXR1cmV8QW1zdGVyZGFtfFNlYXQgb2YgZ292ZXJubWVudHxDb3Rvbm91"
+    },
+    "2027-10-09": {
+      "start": "Loricariidae",
+      "goal": "Ploceidae",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "TG9yaWNhcmlpZGFlfENhdGZpc2h8TXlhbm1hcnxQbG9jZWlkYWU"
+    },
+    "2027-10-10": {
+      "start": "Silver",
+      "goal": "Burlesque",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "U2lsdmVyfE92aWR8QnVybGVzcXVl"
+    },
+    "2027-10-11": {
+      "start": "Pannonian Avars",
+      "goal": "Kazakh Khanate",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "UGFubm9uaWFuIEF2YXJzfE5vbWFkaWMgZW1waXJlfEthemFraCBLaGFuYXRl"
+    },
+    "2027-10-12": {
+      "start": "Makassar",
+      "goal": "Austrian Empire",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "TWFrYXNzYXJ8R2VybWFueXxBdXN0cmlhbiBFbXBpcmU"
+    },
+    "2027-10-13": {
+      "start": "Chamber music",
+      "goal": "Geology",
+      "trips": 3,
+      "routes": 87,
+      "level": "medium",
+      "w": "Q2hhbWJlciBtdXNpY3xDbGFzc2ljYWwgbXVzaWN8QXJpc3RvdGxlfEdlb2xvZ3k"
+    },
+    "2027-10-14": {
+      "start": "Taraxacum",
+      "goal": "Ezra Pound",
+      "trips": 3,
+      "routes": 29,
+      "level": "medium",
+      "w": "VGFyYXhhY3VtfEZsb3dlcmluZyBwbGFudHxSb2JlcnQgRnJvc3R8RXpyYSBQb3VuZA"
+    },
+    "2027-10-15": {
+      "start": "Gerhard Richter",
+      "goal": "Stratigraphy",
+      "trips": 3,
+      "routes": 20,
+      "level": "hard",
+      "w": "R2VyaGFyZCBSaWNodGVyfEFrdGlvbiBUNHxGcmFuY29uaWF8U3RyYXRpZ3JhcGh5"
+    },
+    "2027-10-16": {
+      "start": "Identity (social science)",
+      "goal": "Luxor",
+      "trips": 3,
+      "routes": 18,
+      "level": "hard",
+      "w": "SWRlbnRpdHkgKHNvY2lhbCBzY2llbmNlKXxSZWxpZ2lvbnxTdWZpc218THV4b3I"
+    },
+    "2027-10-17": {
+      "start": "Lusaka",
+      "goal": "Tool",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "THVzYWthfFNoaWZ0aW5nIGN1bHRpdmF0aW9ufFRvb2w"
+    },
+    "2027-10-18": {
+      "start": "Abu Dhabi",
+      "goal": "Thirty Years' War",
+      "trips": 2,
+      "routes": 6,
+      "level": "easy",
+      "w": "QWJ1IERoYWJpfEl0YWx5fFRoaXJ0eSBZZWFycycgV2Fy"
+    },
+    "2027-10-19": {
+      "start": "History of writing",
+      "goal": "Kingdom of Aragon",
+      "trips": 3,
+      "routes": 288,
+      "level": "easy",
+      "w": "SGlzdG9yeSBvZiB3cml0aW5nfExpdGVyYWN5fE1pZGRsZSBBZ2VzfEtpbmdkb20gb2YgQXJhZ29u"
+    },
+    "2027-10-20": {
+      "start": "Museo del Prado",
+      "goal": "Vladimir Mayakovsky",
+      "trips": 3,
+      "routes": 40,
+      "level": "medium",
+      "w": "TXVzZW8gZGVsIFByYWRvfEFydCBtdXNldW18TW9kZXJuIGFyY2hpdGVjdHVyZXxWbGFkaW1pciBNYXlha292c2t5"
+    },
+    "2027-10-21": {
+      "start": "Umayyad Caliphate",
+      "goal": "Partnership",
+      "trips": 3,
+      "routes": 28,
+      "level": "medium",
+      "w": "VW1heXlhZCBDYWxpcGhhdGV8Q2FsaXBoYXRlfEhpc3Rvcnkgb2YgSXNsYW1pYyBlY29ub21pY3N8UGFydG5lcnNoaXA"
+    },
+    "2027-10-22": {
+      "start": "Phonology",
+      "goal": "Second Italo-Ethiopian War",
+      "trips": 3,
+      "routes": 11,
+      "level": "hard",
+      "w": "UGhvbm9sb2d5fEFuY2llbnQgR3JlZWt8SXRhbHl8U2Vjb25kIEl0YWxvLUV0aGlvcGlhbiBXYXI"
+    },
+    "2027-10-23": {
+      "start": "Park",
+      "goal": "Rubella",
+      "trips": 3,
+      "routes": 16,
+      "level": "hard",
+      "w": "UGFya3xVcmJhbiBncmVlbiBzcGFjZXxBdHRlbnRpb24gZGVmaWNpdCBoeXBlcmFjdGl2aXR5IGRpc29yZGVyfFJ1YmVsbGE"
+    },
+    "2027-10-24": {
+      "start": "Juan Carlos I",
+      "goal": "Oarfish",
+      "trips": 3,
+      "routes": 2,
+      "level": "extreme",
+      "w": "SnVhbiBDYXJsb3MgSXxMdW5nfEFjdGlub3B0ZXJ5Z2lpfE9hcmZpc2g"
+    },
+    "2027-10-25": {
+      "start": "Materials science",
+      "goal": "Vegetable oil",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "TWF0ZXJpYWxzIHNjaWVuY2V8QmlvcGxhc3RpY3xWZWdldGFibGUgb2ls"
+    },
+    "2027-10-26": {
+      "start": "Stroke",
+      "goal": "Vowel",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "U3Ryb2tlfEdyZWVrIGxhbmd1YWdlfFZvd2Vs"
+    },
+    "2027-10-27": {
+      "start": "Norman Rockwell",
+      "goal": "1989 Tiananmen Square protests and massacre",
+      "trips": 3,
+      "routes": 91,
+      "level": "medium",
+      "w": "Tm9ybWFuIFJvY2t3ZWxsfFBhaW50aW5nfENoaW5hfDE5ODkgVGlhbmFubWVuIFNxdWFyZSBwcm90ZXN0cyBhbmQgbWFzc2FjcmU"
+    },
+    "2027-10-28": {
+      "start": "Tipu Sultan",
+      "goal": "Plutonium",
+      "trips": 3,
+      "routes": 86,
+      "level": "medium",
+      "w": "VGlwdSBTdWx0YW58Um9ja2V0IGFydGlsbGVyeXxNZXRhbHxQbHV0b25pdW0"
+    },
+    "2027-10-29": {
+      "start": "Late Devonian mass extinction",
+      "goal": "Wikipedia",
+      "trips": 3,
+      "routes": 20,
+      "level": "hard",
+      "w": "TGF0ZSBEZXZvbmlhbiBtYXNzIGV4dGluY3Rpb258SGlzdG9yeSBvZiBFYXJ0aHxIaXN0b3J5IG9mIHRoZSBpbnRlcm5ldHxXaWtpcGVkaWE"
+    },
+    "2027-10-30": {
+      "start": "David (Michelangelo)",
+      "goal": "Tabinshwehti",
+      "trips": 4,
+      "routes": 237,
+      "level": "hard",
+      "w": "RGF2aWQgKE1pY2hlbGFuZ2Vsbyl8SXRhbGlhbiBSZW5haXNzYW5jZSBzY3VscHR1cmV8TG9zdC13YXggY2FzdGluZ3xNeWFubWFyfFRhYmluc2h3ZWh0aQ"
+    },
+    "2027-10-31": {
+      "start": "Catholicity",
+      "goal": "Lake Balkhash",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "Q2F0aG9saWNpdHl8SGlzdG9yeSBvZiBDaHJpc3RpYW5pdHl8TGFrZSBCYWxraGFzaA"
+    },
+    "2027-11-01": {
+      "start": "Amazon River",
+      "goal": "Carbon",
+      "trips": 2,
+      "routes": 5,
+      "level": "easy",
+      "w": "QW1hem9uIFJpdmVyfFRlcnJhIHByZXRhfENhcmJvbg"
+    },
+    "2027-11-02": {
+      "start": "Galileo Galilei",
+      "goal": "Marie Antoinette",
+      "trips": 3,
+      "routes": 132,
+      "level": "easy",
+      "w": "R2FsaWxlbyBHYWxpbGVpfE1vbm9ueW18QmFzdGlsbGV8TWFyaWUgQW50b2luZXR0ZQ"
+    },
+    "2027-11-03": {
+      "start": "Assembly language",
+      "goal": "Han dynasty",
+      "trips": 3,
+      "routes": 49,
+      "level": "medium",
+      "w": "QXNzZW1ibHkgbGFuZ3VhZ2V8SW5zdHJ1Y3Rpb24gc2V0IGFyY2hpdGVjdHVyZXxTcXVhcmUgcm9vdHxIYW4gZHluYXN0eQ"
+    },
+    "2027-11-04": {
+      "start": "Malayalam",
+      "goal": "Ahmad al-Mansur",
+      "trips": 3,
+      "routes": 22,
+      "level": "medium",
+      "w": "TWFsYXlhbGFtfEVuZ2xpc2ggbGl0ZXJhdHVyZXxQb2V0IGxhdXJlYXRlfEFobWFkIGFsLU1hbnN1cg"
+    },
+    "2027-11-05": {
+      "start": "Social control",
+      "goal": "Hypatia",
+      "trips": 3,
+      "routes": 10,
+      "level": "hard",
+      "w": "U29jaWFsIGNvbnRyb2x8U29jaWFsIHNjaWVuY2V8TWV0YXBoeXNpY3N8SHlwYXRpYQ"
+    },
+    "2027-11-06": {
+      "start": "Biathlon",
+      "goal": "Kale",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "QmlhdGhsb258U2NhbmRpbmF2aWF8U2NobGVzd2lnLUhvbHN0ZWlufEthbGU"
+    },
+    "2027-11-07": {
+      "start": "Charles Lyell",
+      "goal": "Liberty",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "Q2hhcmxlcyBMeWVsbHxEYXZpZCBIdW1lfExpYmVydHk"
+    },
+    "2027-11-08": {
+      "start": "Electrolysis",
+      "goal": "Charles Babbage",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "RWxlY3Ryb2x5c2lzfEh1bXBocnkgRGF2eXxDaGFybGVzIEJhYmJhZ2U"
+    },
+    "2027-11-09": {
+      "start": "Cairo",
+      "goal": "Rawalpindi",
+      "trips": 3,
+      "routes": 135,
+      "level": "easy",
+      "w": "Q2Fpcm98Q2Fpcm8gKGRpc2FtYmlndWF0aW9uKXxLaWxsaW5nIG9mIE9zYW1hIGJpbiBMYWRlbnxSYXdhbHBpbmRp"
+    },
+    "2027-11-10": {
+      "start": "Mediterranean Sea",
+      "goal": "Desmond Tutu",
+      "trips": 3,
+      "routes": 75,
+      "level": "medium",
+      "w": "TWVkaXRlcnJhbmVhbiBTZWF8RXVyb3BlfEdyZWF0IEZhbWluZSAoSXJlbGFuZCl8RGVzbW9uZCBUdXR1"
+    },
+    "2027-11-11": {
+      "start": "Thomas Müntzer",
+      "goal": "Land reclamation",
+      "trips": 3,
+      "routes": 27,
+      "level": "medium",
+      "w": "VGhvbWFzIE3DvG50emVyfEZldWRhbGlzbXxBbmNpZW50IEVneXB0fExhbmQgcmVjbGFtYXRpb24"
+    },
+    "2027-11-12": {
+      "start": "Battle",
+      "goal": "Chondrichthyes",
+      "trips": 3,
+      "routes": 18,
+      "level": "hard",
+      "w": "QmF0dGxlfEF0bW9zcGhlcmUgb2YgRWFydGh8UGhhbmVyb3pvaWN8Q2hvbmRyaWNodGh5ZXM"
+    },
+    "2027-11-13": {
+      "start": "Emperor Wen of Sui",
+      "goal": "Marx Brothers",
+      "trips": 4,
+      "routes": 279,
+      "level": "hard",
+      "w": "RW1wZXJvciBXZW4gb2YgU3VpfENoZW5nZHV8U2FuIEFudG9uaW98TmFjb2dkb2NoZXMsIFRleGFzfE1hcnggQnJvdGhlcnM"
+    },
+    "2027-11-14": {
+      "start": "History of Buddhism",
+      "goal": "Hong Xiuquan",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "SGlzdG9yeSBvZiBCdWRkaGlzbXxUYWlwaW5nIFJlYmVsbGlvbnxIb25nIFhpdXF1YW4"
+    },
+    "2027-11-15": {
+      "start": "Yale University",
+      "goal": "Sugar",
+      "trips": 3,
+      "routes": 400,
+      "level": "easy",
+      "w": "WWFsZSBVbml2ZXJzaXR5fFByaXZhdGUgdW5pdmVyc2l0eXxFZ3lwdHxTdWdhcg"
+    },
+    "2027-11-16": {
+      "start": "Artemis",
+      "goal": "Saint Peter",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "QXJ0ZW1pc3xBY3RzIG9mIHRoZSBBcG9zdGxlc3xTYWludCBQZXRlcg"
+    },
+    "2027-11-17": {
+      "start": "Curve",
+      "goal": "Attention",
+      "trips": 3,
+      "routes": 30,
+      "level": "medium",
+      "w": "Q3VydmV8TWF0aGVtYXRpY3N8R290dGZyaWVkIFdpbGhlbG0gTGVpYm5penxBdHRlbnRpb24"
+    },
+    "2027-11-18": {
+      "start": "Joseph Pulitzer",
+      "goal": "Enrico Caruso",
+      "trips": 3,
+      "routes": 33,
+      "level": "medium",
+      "w": "Sm9zZXBoIFB1bGl0emVyfE5ldyBZb3JrJ3MgOXRoIGNvbmdyZXNzaW9uYWwgZGlzdHJpY3R8SXRhbGlhbiBBbWVyaWNhbnN8RW5yaWNvIENhcnVzbw"
+    },
+    "2027-11-19": {
+      "start": "Brain tumor",
+      "goal": "Robert Fulton",
+      "trips": 4,
+      "routes": 299,
+      "level": "hard",
+      "w": "QnJhaW4gdHVtb3J8TWVkaWNhbCBpbWFnaW5nfENvbXB1dGVyIHNjaWVuY2V8U2FtdWVsIE1vcnNlfFJvYmVydCBGdWx0b24"
+    },
+    "2027-11-20": {
+      "start": "Bose–Einstein condensate",
+      "goal": "Nero",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "Qm9zZeKAk0VpbnN0ZWluIGNvbmRlbnNhdGV8VW5pdmVyc2l0eSBvZiBBbXN0ZXJkYW18QW5jaWVudCBSb21lfE5lcm8"
+    },
+    "2027-11-21": {
+      "start": "Heating, ventilation, and air conditioning",
+      "goal": "Acetic acid",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "SGVhdGluZywgdmVudGlsYXRpb24sIGFuZCBhaXIgY29uZGl0aW9uaW5nfENhcmJvbiBtb25veGlkZXxBY2V0aWMgYWNpZA"
+    },
+    "2027-11-22": {
+      "start": "Humanities",
+      "goal": "On the Consolation of Philosophy",
+      "trips": 3,
+      "routes": 115,
+      "level": "easy",
+      "w": "SHVtYW5pdGllc3xPbGQgRnJlbmNofEFuZ2xvLU5vcm1hbiBsaXRlcmF0dXJlfE9uIHRoZSBDb25zb2xhdGlvbiBvZiBQaGlsb3NvcGh5"
+    },
+    "2027-11-23": {
+      "start": "Cenozoic",
+      "goal": "Pupa",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "Q2Vub3pvaWN8SW5zZWN0fFB1cGE"
+    },
+    "2027-11-24": {
+      "start": "Gender",
+      "goal": "Centaur",
+      "trips": 3,
+      "routes": 55,
+      "level": "medium",
+      "w": "R2VuZGVyfE1hbnxQb3dlciAocG9saXRpY2FsIHNjaWVuY2UpfENlbnRhdXI"
+    },
+    "2027-11-25": {
+      "start": "Wayne Gretzky",
+      "goal": "Drink",
+      "trips": 3,
+      "routes": 36,
+      "level": "medium",
+      "w": "V2F5bmUgR3JldHpreXxCcmFudGZvcmR8Q2FuYWRpYW4gU29jY2VyIExlYWd1ZXxEcmluaw"
+    },
+    "2027-11-26": {
+      "start": "Ben Okri",
+      "goal": "Anubis",
+      "trips": 3,
+      "routes": 7,
+      "level": "hard",
+      "w": "QmVuIE9rcml8UG9zdG1vZGVybiBsaXRlcmF0dXJlfEdyYXZpdHkncyBSYWluYm93fEFudWJpcw"
+    },
+    "2027-11-27": {
+      "start": "Balkan Mountains",
+      "goal": "Henri Rousseau",
+      "trips": 3,
+      "routes": 6,
+      "level": "hard",
+      "w": "QmFsa2FuIE1vdW50YWluc3xTb2ZpYXxQYXJpc3xIZW5yaSBSb3Vzc2VhdQ"
+    },
+    "2027-11-28": {
+      "start": "Medellín",
+      "goal": "Bursa",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "TWVkZWxsw61ufEdsb2JhbGl6YXRpb24gYW5kIFdvcmxkIENpdGllcyBSZXNlYXJjaCBOZXR3b3JrfEJ1cnNh"
+    },
+    "2027-11-29": {
+      "start": "Crusader states",
+      "goal": "Swahili",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "Q3J1c2FkZXIgc3RhdGVzfEFyYWJpY3xTd2FoaWxp"
+    },
+    "2027-11-30": {
+      "start": "Woman",
+      "goal": "Cell membrane",
+      "trips": 2,
+      "routes": 4,
+      "level": "easy",
+      "w": "V29tYW58UmVkIGJsb29kIGNlbGx8Q2VsbCBtZW1icmFuZQ"
+    },
+    "2027-12-01": {
+      "start": "Marxism",
+      "goal": "Anal sex",
+      "trips": 3,
+      "routes": 68,
+      "level": "medium",
+      "w": "TWFyeGlzbXxQb2xpdGljYWwgcGhpbG9zb3BoeXxIdW1hbiBzZXh1YWxpdHl8QW5hbCBzZXg"
+    },
+    "2027-12-02": {
+      "start": "Conceptual art",
+      "goal": "Northern Crusades",
+      "trips": 3,
+      "routes": 23,
+      "level": "medium",
+      "w": "Q29uY2VwdHVhbCBhcnR8U2N1bHB0dXJlfEhpc3Rvcnkgb2YgQ2hyaXN0aWFuaXR5fE5vcnRoZXJuIENydXNhZGVz"
+    },
+    "2027-12-03": {
+      "start": "Chemical equilibrium",
+      "goal": "Genghis Khan",
+      "trips": 3,
+      "routes": 13,
+      "level": "hard",
+      "w": "Q2hlbWljYWwgZXF1aWxpYnJpdW18RnJhY3Rpb258TWlkZGxlIGRvdHxHZW5naGlzIEtoYW4"
+    },
+    "2027-12-04": {
+      "start": "Hathor",
+      "goal": "Montevideo",
+      "trips": 3,
+      "routes": 19,
+      "level": "hard",
+      "w": "SGF0aG9yfE1vdGhlciBnb2RkZXNzfFllbeG7jWphfE1vbnRldmlkZW8"
+    },
+    "2027-12-05": {
+      "start": "Aleksandr Solzhenitsyn",
+      "goal": "Phoenicia",
+      "trips": 2,
+      "routes": 1,
+      "level": "extreme",
+      "w": "QWxla3NhbmRyIFNvbHpoZW5pdHN5bnxTcGFuaWFyZHN8UGhvZW5pY2lh"
+    },
+    "2027-12-06": {
+      "start": "Piet Mondrian",
+      "goal": "Protectionism",
+      "trips": 2,
+      "routes": 2,
+      "level": "easy",
+      "w": "UGlldCBNb25kcmlhbnxGYXNjaXNtfFByb3RlY3Rpb25pc20"
+    },
+    "2027-12-07": {
+      "start": "Poison",
+      "goal": "Head",
+      "trips": 3,
+      "routes": 106,
+      "level": "easy",
+      "w": "UG9pc29ufFZlbm9tfFJhdHRsZXNuYWtlfEhlYWQ"
+    },
+    "2027-12-08": {
+      "start": "Counterpoint",
+      "goal": "Steven Spielberg",
+      "trips": 3,
+      "routes": 46,
+      "level": "medium",
+      "w": "Q291bnRlcnBvaW50fE11c2ljIHRoZW9yeXxFbGVjdHJvbmljIG11c2ljfFN0ZXZlbiBTcGllbGJlcmc"
+    }
+  }
+}
