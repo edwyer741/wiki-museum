@@ -59,3 +59,15 @@ test('readJson refuses big and broken bodies', async () => {
   await assert.rejects(readJson(req('[1]')), (e) => e.status === 400);
   await assert.rejects(readJson(req('null')), (e) => e.status === 400);
 });
+
+test('names lose bidi overrides and zero-width characters; real titles still pass', () => {
+  assert.equal(cleanName('Sam\u202Eevil'), 'Samevil');
+  assert.equal(cleanName('Sa\u200Bm'), 'Sam');
+  assert.equal(cleanName('\u200B\u202E'), null);
+  for (const title of ['Café', '日本', 'Москва', 'القاهرة']) {
+    assert.equal(checkMessage('enter', { token: T, title, trips: 1 }).ok, true, title);
+  }
+  for (const title of ['Ja\u202Epan', 'Ja\u200Bpan']) {
+    assert.equal(checkMessage('enter', { token: T, title, trips: 1 }).ok, false, title);
+  }
+});

@@ -10,7 +10,7 @@ let server;
 let port;
 before(async () => {
   room = createRoom();
-  server = createPublicServer(room, { distDir: 'test/fixtures/site', holdMs: 200 });
+  server = createPublicServer(room, { distDir: 'test/fixtures/site', holdMs: 200, joinsPerSecond: 1000 });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   port = server.address().port;
 });
@@ -226,4 +226,24 @@ test('closing the server answers held waits', async () => {
   await new Promise((r) => s3.close(r));
   assert.equal(await held, 200);
   assert.ok(Date.now() - t < 1000);
+});
+
+test('joins: at most 2 accepted a second, whoever sends them (sliding window, controlled clock)', async (t) => {
+  const t0 = 3_000_000_000;
+  let clock = t0;
+  const r6 = createRoom();
+  const s6 = createPublicServer(r6, { distDir: 'test/fixtures/site', holdMs: 200, now: () => clock });
+  t.after(() => s6.close());
+  await new Promise((r) => s6.listen(0, '127.0.0.1', r));
+  const at = s6.address().port;
+  const join = (name) => raw('POST', '/room/join', JSON.stringify({ name }), at);
+  assert.equal((await join('A')).status, 200);
+  clock = t0 + 500;
+  assert.equal((await join('B')).status, 200);
+  assert.equal((await join('C')).status, 429);
+  clock = t0 + 999;
+  assert.equal((await join('C')).status, 429);
+  clock = t0 + 1000; // the first has left the window
+  assert.equal((await join('C')).status, 200);
+  assert.equal((await join('D')).status, 429);
 });

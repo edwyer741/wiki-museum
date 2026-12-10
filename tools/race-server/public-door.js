@@ -62,13 +62,14 @@ export const GUEST_ACTIONS = new Map([
 // The room's routes with their limits, shared by both doors:
 //   - per token at most `perSecond` messages a second (429);
 //   - one held wait per token (a newer one answers the older with the snapshot);
+//   - at most `joinsPerSecond` accepted joins a second in all, there being no token yet (429);
 //   - at most `maxWaits` held waits in total (429);
 //   - bodies through readJson (413/400).
 // info() is the body of GET /room/info.
 // handle(req, res, path, query) returns false when the path is not a room route.
 // close() answers every held wait; call it before closing the server.
 export function createRoomRoutes(room, {
-  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, info = () => ({ room: true }),
+  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, joinsPerSecond = 2, info = () => ({ room: true }),
 } = {}) {
   const held = new Map(); // token -> { res, timer }
   const counts = new Map(); // token -> times of the last `perSecond` accepted messages, oldest first
@@ -80,6 +81,15 @@ export function createRoomRoutes(room, {
     times.push(t);
     if (times.length > perSecond) times.shift();
     counts.set(token, times);
+    return false;
+  }
+
+  // Joins have no token to count against: one window for everybody.
+  const joinTimes = [];
+  function joinsTooFast(t) {
+    if (joinTimes.length >= joinsPerSecond && t - joinTimes[0] < 1000) return true;
+    joinTimes.push(t);
+    if (joinTimes.length > joinsPerSecond) joinTimes.shift();
     return false;
   }
 
@@ -130,6 +140,7 @@ export function createRoomRoutes(room, {
       if (seen.error) return sendJson(res, 403, { error: seen.error });
       if (tooFast(v.token, t)) return sendJson(res, 429, { error: 'too many messages' });
     }
+    if (type === 'join' && joinsTooFast(t)) return sendJson(res, 429, { error: 'too many joins' });
     const r = actions.get(type)(room, v, t);
     if (type === 'leave' && r.status === 200) counts.delete(v.token);
     sendJson(res, r.status, r.body);
@@ -156,9 +167,9 @@ export function createRoomRoutes(room, {
   return { handle, close };
 }
 
-export function createPublicServer(room, { distDir = 'dist', holdMs = 25000, now = Date.now } = {}) {
+export function createPublicServer(room, { distDir = 'dist', holdMs = 25000, now = Date.now, joinsPerSecond } = {}) {
   const files = listFiles(distDir);
-  const routes = createRoomRoutes(room, { holdMs, now });
+  const routes = createRoomRoutes(room, { holdMs, now, ...(joinsPerSecond === undefined ? {} : { joinsPerSecond }) });
 
   const server = http.createServer(async (req, res) => {
     try {

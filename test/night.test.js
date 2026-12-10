@@ -41,3 +41,33 @@ test('openWhenListening: tunnel only after both doors listen; a listen error nev
   assert.equal(started, 0);
   assert.match(failed[0], /Port 8788 is already in use/);
 });
+
+test('cloudflaredConfigFound: refuses when a config file would change the quick tunnel', async () => {
+  const { cloudflaredConfigFound, tunnelArgs } = await import('../tools/race-server/night.js');
+  assert.equal(cloudflaredConfigFound({ exists: () => false, home: 'C:/Users/x' }), null);
+  assert.equal(cloudflaredConfigFound({ exists: (p) => p === 'C:/Users/x/.cloudflared/config.yml', home: 'C:/Users/x' }), 'C:/Users/x/.cloudflared/config.yml');
+  assert.equal(cloudflaredConfigFound({ exists: (p) => p.endsWith('config.yaml'), home: 'C:/Users/x' }), 'C:/Users/x/.cloudflared/config.yaml');
+  assert.equal(cloudflaredConfigFound({ exists: () => true, home: '' }), null); // no home: nothing to check
+  assert.ok(tunnelArgs(8788, '127.0.0.1').includes('--no-autoupdate'));
+  assert.deepEqual(tunnelArgs(8788, '127.0.0.1').slice(0, 3), ['tunnel', '--no-autoupdate', '--url']);
+});
+
+test('tunnelEnv keeps only the basics', async () => {
+  const { tunnelEnv } = await import('../tools/race-server/night.js');
+  const env = tunnelEnv({ PATH: 'p', SystemRoot: 'C:/Windows', USERPROFILE: 'u', TEMP: 't', TMP: 't', HOMEDRIVE: 'C:', HOMEPATH: 'hp',
+    LOCALAPPDATA: 'l', APPDATA: 'a', TUNNEL_TOKEN: 'x', TUNNEL_URL: 'http://evil', TUNNEL_ORIGIN_CERT: 'c', SECRET: 's' });
+  assert.deepEqual(Object.keys(env).sort(), ['APPDATA', 'HOMEDRIVE', 'HOMEPATH', 'LOCALAPPDATA', 'PATH', 'SystemRoot', 'TEMP', 'TMP', 'USERPROFILE']);
+  assert.deepEqual(tunnelEnv({ PATH: 'p' }), { PATH: 'p' });
+});
+
+test('the invite is cleared when cloudflared exits or errors', async () => {
+  const { clearInviteOnStop } = await import('../tools/race-server/night.js');
+  for (const event of ['exit', 'error']) {
+    const child = new EventEmitter();
+    const room = { invite: 'https://x.trycloudflare.com' };
+    clearInviteOnStop(child, room);
+    assert.equal(room.invite, 'https://x.trycloudflare.com');
+    child.emit(event, event === 'error' ? new Error('x') : 1);
+    assert.equal(room.invite, null, event);
+  }
+});

@@ -11,7 +11,8 @@
 //   GET  /room/info                      → { room: true, host: true, invite }
 //   GET  /room/wait?since=N&token=T      as on the public door
 //   POST /room/host-join|publish|start|remove|enter|finish|giveup|leave
-// Every request must carry Host localhost:<port> or 127.0.0.1:<port>.
+// Every request must carry Host localhost:<port> or 127.0.0.1:<port>, and
+// must not come from another site (Sec-Fetch-Site: cross-site).
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname, resolve, sep } from 'node:path';
@@ -94,6 +95,8 @@ export function createServer(graph, { distDir = 'dist', room = null, holdMs = 25
   const server = http.createServer(async (req, res) => {
     const port = server.address()?.port;
     if (!sameHost(req.headers.host, port)) return json(res, 403, { error: 'Forbidden' });
+    // A page on another site (an <img> or fetch in the host's browser) must not make this PC work.
+    if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'Forbidden' });
     const url = new URL(req.url, 'http://localhost');
     const q = url.searchParams;
     try {

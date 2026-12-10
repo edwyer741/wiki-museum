@@ -6,6 +6,7 @@
 // game, nothing else.
 import { existsSync } from 'node:fs';
 import { join, delimiter } from 'node:path';
+import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
@@ -35,6 +36,28 @@ export function findCloudflared({ exists = existsSync, path = process.env.PATH ?
   return FALLBACKS.find((f) => exists(f)) ?? null;
 }
 
+// An ingress config in ~/.cloudflared could change what the quick tunnel points
+// at. Returns the first such file found (so it can be named), or null.
+export function cloudflaredConfigFound({ exists = existsSync, home = process.env.USERPROFILE ?? homedir() } = {}) {
+  if (!home) return null;
+  return ['config.yml', 'config.yaml'].map((f) => `${home}/.cloudflared/${f}`).find((f) => exists(f)) ?? null;
+}
+
+// Only these variables reach cloudflared, so stray TUNNEL_* settings can't change what it does.
+const KEEP_ENV = ['PATH', 'SystemRoot', 'USERPROFILE', 'TEMP', 'TMP', 'HOMEDRIVE', 'HOMEPATH', 'LOCALAPPDATA', 'APPDATA'];
+export function tunnelEnv(env = process.env) {
+  return Object.fromEntries(KEEP_ENV.filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
+}
+
+export const tunnelArgs = (port, host) => ['tunnel', '--no-autoupdate', '--url', `http://${host}:${port}`];
+
+// A dead tunnel must not leave its link on the host's page.
+export function clearInviteOnStop(child, room) {
+  const clear = () => { room.invite = null; };
+  child.on('exit', clear);
+  child.on('error', clear);
+}
+
 // Opens the tunnel only once both doors really listen: if a port is taken,
 // say so and never start cloudflared (it would publish whatever owns the port).
 export function openWhenListening(servers, startTunnel, fail) {
@@ -48,6 +71,13 @@ export function openWhenListening(servers, startTunnel, fail) {
 }
 
 async function main() {
+  const config = cloudflaredConfigFound();
+  if (config) {
+    console.error([`Found ${config}.`,
+      'A cloudflared config file could change where the link leads, so no race night is started.',
+      'Rename or move that file, then run npm run race-night again.'].join('\n'));
+    process.exit(1);
+  }
   const cloudflared = findCloudflared();
   if (!cloudflared) {
     console.error('cloudflared is not installed. It opens the link your friends use.\n'
@@ -84,9 +114,10 @@ async function main() {
 
   function openTunnel(room, publicDoor) {
   // No shell: the path and arguments go straight to cloudflared.
-  const child = spawn(cloudflared, ['tunnel', '--url', `http://${HOST}:${PUBLIC_PORT}`], {
-    shell: false, stdio: ['ignore', 'pipe', 'pipe'],
+  const child = spawn(cloudflared, tunnelArgs(PUBLIC_PORT, HOST), {
+    shell: false, env: tunnelEnv(), stdio: ['ignore', 'pipe', 'pipe'],
   });
+  clearInviteOnStop(child, room);
   const scan = (line) => {
     if (room.invite) return;
     const invite = findInvite(line);

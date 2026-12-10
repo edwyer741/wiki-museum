@@ -177,3 +177,12 @@ test('a request with no Host at all is refused', async () => {
     assert.match(text, /^HTTP\/1\.1 (400|403) /, line);
   }
 });
+
+test('cross-site requests are refused; same-origin, same-site, none and absent pass', async () => {
+  assert.equal((await raw('GET', '/api/random?level=easy', null, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  assert.equal((await raw('GET', '/room/info', null, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  assert.equal((await post('start', {}, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  for (const site of ['same-origin', 'same-site', 'none', undefined]) {
+    assert.equal((await raw('GET', '/api/info', null, { 'Sec-Fetch-Site': site })).status, 200, String(site));
+  }
+});

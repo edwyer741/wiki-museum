@@ -9,7 +9,9 @@ const MAX_TITLE = 255;
 const MAX_TRIPS = 10000;
 const MAX_WAYPOINTS = 2000;
 const TOKEN = /^[0-9a-f]{32}$/;
-const CONTROL = /\p{Cc}/gu;
+// Control and format characters (bidi overrides, zero-width) would let one name
+// pass for another in other players' views.
+const CONTROL = /[\p{Cc}\p{Cf}]/gu;
 
 export function cleanName(text) {
   if (typeof text !== 'string') return null;
@@ -19,7 +21,7 @@ export function cleanName(text) {
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isWhole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-const isTitle = (v) => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_TITLE && !/\p{Cc}/u.test(v);
+const isTitle = (v) => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_TITLE && !/[\p{Cc}\p{Cf}]/u.test(v);
 const isToken = (v) => typeof v === 'string' && TOKEN.test(v);
 
 const fail = (error) => ({ ok: false, error });
