@@ -1,0 +1,146 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRoomNight } from '../src/room-night.js';
+
+const RACE = { start: 'Tea', goal: 'Coffee', trips: 2, routes: 3, level: 'easy', w: null };
+const P = (id, extra = {}) => ({ id, name: `P${id}`, host: id === 1, inRace: false, status: 'waiting', ...extra });
+
+// A night with a fake client (me = id 2), a recording view, a controllable
+// clock and a `later` whose callbacks the test runs by hand.
+function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
+  const calls = [];
+  const view = {};
+  for (const name of ['showWaiting', 'showHostRoom', 'showCountdown', 'hideRoom']) {
+    view[name] = (...args) => calls.push({ name, args });
+  }
+  const clock = { t: at };
+  const timers = [];
+  const cancelled = [];
+  const countdowns = [];
+  const races = [];
+  const client = { offset: () => offset, me: () => ({ token: 't', id: 2 }) };
+  const night = createRoomNight({
+    client,
+    view,
+    hostRoom,
+    now: () => clock.t,
+    later: (fn, ms) => { const h = { fn, ms }; timers.push(h); return h; },
+    cancel: (h) => cancelled.push(h),
+    onCountdown: (race) => countdowns.push(race),
+    onRace: (race, startedAt) => races.push({ race, startedAt }),
+  });
+  const runLast = () => timers[timers.length - 1].fn();
+  const shown = () => calls.filter((c) => c.name === 'showCountdown').map((c) => c.args[0]);
+  const named = (n) => calls.filter((c) => c.name === n);
+  return { night, calls, clock, timers, cancelled, countdowns, races, runLast, shown, named };
+}
+
+const snap = (version, startsAt, meExtra = {}, others = [P(1, { inRace: true })]) => ({
+  version, serverNow: 0, race: RACE, startsAt, players: [...others, P(2, meExtra)],
+});
+
+test('the first snapshot only draws the room', () => {
+  const t = setup({ at: 50_000 });
+  t.night.handle(snap(1, 40_000, { inRace: true }));
+  assert.equal(t.countdowns.length, 0);
+  assert.equal(t.named('showWaiting').length, 1);
+  assert.equal(t.named('showWaiting')[0].args[1], 2);
+  assert.equal(t.shown().length, 0);
+});
+
+test("the host's page draws the host room box, and again when the invite arrives", () => {
+  const hostRoom = { invite: null, onRemove() {}, onRename() {} };
+  const t = setup({ hostRoom });
+  const s = snap(1, null);
+  t.night.handle(s);
+  assert.equal(t.named('showWaiting').length, 0);
+  const first = t.named('showHostRoom');
+  assert.equal(first.length, 1);
+  assert.equal(first[0].args[0], s);
+  assert.equal(first[0].args[1], 2);
+  assert.equal(first[0].args[2], hostRoom);
+  hostRoom.invite = 'https://x.trycloudflare.com';
+  t.night.redraw();
+  const both = t.named('showHostRoom');
+  assert.equal(both.length, 2);
+  assert.equal(both[1].args[0], s);
+  assert.equal(both[1].args[2].invite, 'https://x.trycloudflare.com');
+});
+
+test("Start counts down 3, 2, 1, then the race begins on the server's clock", () => {
+  const t = setup({ offset: 500, at: 10_000 });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 13_500, { inRace: true, status: 'racing' }));
+  assert.equal(t.countdowns.length, 1);
+  assert.equal(t.countdowns[0].start, 'Tea');
+  assert.equal(t.countdowns[0].goal, 'Coffee');
+  assert.deepEqual(t.shown(), [3]);
+  t.clock.t = 11_100;
+  t.runLast();
+  assert.deepEqual(t.shown(), [3, 2]);
+  t.clock.t = 12_100;
+  t.runLast();
+  assert.deepEqual(t.shown(), [3, 2, 1]);
+  assert.equal(t.races.length, 0);
+  t.clock.t = 13_000;
+  t.runLast();
+  assert.deepEqual(t.shown(), [3, 2, 1, null]);
+  assert.equal(t.named('hideRoom').length, 1);
+  assert.equal(t.races.length, 1);
+  assert.equal(t.races[0].race.start, 'Tea');
+  assert.equal(t.races[0].startedAt, 13_000);
+});
+
+test('a start that arrives late begins at once with the clock from startsAt', () => {
+  const t = setup({ offset: 0, at: 20_000 });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 18_000, { inRace: true }));
+  assert.deepEqual(t.shown(), [null]);
+  assert.equal(t.races.length, 1);
+  assert.equal(t.races[0].startedAt, 18_000);
+});
+
+test("a race already on when you join isn't counted into", () => {
+  const t = setup({ at: 30_000 });
+  t.night.handle(snap(1, 25_000, {}));
+  t.night.handle(snap(2, 25_000, {}));
+  assert.equal(t.countdowns.length, 0);
+  assert.equal(t.races.length, 0);
+  assert.equal(t.named('showWaiting').length, 2);
+});
+
+test('someone who joined after Start waits for the next one', () => {
+  const t = setup({ at: 10_000 });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 13_000, { inRace: false }));
+  assert.equal(t.countdowns.length, 0);
+  assert.equal(t.shown().length, 0);
+  assert.equal(t.races.length, 0);
+});
+
+test('Start pressed twice: the countdown restarts, and only one race begins', () => {
+  const t = setup({ offset: 0, at: 10_000 });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 13_000, { inRace: true }));
+  const firstTimer = t.timers[t.timers.length - 1];
+  t.clock.t = 11_000;
+  t.night.handle(snap(3, 14_000, { inRace: true }));
+  assert.ok(t.cancelled.includes(firstTimer));
+  assert.equal(t.countdowns.length, 2);
+  t.clock.t = 14_000;
+  t.runLast();
+  assert.equal(t.races.length, 1);
+  assert.equal(t.races[0].startedAt, 14_000);
+});
+
+test("while racing, news doesn't redraw the room", () => {
+  const t = setup({ at: 20_000 });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 19_000, { inRace: true }));
+  assert.equal(t.races.length, 1);
+  const before = t.named('showWaiting').length;
+  t.night.handle(snap(3, 25_000, { inRace: true }));
+  t.night.redraw();
+  assert.equal(t.named('showWaiting').length, before);
+  assert.equal(t.countdowns.length, 1);
+});

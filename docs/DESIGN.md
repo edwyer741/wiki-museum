@@ -538,6 +538,21 @@ kept reasonable (no request floods).
      answers only room messages and the game's files. `npm run race-night`
      opens the public door to friends through a Cloudflare quick tunnel and
      prints the invite link. Both doors listen on 127.0.0.1 only.
+   - **Part 2 ✓** (waiting room and a shared start): a friend opening the
+     invite link gets a waiting room instead of the setup: a name box, the
+     pair the host picked, who is in, and a "Change name" row. The host's
+     setup gains a room box (invite link with Copy, the host's name, each
+     player with Remove), and each pair the host gets ready is offered to
+     the room. "Start race for everyone" counts every player in the room
+     down 3-2-1 on the server's clock, and each race clock starts from the
+     same moment. Someone who joins after Start waits for the next race.
+     The room logic is in `src/room-night.js`; without a room (GitHub Pages,
+     `npm run race`, `npm run dev`) the game is exactly as before, apart
+     from one `./room/info` request at startup.
+     - **To test on this PC (no tunnel):** run `npm run race-local`. Open
+       `http://localhost:8787` as the host, and open
+       `http://127.0.0.1:8788` in a second browser or a private window as a
+       friend (a separate window keeps a separate name and seat).
 
 ## 10. Open questions
 

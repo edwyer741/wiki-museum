@@ -27,6 +27,9 @@ import { routeHeading, enterLabel, leavePrompt, giveUpPrompt, shownRoutes, giveU
 import { routesFromHere } from './give-up.js';
 import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 import { loadDaily, todaysRace } from './daily.js';
+import { createRoomClient, findRoom, roomRace } from './room-client.js';
+import * as roomView from './room-view.js';
+import { createRoomNight } from './room-night.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -388,9 +391,12 @@ async function start(title) {
 
 // --- Races -----------------------------------------------------------------
 
-function startRace(race) {
+// startedAt: on a race night, the local time the shared race clock started
+// (beginTimer keeps it when you step in).
+function startRace(race, startedAt = null) {
   hideSetup();
   run = newRun(race);
+  if (startedAt !== null) run.startedAt = startedAt;
   // If the goal was renamed since the link map was built, its new name counts.
   const thisRun = run;
   currentTitle(race.goal).then((title) => {
@@ -591,6 +597,108 @@ if (import.meta.env.DEV) {
   };
 }
 
+// --- Race nights -----------------------------------------------------------
+// The room logic is in room-night.js; this only wires it to the page.
+
+// The start museum loads during the countdown; the race clock is the room's.
+const nightHooks = {
+  onCountdown: (race) => { getArticle(race.start).catch(() => {}); },
+  onRace: (race, startedAt) => startRace(race, startedAt),
+};
+const JOIN_NOTES = {
+  full: roomView.ROOM_TEXT.full,
+  busy: roomView.ROOM_TEXT.busy,
+  'bad name': roomView.ROOM_TEXT.badName,
+  lost: roomView.ROOM_TEXT.lost,
+};
+
+// Typing a name in the waiting room mustn't reach the game's keys.
+const waitingBox = document.getElementById('waiting');
+waitingBox.addEventListener('click', (e) => e.stopPropagation());
+waitingBox.addEventListener('keydown', (e) => e.stopPropagation());
+
+// A friend, through the invite link: the waiting room instead of the setup.
+function friendNight() {
+  history.replaceState(null, '', location.pathname);
+  const client = createRoomClient({ fetch: (...a) => fetch(...a), storage: localStorage });
+  let asking = false; // the join form is up (its note says why)
+  let renaming = false; // between leave and join: the old token's 403 is expected
+  const askName = (note = '', name = client.savedName()) => {
+    asking = true;
+    roomView.showJoin({ name, note, onJoin });
+  };
+  const failed = (r, name) => askName(JOIN_NOTES[r.error] ?? roomView.ROOM_TEXT.lost, name);
+  const joined = (name) => {
+    asking = false;
+    friendRoom.name = name;
+    roomView.showRoomMessage(null);
+    night.redraw();
+  };
+  async function onJoin(name) {
+    const r = await client.join(name);
+    if (r.error) failed(r, name);
+    else joined(name);
+  }
+  async function onRename(name) {
+    renaming = true;
+    const me = client.me();
+    if (me) await client.send('leave', { token: me.token });
+    const r = await client.join(name);
+    renaming = false;
+    if (r.error) failed(r, name);
+    else joined(name);
+  }
+  const friendRoom = { name: client.savedName(), onRename };
+  const night = createRoomNight({ client, view: roomView, friendRoom, ...nightHooks });
+  client.onSnapshot(night.handle);
+  client.onStatus((status) => {
+    if (status === 'lost') roomView.showRoomMessage(roomView.ROOM_TEXT.lost);
+    else if (status === 'ok') roomView.showRoomMessage(null);
+    else if (status === 'removed') roomView.showRoomMessage(roomView.ROOM_TEXT.removed, { hideJoin: true });
+    else if (status === 'unknown' && !renaming && !asking) askName(roomView.ROOM_TEXT.restarted);
+  });
+  if (!client.connect()) askName();
+}
+
+// The host, on this PC: the usual setup, with the room box in it.
+function hostNight(room, info, daily) {
+  const client = createRoomClient({ fetch: (...a) => fetch(...a), storage: localStorage, host: true });
+  const hostRoom = {
+    invite: room.invite,
+    onRemove: (id) => client.send('remove', { id }),
+    onRename: (name) => client.join(name),
+  };
+  const night = createRoomNight({ client, view: roomView, hostRoom, ...nightHooks });
+  client.onSnapshot(night.handle);
+  showSetup({
+    race: linkRace,
+    info,
+    daily,
+    onStart: () => client.send('start', {}),
+    room: { onPick: (r) => client.send('publish', { race: roomRace(r) }) },
+  });
+  client.join(client.savedName() || 'Host');
+
+  // The tunnel's link can take a while: ask again every 3 s until it's there.
+  const askInvite = async () => {
+    const r = await findRoom((...a) => fetch(...a));
+    if (r?.invite) { hostRoom.invite = r.invite; night.redraw(); } else setTimeout(askInvite, 3000);
+  };
+  if (!hostRoom.invite) setTimeout(askInvite, 3000);
+
+  const copyInvite = document.getElementById('copy-invite');
+  copyInvite.addEventListener('click', async () => {
+    if (!hostRoom.invite) return;
+    try {
+      await navigator.clipboard.writeText(hostRoom.invite);
+    } catch {
+      return; // the clipboard can be blocked; the link is on screen to copy by hand
+    }
+    copyInvite.textContent = 'Copied!';
+    setTimeout(() => { copyInvite.textContent = 'Copy invite link'; }, 1500);
+  });
+}
+
 // --- What to do on opening the page ----------------------------------------
 
 const params = new URLSearchParams(location.search);
@@ -608,11 +716,15 @@ if (linkRace && saved?.run && saved.run.race.start === linkRace.start && saved.r
 } else {
   // The race setup.
   statusText.classList.add('hidden');
-  // The race server (host's PC only) and today's race, asked at once.
-  Promise.all([findServer(), loadDaily((...a) => fetch(...a))]).then(([info, file]) => {
-    showSetup({ race: linkRace, info, daily: todaysRace(file, new Date()), onStart: startRace });
-    if (linkRace && !info) statusText.classList.add('hidden');
-  });
+  // The race server (host's PC only), today's race and a race night's room, asked at once.
+  Promise.all([findServer(), loadDaily((...a) => fetch(...a)), findRoom((...a) => fetch(...a))])
+    .then(([info, file, room]) => {
+      const daily = todaysRace(file, new Date());
+      if (room && !room.host) friendNight();
+      else if (room) hostNight(room, info, daily);
+      else showSetup({ race: linkRace, info, daily, onStart: startRace });
+      if (linkRace && !info) statusText.classList.add('hidden');
+    });
 }
 
 // For a quick look at the stats line from the console.
