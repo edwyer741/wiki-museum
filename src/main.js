@@ -30,6 +30,7 @@ import { loadDaily, todaysRace } from './daily.js';
 import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
 import { createRoomNight } from './room-night.js';
+import { trackerRows, newNotices, showTracker, showNotice } from './race-tracker.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -86,6 +87,17 @@ const path = [];
 
 // The race being run, if any: { race, startedAt, trips, finished } (race.js).
 let run = null;
+
+// The race night's race, once it starts: { client, meId, run }. Null in solo
+// play and after a refresh, so those never report. (Not `roomRace`: that name
+// is room-client's pair-to-race function.)
+let nightRace = null;
+// Tell the room what this player did. Only for the room's own run; the answer
+// is ignored, so the game never waits on it.
+function reportRoom(type, body) {
+  if (!nightRace || run !== nightRace.run) return;
+  nightRace.client.report(type, body);
+}
 
 // Articles already downloaded this session (so going back is instant).
 const cache = new Map();
@@ -161,10 +173,18 @@ const GAP = 16;
 function placeTracker() {
   pathText.style.top = `${GAP}px`;
   const hudBox = document.getElementById('hud');
+  const playersBox = document.getElementById('players');
+  const mine = pathText.getBoundingClientRect();
+  let lowest = 0;
   if (!hudBox.classList.contains('hidden')) {
     const h = hudBox.getBoundingClientRect();
-    if (pathText.getBoundingClientRect().left < h.right + GAP) pathText.style.top = `${h.bottom + GAP}px`;
+    if (mine.left < h.right + GAP) lowest = h.bottom;
   }
+  if (!playersBox.classList.contains('hidden')) {
+    const b = playersBox.getBoundingClientRect();
+    if (mine.left < b.right + GAP && mine.right > b.left - GAP) lowest = Math.max(lowest, b.bottom);
+  }
+  if (lowest) pathText.style.top = `${lowest + GAP}px`;
   const below = pathText.classList.contains('hidden') ? GAP : pathText.getBoundingClientRect().bottom + GAP;
   startScreen.style.paddingTop = `${below}px`;
 }
@@ -209,6 +229,7 @@ giveUpButton.addEventListener('click', (e) => {
     onLeave: async () => {
       const here = museum.title;
       giveUp(run, here, Date.now());
+      reportRoom('giveup', { at: here, trips: run.trips.length });
       save();
       // While the routes are found: the race's buttons go, and a line says so.
       showPath();
@@ -326,11 +347,13 @@ async function travel(door) {
     transitionTitle.textContent = article.title;
     if (run && !run.finished) {
       recordTrip(run, article.title, door.back);
+      reportRoom('enter', { title: article.title, trips: run.trips.length });
       // The real title (after redirects): a door to "Octopi" reaches "Octopus".
       if (isGoal(run, article.title)) {
         // The chime plays here, not in finishRace(), which also runs when a
         // refresh brings the win screen back.
         sound.play('finish');
+        reportRoom('finish', { trips: run.trips.length });
         finishRace();
       }
       showPath();
@@ -380,6 +403,7 @@ async function start(title) {
     const article = await getArticle(title);
     path.push({ title: article.title, door: null });
     enterMuseum(article, null);
+    reportRoom('enter', { title: article.title, trips: 0 });
     enterText.classList.remove('hidden');
     save();
   } catch (err) {
@@ -402,6 +426,7 @@ function startRace(race, startedAt = null) {
   currentTitle(race.goal).then((title) => {
     if (title !== race.goal) thisRun.goalNow = title;
   });
+  if (nightRace && !nightRace.run) nightRace.run = run;
   start(race.start);
 }
 
@@ -563,11 +588,15 @@ function updateHud() {
   hudGoal.classList.toggle('hidden', !goal);
   // The HUD's size decides where the pause screen's route tracker goes
   // (after a refresh, the HUD fills in only after the tracker was placed).
-  const shown = !hud.classList.contains('hidden');
+  // The players' corner shows with the HUD, and only when it has rows.
+  const playersBox = document.getElementById('players');
+  playersBox.classList.toggle('hidden', hud.classList.contains('hidden') || !trackerHasRows);
+  const shown = !hud.classList.contains('hidden') + (playersBox.classList.contains('hidden') ? 0 : 2);
   if ((changed || shown !== hudWasShown) && !startScreen.classList.contains('hidden')) placeTracker();
   hudWasShown = shown;
 }
-let hudWasShown = false;
+let hudWasShown = 0;
+let trackerHasRows = false;
 
 function step(dt) {
   player.update(dt);
@@ -601,10 +630,22 @@ if (import.meta.env.DEV) {
 // The room logic is in room-night.js; this only wires it to the page.
 
 // The start museum loads during the countdown; the race clock is the room's.
-const nightHooks = {
+// Each page passes its own client, so a race knows where to report.
+const nightHooks = (client) => ({
   onCountdown: (race) => { getArticle(race.start).catch(() => {}); },
-  onRace: (race, startedAt) => startRace(race, startedAt),
-};
+  onRace: (race, startedAt) => {
+    nightRace = { client, meId: client.me()?.id, run: null };
+    startRace(race, startedAt);
+  },
+  // Snapshots keep coming after you finish: the corner and notices stay live.
+  onRaceSnapshot: (snapshot, prev) => {
+    const meId = client.me()?.id;
+    const rows = trackerRows(snapshot, meId);
+    trackerHasRows = rows.length > 0;
+    showTracker(rows);
+    for (const text of newNotices(prev, snapshot, meId)) showNotice(text);
+  },
+});
 const JOIN_NOTES = {
   full: roomView.ROOM_TEXT.full,
   busy: roomView.ROOM_TEXT.busy,
@@ -650,7 +691,7 @@ function friendNight() {
   }
   const friendRoom = { name: client.savedName(), onRename };
   const onUnknown = () => { if (!renaming && !asking) askName(roomView.ROOM_TEXT.restarted); };
-  const night = createRoomNight({ client, view: roomView, friendRoom, onUnknown, ...nightHooks });
+  const night = createRoomNight({ client, view: roomView, friendRoom, onUnknown, ...nightHooks(client) });
   client.onSnapshot(night.handle);
   client.onStatus(night.status); // shown only while not racing (room-night.js)
   if (!client.connect()) askName();
@@ -664,7 +705,7 @@ function hostNight(room, info, daily) {
     onRemove: (id) => client.send('remove', { id }),
     onRename: (name) => client.join(name),
   };
-  const night = createRoomNight({ client, view: roomView, hostRoom, ...nightHooks });
+  const night = createRoomNight({ client, view: roomView, hostRoom, ...nightHooks(client) });
   client.onSnapshot(night.handle);
   showSetup({
     race: linkRace,

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoomNight } from '../src/room-night.js';
 import { ROOM_TEXT } from '../src/room-view.js';
+import { newNotices } from '../src/race-tracker.js';
 
 const RACE = { start: 'Tea', goal: 'Coffee', trips: 2, routes: 3, level: 'easy', w: null };
 const P = (id, extra = {}) => ({ id, name: `P${id}`, host: id === 1, inRace: false, status: 'waiting', ...extra });
@@ -19,6 +20,7 @@ function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
   const cancelled = [];
   const countdowns = [];
   const races = [];
+  const raceSnaps = [];
   const client = { offset: () => offset, me: () => ({ token: 't', id: 2 }) };
   const night = createRoomNight({
     client,
@@ -29,12 +31,13 @@ function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
     cancel: (h) => cancelled.push(h),
     onCountdown: (race) => countdowns.push(race),
     onRace: (race, startedAt) => races.push({ race, startedAt }),
+    onRaceSnapshot: (s, prev) => raceSnaps.push({ s, prev }),
     onUnknown: () => calls.push({ name: 'onUnknown', args: [] }),
   });
   const runLast = () => timers[timers.length - 1].fn();
   const shown = () => calls.filter((c) => c.name === 'showCountdown').map((c) => c.args[0]);
   const named = (n) => calls.filter((c) => c.name === n);
-  return { night, calls, clock, timers, cancelled, countdowns, races, runLast, shown, named };
+  return { night, calls, clock, timers, cancelled, countdowns, races, raceSnaps, runLast, shown, named };
 }
 
 const snap = (version, startsAt, meExtra = {}, others = [P(1, { inRace: true })]) => ({
@@ -178,4 +181,47 @@ test('reopening the link mid-race: the server counts me as racing, this page is 
   const [s, meId, opts] = t.named('showWaiting')[0].args;
   assert.equal(statusLine(s, meId, opts), "A race is on. You'll join the next one.");
   assert.equal(t.countdowns.length, 0);
+});
+
+// A night already racing: the countdown at 10 s, the race begins at 13 s.
+function racing() {
+  const t = setup({ at: 10_000 });
+  t.night.handle(snap(1, null));
+  const start = snap(2, 13_000, { inRace: true, status: 'racing' });
+  t.night.handle(start);
+  t.clock.t = 13_000;
+  t.runLast();
+  return { t, start };
+}
+
+test('while racing, snapshots go to the race, with the one before', () => {
+  const { t, start } = racing();
+  assert.equal(t.races.length, 1);
+  const showing = t.named('showWaiting').length;
+  const a = snap(3, 13_000, { inRace: true, status: 'racing' });
+  const b = snap(4, 13_000, { inRace: true, status: 'racing' });
+  t.night.handle(a);
+  t.night.handle(b);
+  assert.equal(t.raceSnaps.length, 2);
+  assert.equal(t.raceSnaps[0].s, a);
+  assert.equal(t.raceSnaps[0].prev, start);
+  assert.equal(t.raceSnaps[1].s, b);
+  assert.equal(t.raceSnaps[1].prev, a);
+  assert.equal(t.named('showWaiting').length, showing);
+});
+
+test('a finish right after the start is noticed', () => {
+  const { t, start } = racing();
+  const kim = (status) => P(5, { name: 'Kim', inRace: true, status, time: 65_000 });
+  start.players.push(kim('racing'));
+  const next = snap(3, 13_000, { inRace: true, status: 'racing' }, [P(1, { inRace: true }), kim('finished')]);
+  t.night.handle(next);
+  assert.equal(t.raceSnaps[0].prev, start);
+  assert.deepEqual(newNotices(t.raceSnaps[0].prev, t.raceSnaps[0].s, 2), ['Kim finished in 1:05!']);
+});
+
+test('after you finish, snapshots keep coming', () => {
+  const { t } = racing();
+  for (let v = 3; v <= 5; v++) t.night.handle(snap(v, 13_000, { inRace: true, status: 'finished' }));
+  assert.equal(t.raceSnaps.length, 3);
 });

@@ -553,6 +553,14 @@ kept reasonable (no request floods).
        `http://localhost:8787` as the host, and open
        `http://127.0.0.1:8788` in a second browser or a private window as a
        friend (a separate window keeps a separate name and seat).
+   - **Part 3 ✓** (progress reports, tracker and notices): while a room
+     race runs, the page reports each step to the room (`enter` for every
+     article, `finish`, `giveup`; `src/room-client.js` sends them in order).
+     The other players show in a box at the top-right, shown with the HUD
+     (`Name`, then their article and trips, or Finished / Gave up), and a
+     line at the bottom-right says when someone finishes or gives up. Notices
+     play no sound. Snapshots keep arriving after you finish, so the box
+     stays live. Solo play and a refresh restore report nothing.
 
 ## 10. Open questions
 

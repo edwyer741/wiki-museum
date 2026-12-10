@@ -7,12 +7,13 @@ import { ROOM_TEXT } from './room-view.js';
 
 export function createRoomNight({
   client, view, hostRoom = null, friendRoom = null, now = Date.now,
-  later = (fn, ms) => setTimeout(fn, ms), cancel = clearTimeout, onCountdown, onRace, onUnknown = () => {},
+  later = (fn, ms) => setTimeout(fn, ms), cancel = clearTimeout, onCountdown, onRace, onRaceSnapshot = () => {}, onUnknown = () => {},
 }) {
   let last = null; // the newest snapshot
   let seenStart; // undefined until the first snapshot
   let timer = null;
-  let racing = false; // racing locally: snapshots are ignored (Parts 3-4)
+  let raceLast = null; // the newest snapshot seen during the race
+  let racing = false; // racing locally: snapshots go to onRaceSnapshot
 
   function draw() {
     if (!last || racing) return;
@@ -46,7 +47,14 @@ export function createRoomNight({
 
   return {
     handle(snapshot) {
-      if (racing || !snapshot) return;
+      if (!snapshot) return;
+      if (racing) {
+        // The first one's prev is the newest snapshot from before the race.
+        const prev = raceLast ?? last;
+        raceLast = snapshot;
+        onRaceSnapshot(snapshot, prev);
+        return;
+      }
       last = snapshot;
       const startsAt = snapshot.startsAt ?? null;
       if (seenStart === undefined) {
