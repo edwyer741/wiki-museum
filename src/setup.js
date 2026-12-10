@@ -67,6 +67,13 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
   let current = race; // the pair as rated, ready to start
   let level = 'medium';
   const last = new Map(); // each title field's text as last looked up
+  // Code (not typing) writes the pair: remember it so retyping an old title is seen as a change.
+  const fill = (s, g) => {
+    startInput.value = s;
+    goalInput.value = g;
+    last.set(startInput, s);
+    last.set(goalInput, g);
+  };
   const ask = { n: 0 }; // only the newest answer counts
 
   const showNote = (text) => {
@@ -83,10 +90,7 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
   };
   showDaily(daily, onStart, room && ((d) => {
     ask.n++; // a measurement still in flight must not overwrite the daily pair
-    startInput.value = d.start;
-    goalInput.value = d.goal;
-    last.set(startInput, d.start);
-    last.set(goalInput, d.goal);
+    fill(d.start, d.goal);
     if (d.level && LEVELS.includes(d.level)) {
       level = d.level;
       for (const b of setup.querySelectorAll('.level')) b.classList.toggle('selected', b.dataset.level === level);
@@ -133,8 +137,7 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
     try {
       const r = await api(`rate?${new URLSearchParams({ start: s, goal: g })}`);
       if (n !== ask.n) return;
-      startInput.value = r.start;
-      goalInput.value = r.goal;
+      fill(r.start, r.goal);
       showNote(r.start === r.goal ? 'Start and goal are the same article.' : '');
       ready(r);
     } catch (err) {
@@ -152,12 +155,16 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
       if (text === last.get(input)) return;
       last.set(input, text);
       if (!text) return ready(null);
+      const n = ++ask.n;
       try {
-        input.value = (await api(`lookup?${new URLSearchParams({ title: text })}`)).title;
-        last.set(input, input.value);
+        const title = (await api(`lookup?${new URLSearchParams({ title: text })}`)).title;
+        if (n !== ask.n) return; // a newer fill or edit took over
+        input.value = title;
+        last.set(input, title);
         showNote('');
         await rate();
       } catch (err) {
+        if (n !== ask.n) return;
         showNote(err.message);
         ready(null);
       }
@@ -195,8 +202,7 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
         showNote(r.error ?? 'No connected article found.');
         return ready(null);
       }
-      startInput.value = r.start;
-      goalInput.value = r.goal;
+      fill(r.start, r.goal);
       showNote(r.exact ? '' : `No ${LEVEL_NAMES[level]} match found: this is the closest.`);
       ready(r);
     } catch (err) {
@@ -223,8 +229,7 @@ export function showSetup({ race, info, daily = null, onStart, room = null }) {
 
   // A race link opened on the host's PC: fill it in and measure it.
   if (race) {
-    startInput.value = race.start;
-    goalInput.value = race.goal;
+    fill(race.start, race.goal);
     if (race.level && LEVELS.includes(race.level)) {
       level = race.level;
       for (const b of setup.querySelectorAll('.level')) b.classList.toggle('selected', b.dataset.level === level);

@@ -104,3 +104,47 @@ test('after "Use today\'s race", retyping the earlier title is looked up and rat
     globalThis.fetch = plain;
   }
 });
+
+const json = (body) => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => body });
+const wait = () => new Promise((r) => setTimeout(r, 20));
+
+test('in a race night, Start race for everyone starts the daily pair after it is filled in', () => {
+  let started = null;
+  showSetup({ race: null, info: { dumpDate: null }, daily, onStart: (r) => (started = r), room: { onPick() {} } });
+  document.getElementById('play-daily').dispatchEvent(new Event('click'));
+  document.getElementById('start-race').dispatchEvent(new Event('click'));
+  assert.equal(started, daily);
+});
+
+test('after a random roll, retyping the earlier title is looked up and rated again', async () => {
+  const plain = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = new URL(url, 'http://x/');
+    if (u.pathname.endsWith('/lookup')) return json({ title: u.searchParams.get('title') });
+    if (u.pathname.endsWith('/random')) return json({ start: 'Tea', goal: 'Cocoa', connected: true, exact: true, trips: 3, routes: 4, level: 'easy' });
+    return plain(url);
+  };
+  try {
+    const picked = [];
+    showSetup({ race: null, info: { dumpDate: null }, onStart() {}, room: { onPick: (r) => picked.push(r) } });
+    const start = document.getElementById('start-input');
+    const goal = document.getElementById('goal-input');
+    for (const [input, text] of [[start, 'Tea'], [goal, 'Coffee']]) {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+      await wait();
+    }
+    document.querySelector('.dice[data-side="goal"]').dispatchEvent(new Event('click'));
+    await wait();
+    assert.equal(goal.value, 'Cocoa');
+    goal.value = 'Coffee';
+    goal.dispatchEvent(new Event('input'));
+    goal.dispatchEvent(new Event('change'));
+    await wait();
+    assert.equal(picked.at(-1).goal, 'Coffee');
+    assert.equal(document.getElementById('start-race').disabled, false);
+  } finally {
+    globalThis.fetch = plain;
+  }
+});
