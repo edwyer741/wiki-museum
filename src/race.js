@@ -15,12 +15,12 @@ export const LEVELS = ['easy', 'medium', 'hard', 'extreme'];
 
 // Titles joined with "|" (Wikipedia titles never contain it), as UTF-8, in
 // URL-safe base64.
-function hideRoute(route) {
+export function hideRoute(route) {
   const bytes = new TextEncoder().encode(route.join('|'));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function showRoute(text) {
+export function showRoute(text) {
   try {
     const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
     return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
