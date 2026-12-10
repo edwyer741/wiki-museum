@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { makeTestGraph } from '../tools/race-server/search.js';
 import { createServer } from '../tools/race-server/server.js';
 import { pickRandom } from '../tools/race-server/random.js';
@@ -68,6 +69,33 @@ test('the race server only listens on this PC (no firewall prompt, not on the ne
 
 test('files outside the game folder are refused, even in a folder with a similar name', async () => {
   assert.equal((await get('/..%2Fsite-x%2Findex.html')).status, 403);
+});
+
+// Raw request: fetch won't let us set Host.
+function rawGet(path, host) {
+  return new Promise((resolve, reject) => {
+    const port = server.address().port;
+    const req = http.request({ host: '127.0.0.1', port, path, headers: { Host: host, Connection: 'close' } }, (res) => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+test('a rebinding Host is refused, on every path', async () => {
+  for (const path of ['/api/info', '/api/lookup?title=a', '/', '/index.html']) {
+    assert.equal(await rawGet(path, 'evil.com'), 403, path);
+    assert.equal(await rawGet(path, `evil.com:${server.address().port}`), 403, path);
+    assert.equal(await rawGet(path, `127.0.0.1:${server.address().port}`), 200, path);
+  }
+});
+
+test('room routes are 404 without a room', async () => {
+  const res = await fetch(`${base}/room/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(res.status, 404);
+  assert.equal((await get('/room/info')).status, 404);
 });
 
 test('rate with examples', async () => {

@@ -64,9 +64,12 @@ export const GUEST_ACTIONS = new Map([
 //   - one held wait per token (a newer one answers the older with the snapshot);
 //   - at most `maxWaits` held waits in total (429);
 //   - bodies through readJson (413/400).
+// info() is the body of GET /room/info.
 // handle(req, res, path, query) returns false when the path is not a room route.
 // close() answers every held wait; call it before closing the server.
-export function createRoomRoutes(room, { holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5 } = {}) {
+export function createRoomRoutes(room, {
+  holdMs = 25000, now = Date.now, actions = GUEST_ACTIONS, maxWaits = 40, perSecond = 5, info = () => ({ room: true }),
+} = {}) {
   const held = new Map(); // token -> { res, timer }
   const counts = new Map(); // token -> times of the last `perSecond` accepted messages, oldest first
 
@@ -133,7 +136,7 @@ export function createRoomRoutes(room, { holdMs = 25000, now = Date.now, actions
   }
 
   async function handle(req, res, path, query) {
-    if (path === '/room/info' && req.method === 'GET') { sendJson(res, 200, { room: true }); return true; }
+    if (path === '/room/info' && req.method === 'GET') { sendJson(res, 200, info()); return true; }
     if (path === '/room/wait' && req.method === 'GET') { wait(res, query); return true; }
     if (path.startsWith('/room/') && req.method === 'POST' && actions.has(path.slice(6))) {
       try {

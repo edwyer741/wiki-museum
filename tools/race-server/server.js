@@ -7,6 +7,11 @@
 //   /api/rate?start=…&goal=…          shortest path, routes, difficulty
 //     [&examples=N]                   …and up to 3 different shortest routes
 //   /api/random?level=…[&start=…|&goal=…]
+// On a race night (with a room) the host's room routes too:
+//   GET  /room/info                      → { room: true, host: true, invite }
+//   GET  /room/wait?since=N&token=T      as on the public door
+//   POST /room/host-join|publish|start|remove|enter|finish|giveup|leave
+// Every request must carry Host localhost:<port> or 127.0.0.1:<port>.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname, resolve, sep } from 'node:path';
@@ -14,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { ratePair } from './search.js';
 import { classify } from './difficulty.js';
 import { pickRandom } from './random.js';
+import { GUEST_ACTIONS, createRoomRoutes } from './public-door.js';
 
 const PORT = Number(process.env.PORT) || 8787;
 // Only this PC can reach the server (friends use the online game): no
@@ -39,22 +45,63 @@ function describe(graph, r, startId, goalId, exact = true, examples = 0) {
   };
 }
 
-export function createServer(graph, { distDir = 'dist' } = {}) {
+// The host's messages, on top of the guest ones (but not join: guests join
+// through the public door). Same shape as GUEST_ACTIONS.
+const ok = () => ({ status: 200, body: { ok: true } });
+const PRIVATE_ACTIONS = new Map([
+  ...[...GUEST_ACTIONS].filter(([type]) => type !== 'join'),
+  ['host-join', (room, v, t) => ({ status: 200, body: room.hostJoin(v.name, t) })],
+  ['publish', (room, v) => { room.publish(v.race); return ok(); }],
+  ['start', (room, v, t) => {
+    const r = room.start(t);
+    return r.error ? { status: 400, body: { error: r.error } } : { status: 200, body: { startsAt: r.startsAt } };
+  }],
+  // Refused for the host's own seat and for ids not in the room.
+  ['remove', (room, v) => (room.remove(v.id) ? ok() : { status: 400, body: { error: 'cannot remove' } })],
+]);
+
+// The private door: only this PC's own pages may use it.
+//   - Host must be localhost:<port> or 127.0.0.1:<port> (stops DNS rebinding).
+//   - Room messages must be JSON (other sites can't send that without a CORS
+//     preflight, which is never answered) and any Origin must be this server's.
+const sameHost = (value, port) => {
+  const v = (value ?? '').toLowerCase();
+  return v === `localhost:${port}` || v === `127.0.0.1:${port}`;
+};
+const isJson = (type) => (type ?? '').split(';')[0].trim().toLowerCase() === 'application/json';
+const sameOrigin = (origin, port) => origin === undefined || origin === `http://localhost:${port}` || origin === `http://127.0.0.1:${port}`;
+
+// With a room (a race night), the host's room routes are added under /room/.
+// Without one (npm run race), /room/* is just a missing file, as before.
+export function createServer(graph, { distDir = 'dist', room = null, holdMs = 25000, now = Date.now } = {}) {
   const root = resolve(distDir);
   const json = (res, status, body) => {
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+    // An error may leave a body unread: don't keep the connection for more.
+    if (status >= 400) headers.Connection = 'close';
+    res.writeHead(status, headers);
     res.end(JSON.stringify(body));
   };
+  const routes = room && createRoomRoutes(room, {
+    holdMs, now, actions: PRIVATE_ACTIONS, info: () => ({ room: true, host: true, invite: room.invite }),
+  });
   const find = (res, text) => {
     const id = graph.idOf(text);
     if (id === -1) json(res, 404, { error: `No article called "${text ?? ''}"` });
     return id;
   };
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
+    const port = server.address()?.port;
+    if (!sameHost(req.headers.host, port)) return json(res, 403, { error: 'Forbidden' });
     const url = new URL(req.url, 'http://localhost');
     const q = url.searchParams;
     try {
+      if (routes && url.pathname.startsWith('/room/')) {
+        if (req.method === 'POST' && (!isJson(req.headers['content-type']) || !sameOrigin(req.headers.origin, port)))
+          return json(res, 403, { error: 'Forbidden' });
+        if (await routes.handle(req, res, url.pathname, q)) return;
+      }
       switch (url.pathname) {
         case '/api/info':
           return json(res, 200, { dumpDate: graph.info.dumpDate, articles: graph.n });
@@ -96,6 +143,16 @@ export function createServer(graph, { distDir = 'dist' } = {}) {
       json(res, 500, { error: err.message });
     }
   });
+  if (!routes) return server;
+  // Held waits keep their connections open: answer them first so close() finishes.
+  const closeServer = server.close.bind(server);
+  server.close = (cb) => {
+    routes.close();
+    const r = closeServer(cb);
+    server.closeIdleConnections();
+    return r;
+  };
+  return server;
 }
 
 export function startServer(graph, port = PORT, options = {}) {
