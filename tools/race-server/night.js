@@ -19,9 +19,10 @@ const FALLBACKS = [
 ];
 
 // The first https://<name>.trycloudflare.com in some text. The name must end
-// the host: "x.trycloudflare.com.evil.com" is somebody else's address.
+// the host, and api.trycloudflare.com (cloudflared's own server, named in its
+// error lines) is not an invite: "x.trycloudflare.com.evil.com" is somebody else's address.
 export function findInvite(text) {
-  const m = /https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.trycloudflare\.com(?![a-z0-9.-])/.exec(String(text));
+  const m = /https:\/\/(?!api\.trycloudflare\.com)[a-z0-9-]+(?:\.[a-z0-9-]+)*\.trycloudflare\.com(?![a-z0-9.-])/.exec(String(text));
   return m ? m[0] : null;
 }
 
@@ -32,6 +33,18 @@ export function findCloudflared({ exists = existsSync, path = process.env.PATH ?
     if (exists(file)) return file;
   }
   return FALLBACKS.find((f) => exists(f)) ?? null;
+}
+
+// Opens the tunnel only once both doors really listen: if a port is taken,
+// say so and never start cloudflared (it would publish whatever owns the port).
+export function openWhenListening(servers, startTunnel, fail) {
+  let waiting = servers.length;
+  for (const { server, port } of servers) {
+    server.once('error', (err) => fail(err.code === 'EADDRINUSE'
+      ? `Port ${port} is already in use. Is another race night (or race server) running?`
+      : `Couldn't open port ${port}: ${err.message}`));
+    server.once('listening', () => { if (--waiting === 0) startTunnel(); });
+  }
 }
 
 async function main() {
@@ -57,10 +70,19 @@ async function main() {
   console.log(`Loaded ${graph.n.toLocaleString()} articles in ${Math.round((Date.now() - t) / 1000)} s.`);
 
   const room = createRoom();
-  const privateDoor = createServer(graph, { room }).listen(PRIVATE_PORT, HOST);
-  const publicDoor = createPublicServer(room).listen(PUBLIC_PORT, HOST);
-  privateDoor.once('listening', () => console.log(`Race server ready: http://localhost:${PRIVATE_PORT}`));
+  const privateDoor = createServer(graph, { room });
+  const publicDoor = createPublicServer(room);
+  openWhenListening([
+    { server: privateDoor, port: PRIVATE_PORT },
+    { server: publicDoor, port: PUBLIC_PORT },
+  ], () => {
+    console.log(`Race server ready: http://localhost:${PRIVATE_PORT}`);
+    openTunnel(room, publicDoor);
+  }, (msg) => { console.error(msg); process.exit(1); });
+  privateDoor.listen(PRIVATE_PORT, HOST);
+  publicDoor.listen(PUBLIC_PORT, HOST);
 
+  function openTunnel(room, publicDoor) {
   // No shell: the path and arguments go straight to cloudflared.
   const child = spawn(cloudflared, ['tunnel', '--url', `http://${HOST}:${PUBLIC_PORT}`], {
     shell: false, stdio: ['ignore', 'pipe', 'pipe'],
@@ -87,6 +109,7 @@ async function main() {
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
   process.on('exit', () => child.kill());
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
