@@ -88,3 +88,12 @@ test('long names are cut, not spread', () => {
   assert.match(block('.player-detail'), /text-overflow: ellipsis/);
   assert.match(block('#players'), /max-width/);
 });
+
+test('notices sit in the bottom-right corner, clear of the aim box', () => {
+  const css = readFileSync('src/style.css', 'utf8');
+  const start = css.indexOf('#notices {');
+  const rule = css.slice(start, css.indexOf('}', start));
+  assert.match(rule, /bottom:\s*16px/);
+  assert.match(rule, /right:\s*16px/);
+  assert.doesNotMatch(rule, /\btop:/);
+});

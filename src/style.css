@@ -376,13 +376,13 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Finish and give-up notices, on the right below the players box
-   (which is at most 8 rows tall). */
+/* Finish and give-up notices, bottom-right, clear of the centered aim box.
+   Newest is appended last, so it sits nearest the corner. */
 #notices {
   position: fixed;
   z-index: 20;
   right: 16px;
-  top: 56%;
+  bottom: 16px;
   max-width: min(420px, 40vw);
   pointer-events: none;
 }
