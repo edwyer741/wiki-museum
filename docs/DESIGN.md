@@ -498,6 +498,13 @@ kept reasonable (no request floods).
      race link's route from the start, labeled, online). Race links now
      carry their route scrambled, so the answer isn't readable in the
      address bar; `docs/superpowers/specs/2026-12-05-give-up-design.md`
+   - **Daily race** ✓ (one pair a day for everyone, shown at the top of the
+     setup screen with "Play today's race"; Mon–Tue Easy, Wed–Thu Medium,
+     Fri–Sat Hard, Sun Extreme; online visitors without a race link get it
+     too). The pairs live in `public/daily.json`: run `npm run daily` on the
+     host's PC about once a year (it prints the last date) and push. Days
+     already in the file never change.
+     `docs/superpowers/specs/2026-12-07-daily-race-design.md`
    - **From playtests:**
      - **Toggle sprint** ✓: tap Shift once and keep sprinting while you move;
        stopping ends it.
