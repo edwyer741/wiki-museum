@@ -30,7 +30,7 @@ import { loadDaily, todaysRace } from './daily.js';
 import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
 import { createRoomNight } from './room-night.js';
-import { trackerRows, newNotices, showTracker, showNotice } from './race-tracker.js';
+import { trackerRows, newNotices, showTracker, showNotice, noticesBottom } from './race-tracker.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -117,6 +117,7 @@ startScreen.addEventListener('click', () => {
 });
 player.onLockChange = (locked) => {
   startScreen.classList.toggle('hidden', locked || !winScreen.classList.contains('hidden'));
+  placeNotices();
   // The race clock starts the first time you step into the start museum.
   if (locked && run && !run.finished) beginTimer(run, Date.now());
   sound.setInMuseum(locked); // the room hum: only while you're in the museum
@@ -170,10 +171,21 @@ function showPath() {
 // it moves to just below the HUD. The centered column moves down to stay
 // clear of it either way.
 const GAP = 16;
+const playersBox = document.getElementById('players');
+const noticesBox = document.getElementById('notices');
+const cornerBoxes = document.getElementById('corner-boxes');
+// On the pause screen the notices sit just above the Options and Sound boxes.
+function placeNotices() {
+  noticesBox.style.bottom = noticesBottom({
+    paused: !startScreen.classList.contains('hidden'),
+    cornerTop: cornerBoxes?.getBoundingClientRect().top,
+    viewHeight: innerHeight,
+  });
+}
 function placeTracker() {
+  placeNotices();
   pathText.style.top = `${GAP}px`;
   const hudBox = document.getElementById('hud');
-  const playersBox = document.getElementById('players');
   const mine = pathText.getBoundingClientRect();
   let lowest = 0;
   if (!hudBox.classList.contains('hidden')) {
@@ -589,7 +601,6 @@ function updateHud() {
   // The HUD's size decides where the pause screen's route tracker goes
   // (after a refresh, the HUD fills in only after the tracker was placed).
   // The players' corner shows with the HUD, and only when it has rows.
-  const playersBox = document.getElementById('players');
   playersBox.classList.toggle('hidden', hud.classList.contains('hidden') || !trackerHasRows);
   const shown = !hud.classList.contains('hidden') + (playersBox.classList.contains('hidden') ? 0 : 2);
   if ((changed || shown !== hudWasShown) && !startScreen.classList.contains('hidden')) placeTracker();
@@ -643,7 +654,7 @@ const nightHooks = (client) => ({
     const rows = trackerRows(snapshot, meId);
     trackerHasRows = rows.length > 0;
     showTracker(rows);
-    for (const text of newNotices(prev, snapshot, meId)) showNotice(text);
+    for (const text of newNotices(prev, snapshot, meId)) { showNotice(text); placeNotices(); }
   },
 });
 const JOIN_NOTES = {

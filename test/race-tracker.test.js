@@ -97,3 +97,10 @@ test('notices sit in the bottom-right corner, clear of the aim box', () => {
   assert.match(rule, /right:\s*16px/);
   assert.doesNotMatch(rule, /\btop:/);
 });
+
+test('notices lift above the corner boxes while paused', async () => {
+  const { noticesBottom } = await import('../src/race-tracker.js');
+  assert.equal(noticesBottom({ paused: true, cornerTop: 400, viewHeight: 600 }), '208px');
+  assert.equal(noticesBottom({ paused: false, cornerTop: 400, viewHeight: 600 }), '');
+  assert.equal(noticesBottom({ paused: true, cornerTop: undefined, viewHeight: 600 }), '');
+});

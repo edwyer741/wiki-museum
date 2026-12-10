@@ -74,3 +74,9 @@ export function showNotice(text, { later = (fn, ms) => setTimeout(fn, ms) } = {}
     if (!box.querySelector('.notice')) box.classList.add('hidden');
   }, NOTICE_MS);
 }
+
+// Where #notices sits: on the pause screen it lifts above the Options and
+// Sound boxes ('' means the stylesheet's own bottom).
+export function noticesBottom({ paused, cornerTop, viewHeight }) {
+  return paused && typeof cornerTop === 'number' ? `${viewHeight - cornerTop + 8}px` : '';
+}
