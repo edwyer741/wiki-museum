@@ -78,10 +78,10 @@ export function createRoomClient({
     let since = 0;
     let failures = 0;
     let lost = false;
-    const token = me()?.token;
     while (!stopped) {
       let res;
       let body;
+      const token = me()?.token;
       try {
         res = await fetch(`./room/wait?since=${since}&token=${encodeURIComponent(token)}`, { cache: 'no-store' });
         body = await readJson(res);
@@ -96,6 +96,7 @@ export function createRoomClient({
       failures = 0;
       if (lost) { lost = false; statusFn('ok'); }
       if (res.status === 403) {
+        if (me()?.token !== token) continue; // an old identity's wait; carry on with the current one
         const why = body && body.error === 'removed' ? 'removed' : 'unknown';
         if (why === 'unknown') { identity = null; try { storage.removeItem(ROOM_KEY); } catch { /* ignore */ } }
         statusFn(why);
@@ -114,9 +115,9 @@ export function createRoomClient({
   }
 
   function start() {
+    stopped = false;
     if (running) return;
     running = true;
-    stopped = false;
     loop();
   }
 

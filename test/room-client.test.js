@@ -228,3 +228,59 @@ test('a failed message resolves status 0 and the next still goes', async () => {
   assert.deepEqual(await a, { status: 0, body: null });
   assert.deepEqual(await b, { status: 200, body: { ok: true } });
 });
+
+// A fetch whose answers the test controls: each call waits for resolve(index, item).
+function heldFetch() {
+  const calls = [];
+  const pending = [];
+  const fn = (url, opts = {}) => {
+    calls.push({ url, opts });
+    return new Promise((resolve) => pending.push(resolve));
+  };
+  fn.calls = calls;
+  fn.answer = (i, { status, json }) => pending[i]({ status, ok: status < 300, json: () => Promise.resolve(json) });
+  return fn;
+}
+
+test('join again after stop, while the first wait is still held: waiting carries on', async () => {
+  const fetch = heldFetch();
+  const client = createRoomClient({ fetch, storage: memory(), sleep: fakeSleep(), now: () => 1000 });
+  const got = [];
+  client.onSnapshot((s) => got.push(s.version));
+  const j1 = client.join('Sam');
+  fetch.answer(0, { status: 200, json: { token: 'A', id: 1 } });
+  await j1;
+  await settle(); // wait #1 (index 1) is held
+  client.stop();
+  const j2 = client.join('Sam');
+  await settle();
+  fetch.answer(2, { status: 200, json: { token: 'B', id: 2 } });
+  await j2;
+  fetch.answer(1, { status: 200, json: { version: 3, serverNow: 1000 } });
+  await settle();
+  assert.deepEqual(got, [3]);
+  assert.match(fetch.calls[3].url, /since=3&token=B/);
+  client.stop();
+});
+
+test('a 403 for a token that is no longer current is ignored', async () => {
+  const fetch = heldFetch();
+  const storage = memory();
+  const client = createRoomClient({ fetch, storage, sleep: fakeSleep(), now: () => 1000 });
+  const states = [];
+  client.onStatus((s) => states.push(s));
+  const j1 = client.join('Sam');
+  fetch.answer(0, { status: 200, json: { token: 'A', id: 1 } });
+  await j1;
+  await settle(); // wait for A held at index 1
+  const j2 = client.join('Sam2');
+  await settle();
+  fetch.answer(2, { status: 200, json: { token: 'B', id: 2 } });
+  await j2;
+  fetch.answer(1, { status: 403, json: { error: 'unknown' } });
+  await settle();
+  assert.deepEqual(states, []);
+  assert.deepEqual(JSON.parse(storage.getItem('wm-room')), { token: 'B', id: 2 });
+  assert.match(fetch.calls[3].url, /token=B/);
+  client.stop();
+});
