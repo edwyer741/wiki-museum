@@ -48,7 +48,10 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
   const racing = (p) => p.inRace && p.status === 'racing';
 
   room.join = (name, now) => {
-    if (players.size >= maxPlayers) return { error: 'full' };
+    // The host's seat is reserved, so guests fill at most maxPlayers - 1.
+    let guests = 0;
+    for (const q of players.values()) if (!q.host) guests++;
+    if (guests >= maxPlayers - 1) return { error: 'full' };
     const r = add(name, now, false);
     changed();
     return r;
@@ -82,9 +85,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
   };
 
   room.publish = (r) => {
-    race = r;
-    startsAt = null;
-    for (const p of players.values()) resetProgress(p, false);
+    race = r; // progress and startsAt stay until start()
     changed();
   };
 

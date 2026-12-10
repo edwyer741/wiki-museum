@@ -12,11 +12,28 @@ test('join gives a token and id; snapshot hides tokens', () => {
   assert.equal(snap.players[0].name, 'Sam');
   assert.ok(!JSON.stringify(snap).includes(a.token));
 });
-test('ninth player is refused', () => {
+test('ninth player is refused; the host keeps a seat', () => {
   const room = createRoom();
-  for (let i = 0; i < 8; i++) room.join(`P${i}`, 0);
-  assert.deepEqual(room.join('Nine', 0), { error: 'full' });
+  for (let i = 0; i < 7; i++) room.join(`P${i}`, 0);
+  assert.deepEqual(room.join('Eight', 0), { error: 'full' });
+  assert.equal(room.snapshot(0).players.length, 7);
+  const h = room.hostJoin('Ed', 0);
+  assert.match(h.token, /^[0-9a-f]{32}$/);
   assert.equal(room.snapshot(0).players.length, 8);
+  assert.deepEqual(room.join('Nine', 0), { error: 'full' });
+});
+test('publish during a race leaves progress and startsAt alone', () => {
+  const room = createRoom();
+  const a = room.join('Sam', 0);
+  room.publish(RACE);
+  room.start(0);
+  room.enter(a.token, 'Bird', 2, 4000);
+  room.publish({ ...RACE, goal: 'Fish' });
+  const snap = room.snapshot(4000);
+  assert.equal(snap.startsAt, 3000);
+  assert.equal(snap.players[0].status, 'racing');
+  assert.equal(snap.players[0].article, 'Bird');
+  assert.equal(snap.race.goal, 'Fish');
 });
 test('a removed player is refused everywhere', () => {
   const room = createRoom();
