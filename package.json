@@ -11,6 +11,7 @@
     "linkmap:download": "node tools/linkmap/download.js",
     "linkmap:build": "node --max-old-space-size=20000 tools/linkmap/build.js",
     "race": "vite build && node --max-old-space-size=8000 tools/race-server/server.js",
+    "race-night": "vite build && node --max-old-space-size=8000 tools/race-server/night.js",
     "linkmap:calibrate": "node --max-old-space-size=8000 tools/linkmap/calibrate.js",
     "daily": "node --max-old-space-size=8000 tools/daily/make.js"
   },

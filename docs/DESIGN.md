@@ -533,6 +533,11 @@ kept reasonable (no request floods).
        leaves no button to go back; reloading the page is the way out.
 7. **Multiplayer.** Lobbies and shared races, player names, the players
    tracker and finish notices (see 7).
+   - **Part 1 ✓** (race room and online doors): the host's PC holds the room.
+     A private door (8787, this PC only) and a public door (8788) that
+     answers only room messages and the game's files. `npm run race-night`
+     opens the public door to friends through a Cloudflare quick tunnel and
+     prints the invite link. Both doors listen on 127.0.0.1 only.
 
 ## 10. Open questions
 
@@ -579,3 +584,21 @@ the link, and someone says "go".
 Wikipedia: run `npm run linkmap:download`, then
 `npm run linkmap:build -- --force-links`. To re-measure difficulty after a
 rebuild: `npm run linkmap:calibrate`.
+
+**Race night (friends play online):** install cloudflared once, in
+PowerShell:
+
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+
+Then open a new PowerShell window in the project folder and run:
+
+```powershell
+npm run race-night
+```
+
+Wait for "Invite link: https://….trycloudflare.com" and send that link to
+your friends. Use http://localhost:8787 yourself, as with `npm run race`. The
+link changes each night. If cloudflared stops, friends can no longer connect;
+press Ctrl+C and start again. Ctrl+C also stops the tunnel.
