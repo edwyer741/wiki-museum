@@ -922,7 +922,7 @@ body {
 
 .room-results-list li {
   display: flex;
-  gap: 10px;
+  gap: 1.2em; /* a clear space between the name and a long detail */
   align-items: baseline;
   padding: 3px 0;
   color: #fff4d8;
