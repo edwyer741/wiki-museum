@@ -29,7 +29,7 @@ import { findServer, showSetup, hideSetup, statsLine } from './setup.js';
 import { loadDaily, todaysRace } from './daily.js';
 import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
-import { createRoomNight } from './room-night.js';
+import { createRoomNight, declineRace, declinedRace, clearDeclined } from './room-night.js';
 import { trackerRows, newNotices, showTracker, showNotice, noticesBottom, trackerNote } from './race-tracker.js';
 import { resultRows, showResults, hideResults } from './room-results.js';
 
@@ -227,6 +227,8 @@ leaveRace.addEventListener('click', (e) => {
   }
   openLeaveBox(prompt, {
     onLeave: () => {
+      // A night run: the reload must not step back into this race.
+      if (run?.room) declineRace(sessionStorage, run.room);
       saver.leave();
       reloadKeepingSound(() => location.reload());
     },
@@ -668,6 +670,7 @@ function nightHooks(client, { friend = false } = {}) {
     nightRace = { client, meId: client.me()?.id, run: r, friend, snapshot: latest };
   };
   const begin = (race, startedAt, startsAt) => {
+    clearDeclined(sessionStorage);
     bind(null);
     startRace(race, startedAt);
     run.room = startsAt;
@@ -678,8 +681,11 @@ function nightHooks(client, { friend = false } = {}) {
     // A page opened while its race runs (a refresh, or the invite link
     // opened again): the saved run if it is this race's, else a fresh start
     // for anyone still counted in it.
+    // Not the race this tab just left through "Back to race setup".
     onResume: (race, startedAt, startsAt, me) => {
+      if (declinedRace(sessionStorage, startsAt)) return false;
       if (nightSaved?.run.room === startsAt) {
+        clearDeclined(sessionStorage);
         hideSetup();
         run = nightSaved.run;
         bind(run);

@@ -571,7 +571,9 @@ kept reasonable (no request floods).
      room's start time), so a refresh mid-race goes through the room check
      first and steps back into the same article, still reporting; reopening
      the invite link mid-race starts again at the start museum with the
-     race clock still running. Someone who joins after Start waits for the
+     race clock still running. Leaving through "Back to race setup" keeps
+     you out of that race (noted in this tab as `wm-room-declined`, its
+     start time) until the next one. Someone who joins after Start waits for the
      next race. While racing, a lost connection shows a line at the top of
      the players' corner until it comes back. Without a room, a saved run
      restores as before, and solo play shows no results.

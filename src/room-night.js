@@ -116,3 +116,23 @@ export function createRoomNight({
     },
   };
 }
+
+// "Back to race setup" → Leave mid-race reloads the page, and its first
+// snapshot still counts me in the race. The race left is noted (its
+// startsAt, in this tab's sessionStorage) so the reload doesn't step back
+// in; a later race has a different startsAt. Storage errors count as
+// nothing noted.
+const DECLINED = 'wm-room-declined';
+
+export function declineRace(storage, startsAt) {
+  try { storage.setItem(DECLINED, String(startsAt)); } catch { /* not noted */ }
+}
+
+export function declinedRace(storage, startsAt) {
+  if (startsAt === null || startsAt === undefined) return false;
+  try { return storage.getItem(DECLINED) === String(startsAt); } catch { return false; }
+}
+
+export function clearDeclined(storage) {
+  try { storage.removeItem(DECLINED); } catch { /* nothing to clear */ }
+}

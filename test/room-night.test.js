@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoomNight } from '../src/room-night.js';
+import { createRoomNight, declineRace, declinedRace, clearDeclined } from '../src/room-night.js';
 import { ROOM_TEXT } from '../src/room-view.js';
 import { newNotices } from '../src/race-tracker.js';
 
@@ -346,4 +346,41 @@ test('a page already waiting gets a late Start: the race, not a resume', () => {
   assert.equal(t.races[0].startedAt, 18_000);
   assert.equal(t.races[0].startsAt, 18_000);
   assert.equal(t.night.racing(), true);
+});
+
+// "Back to race setup" → Leave mid-race: the reloaded page must not step
+// back into the race it just left.
+function fakeStorage() {
+  const m = new Map();
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k),
+    map: m,
+  };
+}
+
+test('a declined race is declined for its startsAt only', () => {
+  const s = fakeStorage();
+  assert.equal(declinedRace(s, 5000), false);
+  declineRace(s, 5000);
+  assert.equal(s.map.get('wm-room-declined'), '5000');
+  assert.equal(declinedRace(s, 5000), true);
+  assert.equal(declinedRace(s, 9000), false); // a newer race
+  assert.equal(declinedRace(s, null), false);
+});
+
+test('clearing the declined race lets it be joined again', () => {
+  const s = fakeStorage();
+  declineRace(s, 5000);
+  clearDeclined(s);
+  assert.equal(declinedRace(s, 5000), false);
+  assert.equal(s.map.has('wm-room-declined'), false);
+});
+
+test('the declined helpers survive a storage that throws', () => {
+  const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  declineRace(bad, 1);
+  clearDeclined(bad);
+  assert.equal(declinedRace(bad, 1), false);
 });
