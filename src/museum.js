@@ -36,7 +36,8 @@
 // room, each paragraph's display block a pillar down the middle, its doors
 // in bays along the walls (see buildPillaredHall). A one-paragraph
 // subsection is a small square "cabinet" room (see buildCabinet). Other layouts only need
-// their own planning (see planAisles) and building functions.
+// their own planning (see planAisles) and building functions. A data table
+// is an aisle of its own, one door per row (see aisle-groups.js).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -52,6 +53,7 @@ import {
 } from './labels.js';
 import { sectionSummary, aisleCountLine } from './signs.js';
 import { hangPictures } from './hang-pictures.js';
+import { groupBlocks } from './aisle-groups.js';
 
 const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
@@ -429,18 +431,7 @@ function layoutReadingRoom(room) {
 // in a "(cont.)" aisle when too long. pool: all the article's pictures.
 // borrowed: main pictures of linked articles (see hang-pictures.js).
 export function planAisles(section, pool = [], borrowed = []) {
-  const groups = [];
-  let group = { name: section.title, blocks: [] };
-  for (const block of section.blocks) {
-    if (block.type === 'heading') {
-      if (group.blocks.length) groups.push(group);
-      group = { name: block.text, blocks: [] };
-    } else {
-      group.blocks.push(block);
-    }
-  }
-  if (group.blocks.length) groups.push(group);
-
+  const groups = groupBlocks(section);
   const aisles = [];
   const rooms = [];
   for (const g of groups) {

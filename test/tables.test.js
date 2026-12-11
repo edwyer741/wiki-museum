@@ -83,3 +83,14 @@ test('nothing linkable still makes a block', () => {
 test('a table of only header rows gives no block', () => {
   assert.equal(tableBlock(table(row(th('A'), th('B'))), new Set(), linkTarget), null);
 });
+
+test('parseArticle keeps a wikitable as a table block', () => {
+  const html = '<div class="mw-parser-output"><p>Intro <a href="/wiki/Tea">tea</a></p>'
+    + `<div><table class="wikitable"><tr><td>${link('Michael Phelps', 'MP')}</td></tr></table></div>`
+    + `<table class="clade"><tr><td>${link('Squid', 's')}</td></tr></table></div>`;
+  const blocks = parseArticle('Main', html).sections[0].blocks;
+  assert.equal(blocks.length, 2);
+  assert.deepEqual(blocks[0].links, ['Tea']);
+  assert.equal(blocks[1].table, true);
+  assert.deepEqual(blocks[1].links, ['Michael Phelps']);
+});

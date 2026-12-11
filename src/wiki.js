@@ -7,6 +7,11 @@
 //   - segments: the text split into plain parts and link parts (for reading)
 //   - links: titles of main articles this block links to (these become doors)
 //   - clusters: the same links, grouped when they're right next to each other
+//
+// A data table is one block too, with table: true and its caption (see
+// tables.js): one line per row, at most one door per row.
+
+import { tableBlock } from './tables.js';
 
 const API = 'https://en.wikipedia.org/w/api.php';
 
@@ -484,7 +489,12 @@ export function parseArticle(title, html) {
       }
       return;
     }
-    if (el.matches('figure, .gallery, .gallerybox, .tmulti')) {
+    if (el.matches('table.wikitable')) {
+      // A data table: one door per row (see tables.js). Pictures waiting
+      // for a paragraph keep waiting for the next one.
+      const block = tableBlock(el, current.seen, linkTarget);
+      if (block) current.blocks.push(block);
+    } else if (el.matches('figure, .gallery, .gallerybox, .tmulti')) {
       const found = [];
       takeImages(el, found);
       addImages(found);
