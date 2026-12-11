@@ -334,6 +334,21 @@ How it works now:
   frame. The frame shows right away; the picture loads when you're near.
 - Captions: the figure's caption, else the image's description, else its
   file name (placeholder descriptions like "See adjacent text." are skipped).
+- **Borrowed pictures.** Some articles have fewer pictures than paragraphs
+  (a small village, a minor person), which would leave bare walls.
+  - *When:* the article has fewer distinct free pictures of its own (Commons
+    only, counted after the free-picture filter) than text blocks.
+  - *From where:* the main picture of other articles' doors, up to 50 doors,
+    taken round-robin by wing so every wing is represented.
+  - *Where they hang:* near their own door. Never on text spots, the hallway's
+    first spot or the centerpiece. They come after the article's own pictures
+    and before any repeats.
+  - *Credit:* aiming shows the kicker "Borrowed image". E shows "Borrowed
+    image" with the section, the caption "From the article X, through a door
+    in this museum.", and the usual artist, license and Wikimedia Commons line.
+  - *Time limit:* all borrowing work shares one 0.8 s limit. If it runs out or
+    fails, nothing is borrowed and the article's own pictures are unaffected.
+  - *Races:* race nights borrow too, the same way as solo play.
 - Only images on **Wikimedia Commons** are used (Commons only accepts free
   files), so non-free images like logos used under fair use are left out.
 

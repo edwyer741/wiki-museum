@@ -86,7 +86,8 @@ export class Reader {
       const more = (info.lines?.length ?? 0) > 1 ? ' · [E] see the list' : '';
       this.boxAction.textContent = `${info.hover ?? ''}${more}`;
     } else if (info.kind === 'image') {
-      this.boxKicker.textContent = 'Image';
+      // A borrowed picture comes from another article, so say so.
+      this.boxKicker.textContent = info.image?.from ? 'Borrowed image' : 'Image';
       this.boxTitle.textContent = shorten(info.title);
       this.boxAction.textContent = '[E] view full image';
     } else {
@@ -117,7 +118,7 @@ export class Reader {
       this.foot.textContent = '[E] close';
       this.addLines(info.lines ?? []);
     } else if (info.kind === 'image') {
-      this.kicker.textContent = `Image · ${info.section}`;
+      this.kicker.textContent = `${info.image?.from ? 'Borrowed image' : 'Image'} · ${info.section}`;
       this.heading.textContent = '';
       this.body.append(this.imageView(info.image));
       this.foot.textContent = '[E] close';
@@ -168,7 +169,11 @@ export class Reader {
     img.src = image.large;
     img.alt = image.caption;
     const caption = document.createElement('figcaption');
-    caption.textContent = image.caption;
+    // A borrowed picture's own caption is just its article's name, so
+    // explain where it came from instead.
+    caption.textContent = image.from
+      ? `From the article ${image.from}, through a door in this museum.`
+      : image.caption;
     const credit = document.createElement('div');
     credit.className = 'reader-credit';
     const source = document.createElement('a');

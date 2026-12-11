@@ -69,3 +69,24 @@ test('opening and closing report once', () => {
   reader.close();
   assert.equal(closed, 1);
 });
+
+const picture = { file: 'File:Octopus.jpg', src: 's', large: 'l', caption: 'Octopus', aspect: 1.5, credit: { artist: 'Ann', license: 'CC BY 4.0' } };
+test('aiming at a borrowed image says it is borrowed', () => {
+  reader.showTarget({ kind: 'image', title: 'Octopus', image: { ...picture, from: 'Octopus' } });
+  assert.equal(text('.target-kicker'), 'Borrowed image');
+  assert.equal(text('.target-title'), 'Octopus');
+});
+test('E on a borrowed image names the article it came from and keeps the credit', () => {
+  reader.open({ kind: 'image', title: 'Octopus', section: 'Introduction', image: { ...picture, from: 'Octopus' } });
+  assert.equal(text('.reader-kicker'), 'Borrowed image · Introduction');
+  assert.equal(text('.reader-image figcaption'), 'From the article Octopus, through a door in this museum.');
+  assert.equal(text('.reader-credit'), 'Ann · CC BY 4.0 · via Wikimedia Commons');
+});
+test('a normal image keeps its own kicker and caption', () => {
+  const image = { ...picture, caption: 'An octopus at rest' };
+  reader.showTarget({ kind: 'image', title: image.caption, image });
+  assert.equal(text('.target-kicker'), 'Image');
+  reader.open({ kind: 'image', title: image.caption, section: 'Introduction', image });
+  assert.equal(text('.reader-kicker'), 'Image · Introduction');
+  assert.equal(text('.reader-image figcaption'), 'An octopus at rest');
+});
