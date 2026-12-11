@@ -932,6 +932,12 @@ body {
   color: #f0d080;
 }
 
+#room-results .results-note {
+  font-size: 14px;
+  color: #f0d080;
+  margin-bottom: 6px;
+}
+
 #players .tracker-note {
   font-size: 14px;
   color: #f0d080;

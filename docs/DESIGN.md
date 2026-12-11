@@ -567,15 +567,18 @@ kept reasonable (no request floods).
      list keeps updating. A friend's "New race" reads "Back to the waiting
      room"; the host's stays "New race". When the host presses Start for
      the next race, a friend still on the win screen (or exploring after
-     "Keep exploring") reloads into its 3-2-1. A run remembers which race it belongs to (`run.room`, the
-     room's start time), so a refresh mid-race goes through the room check
+     "Keep exploring") reloads into its 3-2-1. A run remembers which race
+     it belongs to (`run.room`, the room's start time), so a refresh
+     mid-race goes through the room check
      first and steps back into the same article, still reporting; reopening
      the invite link mid-race starts again at the start museum with the
      race clock still running. Leaving through "Back to race setup" keeps
      you out of that race (noted in this tab as `wm-room-declined`, its
-     start time) until the next one. Someone who joins after Start waits for the
-     next race. While racing, a lost connection shows a line at the top of
-     the players' corner until it comes back. Without a room, a saved run
+     start time) until the next one. Someone who joins after Start waits
+     for the next race. While racing, a lost connection shows a line at
+     the top of the players' corner until it comes back; on the win screen
+     (where the corner is hidden) the same line shows at the top of the
+     results. Without a room, a saved run
      restores as before, and solo play shows no results.
      - **To test on this PC:** run `npm run race-local`; host at
        `http://localhost:8787`, a friend at `http://127.0.0.1:8788` in a

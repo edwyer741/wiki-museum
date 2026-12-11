@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 
 const { document } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { resultRows, showResults, hideResults } = await import('../src/room-results.js');
+const { resultRows, showResults, hideResults, resultsNote } = await import('../src/room-results.js');
 
 const P = (id, name, extra = {}) => ({ id, name, host: false, inRace: true, status: 'racing', article: null, trips: 0, time: null, ...extra });
 const snap = (players) => ({ race: { start: 'Tea', goal: 'Coffee' }, players });
@@ -49,4 +49,32 @@ test('results: names stay text', () => {
   assert.equal(box.querySelectorAll('li > span').length, 3);
   hideResults();
   assert.equal(box.classList.contains('hidden'), true);
+});
+
+// The players corner is hidden on the win screen, so a lost connection is
+// said at the top of the results instead.
+const notes = () => document.querySelectorAll('#room-results .results-note');
+
+test('results note: shows at the top, survives showResults, null removes it', () => {
+  resultsNote('Lost the connection to the host.');
+  assert.equal(notes().length, 1);
+  const box = document.getElementById('room-results');
+  assert.equal(box.firstElementChild.className, 'results-note');
+  assert.equal(notes()[0].textContent, 'Lost the connection to the host.');
+  showResults([{ place: '1.', name: 'Ann', detail: '1:00 · 1 trip' }]);
+  assert.equal(notes().length, 1);
+  resultsNote('Again.');
+  assert.equal(notes().length, 1); // a single line, replaced
+  assert.equal(notes()[0].textContent, 'Again.');
+  resultsNote(null);
+  assert.equal(notes().length, 0);
+  resultsNote(null); // nothing to remove: fine
+  assert.equal(notes().length, 0);
+});
+
+test('results note: HTML-looking text stays text', () => {
+  resultsNote('<img src=x onerror=alert(1)>');
+  assert.equal(notes()[0].textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(document.querySelector('#room-results img'), null);
+  resultsNote(null);
 });

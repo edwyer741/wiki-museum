@@ -63,3 +63,21 @@ export function showResults(rows) {
 export function hideResults() {
   el().classList.add('hidden');
 }
+
+// One line at the top of the results (the players corner is hidden on the
+// win screen), e.g. when the connection to the host is lost. null removes
+// it. showResults only redraws the list, so the line stays.
+export function resultsNote(text) {
+  const box = el();
+  let note = box.querySelector('.results-note');
+  if (text === null || text === undefined) {
+    note?.remove();
+    return;
+  }
+  if (!note) {
+    note = document.createElement('div');
+    note.className = 'results-note';
+    box.prepend(note);
+  }
+  note.textContent = text;
+}

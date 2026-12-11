@@ -31,7 +31,7 @@ import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
 import { createRoomNight, declineRace, declinedRace, clearDeclined } from './room-night.js';
 import { trackerRows, newNotices, showTracker, showNotice, noticesBottom, trackerNote } from './race-tracker.js';
-import { resultRows, showResults, hideResults } from './room-results.js';
+import { resultRows, showResults, hideResults, resultsNote } from './room-results.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -724,11 +724,14 @@ function nightHooks(client, { friend = false } = {}) {
       showTracker(rows);
       for (const text of newNotices(prev, snapshot, meId)) { showNotice(text); placeNotices(); }
     },
+    // Said in the corner and, as the corner is hidden on the win screen,
+    // at the top of the results too.
     onRaceStatus: (s) => {
-      if (s === 'lost') setTrackerNote(roomView.ROOM_TEXT.lost);
-      else if (s === 'ok') setTrackerNote(null);
+      if (s === 'lost') { setTrackerNote(roomView.ROOM_TEXT.lost); resultsNote(roomView.ROOM_TEXT.lost); }
+      else if (s === 'ok') { setTrackerNote(null); resultsNote(null); }
       else if (s === 'removed') {
         setTrackerNote(roomView.ROOM_TEXT.removed);
+        resultsNote(roomView.ROOM_TEXT.removed);
         nightRace = null; // nothing more is reported
       }
     },
