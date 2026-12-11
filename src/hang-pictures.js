@@ -91,12 +91,16 @@ export function hangPictures(rooms, pool, borrowed = []) {
   const reserve = Math.min(pool.filter((image) => used(image).count === 0).length, freeSpots());
 
   // 3. Borrowed pictures near their doors, in room order.
-  const doorRoom = (image) => rooms.findIndex((r) => r.clusters.flat().includes(image.from));
-  const fromHere = borrowed.filter((image) => doorRoom(image) >= 0);
+  // roomOf: each door's title -> the first room it's in (worked out once).
+  const roomOf = new Map();
+  rooms.forEach((room, i) => {
+    for (const door of room.clusters.flat()) if (!roomOf.has(door)) roomOf.set(door, i);
+  });
+  const fromHere = borrowed.filter((image) => roomOf.has(image.from));
   rooms.forEach((room, i) => {
     for (const image of fromHere) {
       if (freeSpots() <= reserve) return;
-      if (doorRoom(image) === i && used(image).count === 0) hangNear(i, image);
+      if (roomOf.get(image.from) === i && used(image).count === 0) hangNear(i, image);
     }
   });
 
