@@ -78,3 +78,16 @@ test('copy', () => {
   assert.equal(BONUS_TEXT.reached(null), 'Bonus goal reached!');
   assert.equal(BONUS_TEXT.everyoneDone, "Everyone's finished. Press Esc for the results.");
 });
+
+test('pick: a title in `avoid` is never picked two doors away', async () => {
+  const { getArticle } = store(art('B', ['A', 'Back', 'D']));
+  const a = art('A', ['B']);
+  for (const r of [() => 0, () => 0.99]) {
+    assert.equal(await pickBonusGoal(a, { getArticle, random: r, avoid: ['Back'] }), 'D');
+  }
+});
+
+test('pick: a title in `avoid` is never the fallback (every door avoided gives null)', async () => {
+  const { getArticle } = store(art('Back', ['A']));
+  assert.equal(await pickBonusGoal(art('A', ['Back']), { getArticle, random, avoid: ['Back'] }), null);
+});

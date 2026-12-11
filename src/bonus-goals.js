@@ -36,10 +36,13 @@ function shuffle(list, random) {
 
 const pickOne = (list, random) => list[Math.floor(random() * list.length)];
 
-export async function pickBonusGoal(article, { getArticle, random = Math.random, tries = 3 }) {
+// `avoid`: titles never to pick, such as the room behind your back door,
+// which you can see from where you stand.
+export async function pickBonusGoal(article, { getArticle, random = Math.random, tries = 3, avoid = [] }) {
   const aDoors = doorTitles(article);
   if (aDoors.length === 0) return null;
   const aSet = new Set(aDoors);
+  const avoidSet = new Set(avoid);
   for (const doorName of shuffle(aDoors, random).slice(0, tries)) {
     let b;
     try {
@@ -48,9 +51,10 @@ export async function pickBonusGoal(article, { getArticle, random = Math.random,
       continue; // a door that fails to load just costs a try
     }
     const fresh = doorTitles(b).filter(
-      (t) => t !== article.title && t !== doorName && t !== b.title && !aSet.has(t),
+      (t) => t !== article.title && t !== doorName && t !== b.title && !aSet.has(t) && !avoidSet.has(t),
     );
     if (fresh.length) return pickOne(fresh, random);
   }
-  return pickOne(aDoors, random);
+  const fallback = aDoors.filter((t) => !avoidSet.has(t));
+  return fallback.length ? pickOne(fallback, random) : null;
 }

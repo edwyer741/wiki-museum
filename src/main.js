@@ -122,8 +122,10 @@ async function pickFrom(article) {
   mine.picking = true;
   mine.goal = null;
   let goal = null;
+  // Never the room behind your back door: you can see it from here.
+  const back = path.at(-2)?.title;
   try {
-    goal = await pickBonusGoal(await article, { getArticle });
+    goal = await pickBonusGoal(await article, { getArticle, avoid: back ? [back] : [] });
   } catch {
     goal = null; // no goal: the next article entered tries again
   }
