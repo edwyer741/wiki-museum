@@ -22,3 +22,15 @@ test('about hatnote', () => {
   assert.deepEqual(extractLinks('{{About|the drink|the plant|Camellia sinensis|other uses|Tea (disambiguation)}}', 'Tea'), ['Camellia sinensis', 'Tea (disambiguation)']);
 });
 test('for and distinguish hatnotes', () => assert.deepEqual(extractLinks('{{For|the band|Tea (band)}}\n{{Distinguish|Tee|Té}}'), ['Tea (band)', 'Tee', 'Té']));
+
+test('wikitable: first link per row', () => assert.deepEqual(extractLinks('{| class="wikitable sortable"\n! No. !! Athlete !! Nation\n|-\n! 1\n| [[Michael Phelps]] || [[United States]] || [[Swimming]]\n|-\n! 2\n| [[Katie Ledecky]] || [[United States]]\n|}'), ['Michael Phelps', 'Katie Ledecky']));
+test('wikitable: header-only rows give no link', () => assert.deepEqual(extractLinks('{| class="wikitable"\n! [[Gold medal]] !! Name\n|-\n| [[Tea]]\n|}'), ['Tea']));
+test('wikitable: sortname (nolink is plain text, so the next link is first)', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n| {{sortname|Michael|Phelps}} || {{flagIOC|USA}}\n|-\n| {{sortname|Ian|Thorpe|Ian Thorpe (swimmer)}}\n|-\n| {{sortname|A|B|nolink=1}} || [[Japan]]\n|}'), ['Michael Phelps', 'Ian Thorpe (swimmer)', 'Japan']));
+test('sortname in a paragraph', () => assert.deepEqual(extractLinks('Won by {{sortname|Mark|Spitz}}.'), ['Mark Spitz']));
+test('wikitable: red or unknown first link still blocks', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n| [[Nobody Yet]] || [[Japan]]\n|}'), ['Nobody Yet']));
+test('wikitable: file before the name', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n| [[File:Flag.svg|20px]] [[Tea]]\n|}'), ['Tea']));
+test('wikitable: cell attributes and wrappers', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n| style="text-align:left" | {{nowrap|[[Green tea]]}}\n|}'), ['Green tea']));
+test('wikitable: nested tables ignored', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n|\n{|\n| [[Inner]]\n|}\n[[Outer]]\n|}'), ['Outer']));
+test('wikitable: rows without a leading |- and a caption', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|+ Champions of [[Tea]]\n| [[Oolong]]\n|-\n| [[Sencha]]\n|}'), ['Oolong', 'Sencha']));
+test('clade tables still skipped', () => assert.deepEqual(extractLinks('{| class="clade"\n| [[Squid]]\n|}'), []));
+test('sortname with dab= links the disambiguated article', () => assert.deepEqual(extractLinks('By {{sortname|Takashi|Ono|dab=gymnast}}.'), ['Takashi Ono (gymnast)']));

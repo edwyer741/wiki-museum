@@ -1,8 +1,9 @@
 // Pulls an article's door links out of its wikitext (the source text editors
 // type), following the same rules as src/wiki.js uses on the finished page:
 // links in paragraphs, lists, quotes and "Main article" lines become doors;
-// infoboxes, navigation boxes, tables, pictures, references and the
-// reference sections at the end don't.
+// each row of a data table ("wikitable") gives one door, its first link (see
+// src/tables.js); infoboxes, navigation boxes, other tables, pictures,
+// references and the reference sections at the end don't.
 
 // Same list as src/wiki.js (copied: that file needs a browser to run).
 const NAMESPACES = new Set([
@@ -168,12 +169,47 @@ function splitArgs(inner) {
   return parts;
 }
 
+// A data table: Wikipedia's "wikitable" class on the opening "{|" line.
+const WIKITABLE = /class\s*=\s*"[^"]*\bwikitable\b/;
+
+// Each row of a data table gives at most one door: its first link, the same
+// rule as src/tables.js. Rows with only header cells give none, a first link
+// that isn't a usable article still blocks its row (never a later link), and
+// tables nested in a cell are ignored.
+function scanTable(table, emit, pageTitle) {
+  const lines = table.split('\n').slice(1); // drop the "{|" line
+  let body = lines.join('\n');
+  // Nested tables: cut out whole.
+  for (let i = body.search(/(^|\n)\{\|/); i !== -1; i = body.search(/(^|\n)\{\|/)) {
+    const start = body[i] === '\n' ? i + 1 : i;
+    body = body.slice(0, start) + body.slice(tableEnd(body, start));
+  }
+  const rows = [[]];
+  for (const line of body.split('\n')) {
+    const t = line.trimStart();
+    if (t.startsWith('|-')) rows.push([]);
+    else if (t.startsWith('|}') || t.startsWith('|+')) continue; // the end, a caption
+    else rows.at(-1).push(line);
+  }
+  for (const row of rows) {
+    if (!row.some((l) => l.trimStart().startsWith('|'))) continue; // header row
+    let first = null;
+    scan(row.join('\n'), (raw) => {
+      if (first === null && normalizeTitle(raw)) first = raw;
+    }, pageTitle);
+    if (first !== null) emit(first);
+  }
+}
+
 function scan(text, emit, pageTitle) {
   let i = 0;
   while (i < text.length) {
     const atLineStart = i === 0 || text[i - 1] === '\n';
     if (text.startsWith('{|', i) && atLineStart) {
-      i = tableEnd(text, i);
+      const end = tableEnd(text, i);
+      const table = text.slice(i, end);
+      if (WIKITABLE.test(table.split('\n', 1)[0])) scanTable(table, emit, pageTitle);
+      i = end;
     } else if (text.startsWith('{{', i)) {
       const end = templateEnd(text, i);
       const inner = text.slice(i + 2, end - 2);
@@ -182,7 +218,15 @@ function scan(text, emit, pageTitle) {
       const lower = name.toLowerCase();
       const unnamed = args.slice(1).filter((a) => !/^\s*[\w ]+\s*=/.test(a)).map((a) => a.trim());
       const top = topHatnote(lower, unnamed, pageTitle);
-      if (HATNOTES.has(lower)) {
+      if (lower === 'sortname') {
+        // {{sortname|First|Last}} links "First Last", or its third argument;
+        // dab=x makes it "First Last (x)".
+        const nolink = args.slice(1).some((a) => /^\s*nolink\s*=/.test(a));
+        const dab = args.slice(1).map((a) => /^\s*dab\s*=(.*)$/s.exec(a)?.[1].trim()).find(Boolean);
+        const name = `${unnamed[0] ?? ''} ${unnamed[1] ?? ''}`.trim();
+        const target = unnamed[2] || (dab ? `${name} (${dab})` : name);
+        if (!nolink && target) emit(target);
+      } else if (HATNOTES.has(lower)) {
         for (const a of unnamed) if (a) emit(a);
       } else if (top) {
         for (const a of top) if (a) emit(a);
