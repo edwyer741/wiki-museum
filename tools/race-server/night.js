@@ -75,6 +75,14 @@ export function openWhenListening(servers, startTunnel, fail) {
 // --local: only this PC's own door, no tunnel to the internet (for testing).
 export const wantsTunnel = (argv) => !argv.includes('--local');
 
+export function startLeftTicker(room, {
+  every = 5000, now = Date.now, setInterval = globalThis.setInterval, clearInterval = globalThis.clearInterval,
+} = {}) {
+  const handle = setInterval(() => room.tick(now()), every);
+  if (typeof handle?.unref === 'function') handle.unref();
+  return () => clearInterval(handle);
+}
+
 async function main() {
   const tunnel = wantsTunnel(process.argv);
   const config = tunnel ? cloudflaredConfigFound() : null;
@@ -106,6 +114,7 @@ async function main() {
   console.log(`Loaded ${graph.n.toLocaleString()} articles in ${Math.round((Date.now() - t) / 1000)} s.`);
 
   const room = createRoom();
+  startLeftTicker(room);
   const privateDoor = createServer(graph, { room });
   const publicDoor = createPublicServer(room);
   openWhenListening([

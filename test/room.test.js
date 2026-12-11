@@ -157,3 +157,35 @@ test('leave removes the player; token is then unknown', () => {
   assert.equal(room.snapshot(0).players.length, 0);
   assert.deepEqual(room.seen(a.token, 1), { error: 'unknown' });
 });
+
+test('tick announces a player becoming left, and coming back', () => {
+  const room = createRoom({ leftAfterMs: 60000 });
+  const host = room.hostJoin('Ed', 0);
+  const sam = room.join('Sam', 0);
+  room.publish(RACE);
+  room.start(0);
+  room.seen(host.token, 61000);
+  const v = room.version;
+  room.tick(61000);
+  assert.equal(room.version, v + 1);
+  assert.equal(room.snapshot(61000).players.find((p) => p.name === 'Sam').status, 'left');
+  room.tick(62000);
+  assert.equal(room.version, v + 1);
+  room.seen(sam.token, 63000);
+  room.tick(63000);
+  assert.equal(room.version, v + 2);
+  assert.equal(room.snapshot(63000).players.find((p) => p.name === 'Sam').status, 'racing');
+});
+test('tick ignores players who finished or are waiting', () => {
+  const room = createRoom({ leftAfterMs: 60000 });
+  const host = room.hostJoin('Ed', 0);
+  const sam = room.join('Sam', 0);
+  room.publish(RACE);
+  room.start(0);
+  room.join('Waiting', 0); // joined after the start: not in the race
+  room.finish(sam.token, 1, 5000);
+  room.seen(host.token, 120000);
+  const v = room.version;
+  room.tick(120000);
+  assert.equal(room.version, v);
+});

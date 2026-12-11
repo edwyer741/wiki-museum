@@ -47,6 +47,8 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
   }
 
   const racing = (p) => p.inRace && p.status === 'racing';
+  const isLeft = (p, now) => racing(p) && now - p.lastSeen > leftAfterMs;
+  let leftIds = new Set(); // ids shown as 'left' at the last tick
 
   room.join = (name, now) => {
     // The host's seat is reserved, so guests fill at most maxPlayers - 1.
@@ -160,6 +162,15 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     listeners.push(fn);
   };
 
+  // Announces a change when the set of 'left' players differs from the last tick's set.
+  room.tick = (now) => {
+    const ids = new Set();
+    for (const p of players.values()) if (isLeft(p, now)) ids.add(p.id);
+    const same = ids.size === leftIds.size && [...ids].every((id) => leftIds.has(id));
+    leftIds = ids;
+    if (!same) changed();
+  };
+
   room.snapshot = (now) => ({
     version,
     serverNow: now,
@@ -170,7 +181,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
       name: p.name,
       host: p.host,
       inRace: p.inRace,
-      status: racing(p) && now - p.lastSeen > leftAfterMs ? 'left' : p.status,
+      status: isLeft(p, now) ? 'left' : p.status,
       article: p.article,
       trips: p.trips,
       time: p.time,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { findInvite, findCloudflared, openWhenListening, wantsTunnel } from '../tools/race-server/night.js';
+import { findInvite, findCloudflared, openWhenListening, wantsTunnel, startLeftTicker } from '../tools/race-server/night.js';
 
 test('findInvite', () => {
   assert.equal(findInvite('INF |  https://sweet-cat-alpha.trycloudflare.com  |'), 'https://sweet-cat-alpha.trycloudflare.com');
@@ -84,4 +84,24 @@ test('cloudflared settings in any of its folders stop a race night', async () =>
   assert.equal(cloudflaredConfigFound({ exists: (p) => p === `${home}/.cloudflare-warp/config.yaml`, home }), `${home}/.cloudflare-warp/config.yaml`);
   assert.equal(cloudflaredConfigFound({ exists: (p) => p === `${home}/cloudflare-warp/config.yml`, home }), `${home}/cloudflare-warp/config.yml`);
   assert.equal(cloudflaredConfigFound({ exists: (p) => p === `${home}/.cloudflared/config.yaml`, home }), `${home}/.cloudflared/config.yaml`);
+});
+
+test('the left ticker ticks and stops', () => {
+  const calls = [];
+  const ticks = [];
+  const cleared = [];
+  const handle = { unrefd: false, unref() { this.unrefd = true; } };
+  const room = { tick: (t) => ticks.push(t) };
+  const stop = startLeftTicker(room, {
+    now: () => 1234,
+    setInterval: (fn, ms) => { calls.push({ fn, ms }); return handle; },
+    clearInterval: (h) => cleared.push(h),
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].ms, 5000);
+  assert.equal(handle.unrefd, true);
+  calls[0].fn();
+  assert.deepEqual(ticks, [1234]);
+  stop();
+  assert.deepEqual(cleared, [handle]);
 });
