@@ -53,6 +53,50 @@ export async function currentTitle(title) {
   }
 }
 
+// Decides whether an article is short of pictures. It counts the different
+// picture files on the page and compares them with the number of paragraphs
+// (text blocks). Fewer pictures than paragraphs (times the factor) means
+// the walls would look bare, so we should borrow pictures from other pages.
+export function needsBorrowing(article, factor = 1) {
+  const blocks = article.sections.flatMap((s) => s.blocks);
+  const files = new Set(blocks.flatMap((b) => (b.images ?? []).map((i) => i.file)));
+  const textCount = blocks.filter((b) => b.type === 'text').length;
+  return files.size < factor * textCount;
+}
+
+// Lists the pages we could borrow pictures from (the "doors"), in reading
+// order, without repeats and never the article itself. If there are more
+// than the limit, we take turns between sections (first link of each
+// section, then the second of each, and so on) so every part of the
+// article gets a fair share.
+export function borrowCandidates(article, limit = 50) {
+  const seen = new Set([article.title]);
+  const perSection = article.sections.map((section) => {
+    const titles = [];
+    for (const block of section.blocks) {
+      if (block.type !== 'text') continue;
+      for (const link of block.links ?? []) {
+        if (seen.has(link)) continue;
+        seen.add(link);
+        titles.push(link);
+      }
+    }
+    return titles;
+  });
+  const result = [];
+  for (let round = 0; result.length < limit; round++) {
+    let tookAny = false;
+    for (const titles of perSection) {
+      if (round < titles.length && result.length < limit) {
+        result.push(titles[round]);
+        tookAny = true;
+      }
+    }
+    if (!tookAny) break;
+  }
+  return result;
+}
+
 // Looks up each image's author and license, and removes images that aren't
 // freely licensed. Rule: only images hosted on Wikimedia Commons are kept,
 // because Commons only accepts free files. ("Non-free" images, like logos,
