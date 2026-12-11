@@ -922,6 +922,7 @@ body {
 
 .room-results-list li {
   display: flex;
+  flex-wrap: wrap;
   gap: 1.2em; /* a clear space between the name and a long detail */
   align-items: baseline;
   padding: 3px 0;
@@ -944,6 +945,42 @@ body {
 .result-detail {
   flex: 0 0 auto;
   color: #f0d080;
+}
+
+/* A done player's name opens their route. */
+button.result-name {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.result-name::before {
+  content: '▸ ';
+  color: #c89040;
+}
+
+button.result-name[aria-expanded='true']::before {
+  content: '▾ ';
+}
+
+button.result-name:hover,
+button.result-name:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-color: #c89040;
+}
+
+.result-route {
+  flex: 1 0 100%;
+  padding: 2px 0 4px 2.2em;
+  font-size: 14px;
+  color: #f0d080;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .room-results .results-note {

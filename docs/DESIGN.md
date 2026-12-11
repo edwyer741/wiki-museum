@@ -628,6 +628,17 @@ kept reasonable (no request floods).
      daily races and race links are unchanged. A refresh while exploring
      still lands in solo explore and leaves the night (bonus play ends;
      the count already sent stays on the results).
+   - **Routes on the results ✓** (2026-12-11; spec
+     `docs/superpowers/specs/2026-12-11-race-routes-design.md`): on the
+     race night results (win screen, and the pause screen while exploring),
+     a player who finished or gave up has a clickable name that opens their
+     whole route, every room in order, wrong turns and backtracking
+     included (`Octopus → Mollusca → …`). The host's PC records it from
+     the `enter` messages it already gets (no new message; a title equal
+     to the last one is a retry and is added once), stops at finishing or
+     giving up, and sends it only once that player is done. At most 300
+     rooms are kept; past that the route ends `… and N more`. Open
+     routes stay open when the list updates.
 
 ## 10. Open questions
 

@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 
 const { document } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { resultRows, showResults, hideResults, resultsNote, everyoneDone } = await import('../src/room-results.js');
+const { resultRows, showResults, hideResults, resultsNote, everyoneDone, routeText } = await import('../src/room-results.js');
 
 const P = (id, name, extra = {}) => ({ id, name, host: false, inRace: true, status: 'racing', article: null, trips: 0, time: null, ...extra });
 const snap = (players) => ({ race: { start: 'Tea', goal: 'Coffee' }, players });
@@ -105,4 +105,65 @@ test('results: drawn into the pause box too; the note goes in both', () => {
   assert.equal(document.querySelectorAll('.results-note').length, 0);
   hideResults(pause);
   assert.equal(pause.classList.contains('hidden'), true);
+});
+
+// --- routes ---------------------------------------------------------------
+const pauseBox = () => document.getElementById('pause-results');
+const liFor = (box, name) => [...box.querySelectorAll('li')].find((li) => li.querySelector('.result-name').textContent.includes(name));
+
+test('routeText: arrows, and the rest counted', () => {
+  assert.equal(routeText(['Octopus', 'Squid'], 0), 'Octopus → Squid');
+  assert.equal(routeText(['A', 'B'], 50), 'A → B … and 50 more');
+});
+
+test('results: rows carry routes for done players only', () => {
+  const rows = resultRows(snap([
+    P(1, 'Ann', { status: 'finished', time: 1000, trips: 1, route: ['Tea', 'Coffee'], routeMore: 0 }),
+    P(2, 'Sam', { route: null, routeMore: 0 }),
+  ]), 99);
+  assert.deepEqual(rows[0].route, ['Tea', 'Coffee']);
+  assert.equal(rows[0].more, 0);
+  assert.equal(rows[1].route, null);
+});
+
+test("results: a done player's name is a button that opens the route", () => {
+  const box = pauseBox();
+  showResults(resultRows(snap([
+    P(1, 'Ann', { status: 'finished', time: 1000, trips: 1, route: ['Tea', 'Coffee'], routeMore: 0 }),
+    P(2, 'Sam', { route: null, routeMore: 0 }),
+  ]), 99), box);
+  const ann = liFor(box, 'Ann');
+  const button = ann.querySelector('button.result-name');
+  assert.ok(button);
+  assert.ok(button.closest('.room-results'));
+  const route = ann.querySelector('.result-route');
+  assert.equal(route.textContent, 'Tea → Coffee');
+  assert.ok(route.classList.contains('hidden'));
+  button.click();
+  assert.ok(!route.classList.contains('hidden'));
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  button.click();
+  assert.ok(route.classList.contains('hidden'));
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  const sam = liFor(box, 'Sam');
+  assert.equal(sam.querySelector('button'), null);
+  assert.equal(sam.querySelector('.result-name').tagName, 'SPAN');
+});
+
+test('results: an open route stays open when the list redraws', () => {
+  const box = pauseBox();
+  const ann = P(1, 'Ann', { status: 'finished', time: 1000, trips: 1, route: ['Tea', 'Coffee'], routeMore: 0 });
+  showResults(resultRows(snap([ann, P(2, 'Sam', { route: null, routeMore: 0 })]), 99), box);
+  liFor(box, 'Ann').querySelector('button').click();
+  showResults(resultRows(snap([ann, P(2, 'Sam', { status: 'finished', time: 2000, trips: 2, route: ['Tea', 'Milk', 'Coffee'], routeMore: 0 })]), 99), box);
+  assert.ok(!liFor(box, 'Ann').querySelector('.result-route').classList.contains('hidden'));
+  assert.ok(liFor(box, 'Sam').querySelector('.result-route').classList.contains('hidden'));
+});
+
+test('results: route titles stay text', () => {
+  const box = pauseBox();
+  showResults(resultRows(snap([P(1, 'Ann', { status: 'finished', time: 1000, trips: 1, route: ['<b>x</b>'], routeMore: 0 })]), 99), box);
+  const route = liFor(box, 'Ann').querySelector('.result-route');
+  assert.equal(route.textContent, '<b>x</b>');
+  assert.equal(route.querySelector('b'), null);
 });

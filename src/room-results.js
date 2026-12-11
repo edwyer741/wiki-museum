@@ -37,6 +37,8 @@ export function resultRows(snapshot, meId) {
       place: label,
       name: p.id === meId ? `${p.name} (you)` : p.name,
       detail: detailFor(p),
+      route: Array.isArray(p.route) ? p.route : null,
+      more: p.routeMore ?? 0,
     };
   });
 }
@@ -48,19 +50,47 @@ export function everyoneDone(snapshot) {
   return inRace.length > 0 && inRace.every((p) => p.status !== 'racing');
 }
 
+// A done player's route: every room in order, and how many past the cap.
+export function routeText(route, more) {
+  const text = route.join(' → ');
+  return more > 0 ? `${text} … and ${more} more` : text;
+}
+
+// Which players' routes are open, per results box, so a live redraw keeps them open.
+const openRoutes = new WeakMap();
+
 const mainBox = () => document.getElementById('room-results');
 
 // Draws into the win screen's box by default; the pause screen passes its own.
 export function showResults(rows, box = mainBox()) {
   const list = box.querySelector('.room-results-list');
   list.textContent = '';
+  if (!openRoutes.has(box)) openRoutes.set(box, new Set());
+  const open = openRoutes.get(box);
   for (const r of rows) {
     const li = document.createElement('li');
     for (const [cls, text] of [['result-place', r.place], ['result-name', r.name], ['result-detail', r.detail]]) {
-      const span = document.createElement('span');
-      span.className = cls;
-      span.textContent = text;
-      li.append(span);
+      const el = document.createElement(cls === 'result-name' && r.route ? 'button' : 'span');
+      el.className = cls;
+      el.textContent = text;
+      li.append(el);
+    }
+    if (r.route) {
+      const name = li.querySelector('.result-name');
+      const route = document.createElement('div');
+      route.className = 'result-route';
+      route.textContent = routeText(r.route, r.more);
+      const show = (on) => {
+        route.classList.toggle('hidden', !on);
+        name.setAttribute('aria-expanded', String(on));
+      };
+      name.type = 'button';
+      show(open.has(r.id));
+      name.addEventListener('click', () => {
+        if (open.has(r.id)) open.delete(r.id); else open.add(r.id);
+        show(open.has(r.id));
+      });
+      li.append(route);
     }
     list.append(li);
   }
