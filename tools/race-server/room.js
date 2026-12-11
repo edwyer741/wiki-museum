@@ -2,8 +2,11 @@
 // (callers pass `now` in milliseconds).
 import { randomBytes } from 'node:crypto';
 
-// Rooms kept per route; past this they are only counted.
+// Rooms kept per route, and their total length; past either, the rest are
+// only counted. The length cap keeps one player's long titles from making
+// every snapshot huge.
 const MAX_ROUTE = 300;
+const MAX_ROUTE_CHARS = 3000;
 
 export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 60000 } = {}) {
   const players = new Map(); // token -> player, in join order
@@ -32,6 +35,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     p.bonus = 0;
     p.route = []; // every room entered while racing, in order
     p.routeMore = 0;
+    p.routeChars = 0;
   }
 
   function add(name, now, host) {
@@ -118,8 +122,9 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
       p.trips = trips;
       // A retried message repeats the last title; it is added once.
       if (racing(p) && title !== p.route[p.route.length - 1]) {
-        if (p.route.length < MAX_ROUTE) p.route.push(title);
-        else p.routeMore++;
+        const fits = p.routeMore === 0 && p.route.length < MAX_ROUTE
+          && p.routeChars + title.length <= MAX_ROUTE_CHARS;
+        if (fits) { p.route.push(title); p.routeChars += title.length; } else p.routeMore++;
       }
       changed();
     }

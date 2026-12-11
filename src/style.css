@@ -923,7 +923,8 @@ body {
 .room-results-list li {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.2em; /* a clear space between the name and a long detail */
+  column-gap: 1.2em; /* a clear space between the name and a long detail */
+  row-gap: 0; /* an open route sits right under its name */
   align-items: baseline;
   padding: 3px 0;
   color: #fff4d8;
@@ -935,7 +936,7 @@ body {
 }
 
 .result-name {
-  flex: 1 1 auto;
+  flex: 1 1 0; /* shrinks (with …) before the detail would wrap */
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -947,8 +948,9 @@ body {
   color: #f0d080;
 }
 
-/* A done player's name opens their route. */
-button.result-name {
+/* A done player's name opens their route. The ids outrank the start
+   screen's own button look. */
+:is(#pause-results, #room-results) button.result-name {
   background: none;
   border: none;
   padding: 0;
@@ -958,17 +960,17 @@ button.result-name {
   cursor: pointer;
 }
 
-button.result-name::before {
+:is(#pause-results, #room-results) button.result-name::before {
   content: '▸ ';
   color: #c89040;
 }
 
-button.result-name[aria-expanded='true']::before {
+:is(#pause-results, #room-results) button.result-name[aria-expanded='true']::before {
   content: '▾ ';
 }
 
-button.result-name:hover,
-button.result-name:focus-visible {
+:is(#pause-results, #room-results) button.result-name:hover,
+:is(#pause-results, #room-results) button.result-name:focus-visible {
   outline: none;
   text-decoration: underline;
   text-decoration-color: #c89040;
@@ -976,6 +978,8 @@ button.result-name:focus-visible {
 
 .result-route {
   flex: 1 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
   padding: 2px 0 4px 2.2em;
   font-size: 14px;
   color: #f0d080;

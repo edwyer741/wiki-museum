@@ -22,7 +22,8 @@ export function cleanName(text) {
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isWhole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-const isTitle = (v) => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_TITLE && !/[\p{Cc}\p{Cf}]/u.test(v);
+// Lone surrogates (\p{Cs}) are refused: no real title has one, and JSON writes each as six bytes.
+const isTitle = (v) => typeof v === 'string' && v.trim() !== '' && v.length <= MAX_TITLE && !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(v);
 const isToken = (v) => typeof v === 'string' && TOKEN.test(v);
 
 const fail = (error) => ({ ok: false, error });

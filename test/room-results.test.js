@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 
 const { document } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { resultRows, showResults, hideResults, resultsNote, everyoneDone, routeText } = await import('../src/room-results.js');
+const { resultRows, showResults, hideResults, resultsNote, everyoneDone, routeText, letGoOfFocus } = await import('../src/room-results.js');
 
 const P = (id, name, extra = {}) => ({ id, name, host: false, inRace: true, status: 'racing', article: null, trips: 0, time: null, ...extra });
 const snap = (players) => ({ race: { start: 'Tea', goal: 'Coffee' }, players });
@@ -166,4 +166,19 @@ test('results: route titles stay text', () => {
   const route = liFor(box, 'Ann').querySelector('.result-route');
   assert.equal(route.textContent, '<b>x</b>');
   assert.equal(route.querySelector('b'), null);
+});
+
+test('results: letGoOfFocus drops focus from a results name', () => {
+  const box = pauseBox();
+  showResults(resultRows(snap([P(1, 'Ann', { status: 'finished', time: 1000, trips: 1, route: ['Tea'], routeMore: 0 })]), 99), box);
+  const button = liFor(box, 'Ann').querySelector('button');
+  let blurred = false;
+  button.blur = () => { blurred = true; };
+  letGoOfFocus(button);
+  assert.equal(blurred, true);
+  const other = document.createElement('button');
+  let otherBlurred = false;
+  other.blur = () => { otherBlurred = true; };
+  letGoOfFocus(other);
+  assert.equal(otherBlurred, false);
 });

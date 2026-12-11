@@ -31,7 +31,7 @@ import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
 import { createRoomNight, declineRace, declinedRace, clearDeclined } from './room-night.js';
 import { trackerRows, newNotices, showTracker, showNotice, noticesBottom, trackerNote } from './race-tracker.js';
-import { resultRows, showResults, hideResults, resultsNote, everyoneDone } from './room-results.js';
+import { resultRows, showResults, hideResults, resultsNote, everyoneDone, letGoOfFocus } from './room-results.js';
 import { pickBonusGoal, isBonusGoal, BONUS_TEXT } from './bonus-goals.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
@@ -158,6 +158,7 @@ startScreen.addEventListener('click', (e) => {
 player.onLockChange = (locked) => {
   startScreen.classList.toggle('hidden', locked || !winScreen.classList.contains('hidden'));
   placeNotices();
+  if (locked) letGoOfFocus(document.activeElement);
   // The race clock starts the first time you step into the start museum.
   if (locked && run && !run.finished) beginTimer(run, Date.now());
   sound.setInMuseum(locked); // the room hum: only while you're in the museum

@@ -286,3 +286,12 @@ test('routes: capped at 300, the rest counted', () => {
   assert.equal(p.route[299], 'T299');
   assert.equal(p.routeMore, 50);
 });
+
+test('routes: capped by total length too, so long titles cannot bloat the room', () => {
+  const { room, a } = racingRoom();
+  for (let i = 0; i < 100; i++) room.enter(a.token, `${i}`.padEnd(255, 'x'), i, 4000 + i);
+  room.finish(a.token, 99, 10000);
+  const p = me(room);
+  assert.ok(p.route.join('').length <= 3000);
+  assert.equal(p.route.length + p.routeMore, 100);
+});

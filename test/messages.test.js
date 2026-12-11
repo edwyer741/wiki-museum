@@ -80,3 +80,9 @@ test('bonus: a whole count from 0 to 1000 with a token', () => {
   assert.equal(checkMessage('bonus', { token: 'nope', count: 1 }).ok, false);
   assert.deepEqual(checkMessage('bonus', { token: T, count: 1, extra: 'x' }), { ok: true, value: { token: T, count: 1 } });
 });
+
+test('a title with a lone surrogate is refused', () => {
+  const T = 'ab'.repeat(16);
+  assert.equal(checkMessage('enter', { token: T, title: 'Ja\uD800pan', trips: 1 }).ok, false);
+  assert.equal(checkMessage('enter', { token: T, title: 'Emoji 😀', trips: 1 }).ok, true);
+});

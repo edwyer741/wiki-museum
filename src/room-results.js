@@ -97,6 +97,12 @@ export function showResults(rows, box = mainBox()) {
   box.classList.remove('hidden');
 }
 
+// After you go back into the museum, a results name must not keep focus, or
+// Space and Enter would toggle a hidden route.
+export function letGoOfFocus(el) {
+  if (el?.closest?.('.room-results')) el.blur();
+}
+
 export function hideResults(box = mainBox()) {
   box.classList.add('hidden');
 }
