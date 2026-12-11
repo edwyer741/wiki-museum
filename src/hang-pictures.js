@@ -117,6 +117,25 @@ export function hangPictures(rooms, pool, borrowed = []) {
   if (all.length) fill(all, false);
 }
 
+// The pictures for a wing's hallway, in the order they hang: the wing's own
+// first, then others from the article, then borrowed pictures from this
+// wing's doors, then other borrowed ones. Each picture only once. The
+// article's other pictures and the other wings' borrowed ones start at a
+// different place for each wing, so neighboring hallways don't all show
+// the same ones.
+export function previewOrder(section, wingIndex, pool, borrowed = []) {
+  const own = section.blocks.flatMap((b) => b.images ?? []);
+  const start = (wingIndex * 5) % Math.max(1, pool.length);
+  const others = [...pool.slice(start), ...pool.slice(0, start)];
+  const doors = new Set(section.blocks.flatMap((b) => b.links ?? []));
+  const nearBorrowed = borrowed.filter((img) => doors.has(img.from));
+  const farBorrowed = borrowed.filter((img) => !doors.has(img.from));
+  const bStart = (wingIndex * 8) % Math.max(1, farBorrowed.length);
+  const farRotated = [...farBorrowed.slice(bStart), ...farBorrowed.slice(0, bStart)];
+  const ordered = [...own, ...others, ...nearBorrowed, ...farRotated];
+  return [...new Map(ordered.map((img) => [img.file, img])).values()];
+}
+
 function compare(a, b) {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
   return 0;

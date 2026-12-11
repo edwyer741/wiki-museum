@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hangPictures, canBorrow } from '../src/hang-pictures.js';
+import { hangPictures, canBorrow, previewOrder } from '../src/hang-pictures.js';
 
 // Hand-built rooms, shaped like museum.js's layoutRoom: far-wall spots, the
 // display block's four faces, then side-wall gaps ({ width, t }).
@@ -188,4 +188,28 @@ test('empty borrowed leaves the golden results unchanged', () => {
   const six = makeRooms([[SIX[0], SIX[1]], [], [SIX[4]]]);
   hangPictures(six, SIX, []);
   assert.deepEqual(hung(six), GOLDEN_SIX);
+});
+
+// ---------------------------------------------------------------------------
+// The hallway's preview pictures.
+
+test('previewOrder: different wings start with different far borrowed pictures', () => {
+  // Two wings with no doors of their own, so every borrowed picture is far.
+  const wing = { blocks: [{ type: 'text', links: [] }] };
+  const borrowed = ['X', 'Y', 'Z'].map((n) => borrowedImg(n, 'Elsewhere ' + n));
+  const first = previewOrder(wing, 0, [], borrowed);
+  const second = previewOrder(wing, 1, [], borrowed);
+  assert.equal(first.length, 3);
+  assert.equal(second.length, 3);
+  assert.notEqual(first[0].file, second[0].file);
+});
+
+test('previewOrder: the wing\'s own pictures still come first, each once', () => {
+  const wing = { blocks: [{ type: 'text', links: ['Door'], images: [B] }] };
+  const borrowed = [borrowedImg('Far', 'Elsewhere'), borrowedImg('Near', 'Door')];
+  for (const wingIndex of [0, 1, 2]) {
+    const order = previewOrder(wing, wingIndex, [A, B], borrowed);
+    assert.equal(order[0], B);
+    assert.deepEqual(order.slice(1).map((img) => img.file), ['File:A.jpg', 'File:Near.jpg', 'File:Far.jpg']);
+  }
 });

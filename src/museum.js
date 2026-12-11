@@ -52,7 +52,7 @@ import {
   directoryLayout, drawDirectory,
 } from './labels.js';
 import { sectionSummary, aisleCountLine } from './signs.js';
-import { hangPictures } from './hang-pictures.js';
+import { hangPictures, previewOrder } from './hang-pictures.js';
 import { groupBlocks } from './aisle-groups.js';
 
 const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
@@ -1304,14 +1304,7 @@ function buildHallway(ctx, apothem) {
 
   // Preview pictures: the wing's own first, then others from the article,
   // then borrowed pictures from this wing's doors, then other borrowed ones.
-  const own = section.blocks.flatMap((b) => b.images ?? []);
-  const start = (wingIndex * 5) % Math.max(1, pool.length);
-  const others = [...pool.slice(start), ...pool.slice(0, start)];
-  const doors = new Set(section.blocks.flatMap((b) => b.links ?? []));
-  const nearBorrowed = borrowed.filter((img) => doors.has(img.from));
-  const farBorrowed = borrowed.filter((img) => !doors.has(img.from));
-  const ordered = [...own, ...others, ...nearBorrowed, ...farBorrowed];
-  const preview = [...new Map(ordered.map((img) => [img.file, img])).values()];
+  const preview = previewOrder(section, wingIndex, pool, borrowed);
   const next = () => preview.shift();
   const hang = (image, x, z, nx, nz, fit) => {
     if (image) addPicture(ctx, image, x, z, nx, nz, fit);
