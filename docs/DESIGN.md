@@ -346,8 +346,13 @@ How it works now:
   - *Credit:* aiming shows the kicker "Borrowed image". E shows "Borrowed
     image" with the section, the caption "From the article X, through a door
     in this museum.", and the usual artist, license and Wikimedia Commons line.
-  - *Time limit:* all borrowing work shares one 0.8 s limit. If it runs out or
-    fails, nothing is borrowed and the article's own pictures are unaffected.
+  - *Time limit:* all borrowing work shares one 0.8 s limit, except 1.6 s for
+    the first article of a page visit (the first connection is slower). That
+    first article loads before any race clock runs: a race night's start
+    article loads during the countdown, and solo and daily clocks start on
+    the first step in. A refresh mid-race pays the longer limit once. If it
+    runs out or fails, nothing is borrowed and the article's own pictures
+    are unaffected.
   - *Races:* race nights borrow too, the same way as solo play.
 - Only images on **Wikimedia Commons** are used (Commons only accepts free
   files), so non-free images like logos used under fair use are left out.

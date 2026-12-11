@@ -51,7 +51,12 @@ octopus.
 - **Solo play and races alike (owner's decision):** borrowing runs
   everywhere, including race nights, daily races and race links. Because
   the race clock keeps running while the next article loads, the time
-  limit is short: **0.8 s** for all borrowing work. Racers on slow
+  limit is short: **0.8 s** for all borrowing work. The one exception
+  (owner's request) is the first article of a page visit, which gets
+  **1.6 s** because a cold connection is slower. It lands before race
+  clocks run: a race night's start article loads during the countdown,
+  and solo and daily clocks start on the first step in. A refresh mid-race
+  pays the longer limit once. Racers on slow
   connections may see fewer borrowed pictures than others. Doors never
   change, so the race itself is the same.
 - `fetchArticle(title)`: the signature is unchanged, and the return shape
@@ -65,8 +70,8 @@ octopus.
 
 1. **Fetch before building, only when needed (chosen).** After the article
    is parsed, decide whether it needs borrowing. If it does, send one
-   request for the main pictures of up to 50 doors, and then check their
-   credits in parallel with the article's own credit check. This costs one
+   request for the main pictures of up to 50 doors (in parallel with the
+   article's own credit check), and then check their credits. This costs one
    extra short round trip, only for picture-poor articles, under a time
    limit. All the hanging logic stays in the pure layout code, so it's
    easy to test.
@@ -86,8 +91,9 @@ The owner picked 1.
 ### Fetching (`src/wiki.js`)
 
 - `fetchArticle` parses as today. Then, if `needsBorrowing(article)`, it
-  fetches borrowed pictures. Their credits are fetched in parallel with
-  `addImageCredits` for the article's own pictures. The result is
+  fetches borrowed pictures. Their page images are fetched in parallel with
+  `addImageCredits` for the article's own pictures; their credits are
+  fetched after both are back (see "Order" below). The result is
   `article.borrowed`, an array (empty when nothing is borrowed).
 - `needsBorrowing(article)` (pure, exported): true when the article has
   fewer distinct own pictures than text blocks, counted **after** the
@@ -116,7 +122,7 @@ The owner picked 1.
   image are skipped. Drop pictures whose file is already one of the
   article's own (same file), and keep only the first door for a file that
   several doors share.
-- **Request 2 (credits, in parallel with the own credit check):**
+- **Request 2 (credits, after the page images and the own credit check):**
   `prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=960` for the borrowed
   files. As with own pictures, keep only `imagerepository === 'shared'`
   (Commons). It supplies the artist, the license and `large` (the 960 px
@@ -126,8 +132,10 @@ The owner picked 1.
   `{ file, src, large, caption, aspect, credit, from }`. Its `caption` is
   the linked article's title (page images have no caption).
 - **Time limit:** all borrowing work runs under one 0.8 s `AbortController`
-  timeout. On timeout, error or offline, `article.borrowed = []` and the
-  museum builds exactly as today. The own-picture credit check is never
+  timeout (1.6 s for the first article of a page visit, see Constraints).
+  The longer limit is used up when its timer starts, not when the article
+  is asked for, so a failed parse doesn't use it up. On timeout, error or
+  offline, `article.borrowed = []` and the museum builds exactly as today. The own-picture credit check is never
   delayed or broken by borrowing.
 
 ### Hanging (`src/museum.js`)

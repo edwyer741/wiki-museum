@@ -19,6 +19,13 @@ const API = 'https://en.wikipedia.org/w/api.php';
 // User-Agent, so this header is Wikipedia's recommended alternative.
 const APP_ID = 'WikiMuseum/0.1 (browser game prototype)';
 
+// How long borrowing pictures may take, in milliseconds. The very first
+// article of a visit gets longer, because the first connection to
+// Wikipedia is slower to get going.
+const BORROW_MS = 800;
+const FIRST_BORROW_MS = 1600;
+let firstArticle = true;
+
 export async function fetchArticle(title) {
   const params = new URLSearchParams({
     action: 'parse',
@@ -39,9 +46,11 @@ export async function fetchArticle(title) {
   if (data.error) throw new Error(data.error.info);
   const article = parseArticle(data.parse.title, data.parse.text);
   // Pictures are borrowed from linked articles when this one is short of them.
-  // All borrowing shares one 0.8 second limit; if it runs out, or anything
-  // goes wrong, the article simply keeps its own pictures.
-  const signal = AbortSignal.timeout(800);
+  // All borrowing shares one time limit (0.8 seconds, or 1.6 for the first
+  // article); if it runs out, or anything goes wrong, the article simply
+  // keeps its own pictures.
+  const signal = AbortSignal.timeout(firstArticle ? FIRST_BORROW_MS : BORROW_MS);
+  firstArticle = false;
   const pagesPromise = needsBorrowing(article, 2)
     ? fetchPageImages(borrowCandidates(article), signal).catch(() => [])
     : Promise.resolve([]);
