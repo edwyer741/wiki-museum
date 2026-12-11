@@ -315,3 +315,21 @@ test("a removed player's counts are dropped", async (t) => {
   assert.equal((await raw('GET', `/room/wait?since=0&token=${token}`, undefined, at)).status, 403);
   assert.deepEqual(routes.windowSizes(), { messages: 0, waits: 0 });
 });
+
+test('bonus: a finished guest reports a count that shows in the snapshot; a bad count gets 400', async (t) => {
+  const rb = createRoom();
+  const sb = createPublicServer(rb, { distDir: 'test/fixtures/site', holdMs: 200 });
+  t.after(() => sb.close());
+  await new Promise((r) => sb.listen(0, '127.0.0.1', r));
+  const at = sb.address().port;
+  const send = (type, body) => raw('POST', `/room/${type}`, JSON.stringify(body), at);
+  const j = await send('join', { name: 'Ann' });
+  rb.publish({ start: 'Cat', goal: 'Dog', trips: 1, routes: 1, level: 'easy', w: '' });
+  rb.start(0); // started long ago, so finishing now is allowed
+  assert.equal((await send('finish', { token: j.body.token, trips: 1 })).status, 200);
+  const ok = await send('bonus', { token: j.body.token, count: 2 });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.body, { ok: true });
+  assert.equal(rb.snapshot(Date.now()).players[0].bonus, 2);
+  assert.equal((await send('bonus', { token: j.body.token, count: -1 })).status, 400);
+});

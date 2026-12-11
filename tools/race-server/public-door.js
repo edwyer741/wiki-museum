@@ -3,7 +3,7 @@
 // from a fixed list and the guest room messages; nothing else. No link-map
 // tools, no host actions, no path ever joined onto a folder.
 //   GET  /room/info                      → { room: true }
-//   POST /room/join|enter|finish|giveup|leave
+//   POST /room/join|enter|finish|bonus|giveup|leave
 //   GET  /room/wait?since=N&token=T      held until the room changes
 import http from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -54,6 +54,7 @@ const reply = (r, ok) => (r.error ? { status: STATUS[r.error] ?? 400, body: { er
 export const GUEST_ACTIONS = new Map([
   ['join', (room, v, t) => reply(room.join(v.name, t), (r) => ({ token: r.token, id: r.id }))],
   ['enter', (room, v, t) => reply(room.enter(v.token, v.title, v.trips, t), () => ({ ok: true }))],
+  ['bonus', (room, v, t) => reply(room.bonus(v.token, v.count, t), () => ({ ok: true }))],
   ['finish', (room, v, t) => reply(room.finish(v.token, v.trips, t), () => ({ ok: true }))],
   ['giveup', (room, v, t) => reply(room.giveUp(v.token, v.at, v.trips, t), () => ({ ok: true }))],
   ['leave', (room, v) => reply(room.leave(v.token), () => ({ ok: true }))],

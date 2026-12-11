@@ -7,6 +7,7 @@ export const MAX_BODY = 2048;
 const MAX_NAME = 20;
 const MAX_TITLE = 255;
 const MAX_TRIPS = 10000;
+const MAX_BONUS = 1000;
 const MAX_WAYPOINTS = 2000;
 const TOKEN = /^[0-9a-f]{32}$/;
 // Control and format characters (bidi overrides, zero-width) would let one name
@@ -43,6 +44,7 @@ const CHECKS = {
   'host-join': (b) => { const name = cleanName(b.name); return name === null ? null : { name }; },
   enter: (b) => (isToken(b.token) && isTitle(b.title) && isWhole(b.trips, 0, MAX_TRIPS)
     ? { token: b.token, title: b.title, trips: b.trips } : null),
+  bonus: (b) => (isToken(b.token) && isWhole(b.count, 0, MAX_BONUS) ? { token: b.token, count: b.count } : null),
   finish: (b) => (isToken(b.token) && isWhole(b.trips, 0, MAX_TRIPS) ? { token: b.token, trips: b.trips } : null),
   giveup: (b) => (isToken(b.token) && isTitle(b.at) && isWhole(b.trips, 0, MAX_TRIPS)
     ? { token: b.token, at: b.at, trips: b.trips } : null),

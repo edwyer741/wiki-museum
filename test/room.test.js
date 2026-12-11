@@ -189,3 +189,41 @@ test('tick ignores players who finished or are waiting', () => {
   room.tick(120000);
   assert.equal(room.version, v);
 });
+
+test('bonus: counted after finishing or giving up, only upward', () => {
+  const room = createRoom();
+  const a = room.join('Sam', 0);
+  const b = room.join('Ana', 0);
+  room.publish(RACE);
+  room.start(0);
+  assert.equal(room.snapshot(4000).players[0].bonus, 0);
+  room.bonus(a.token, 2, 4000); // still racing: ignored
+  assert.equal(room.snapshot(4000).players[0].bonus, 0);
+  room.finish(a.token, 1, 5000);
+  room.giveUp(b.token, 'Cat', 0, 5000);
+  assert.deepEqual(room.bonus(a.token, 2, 6000), {});
+  room.bonus(b.token, 1, 6000);
+  room.bonus(a.token, 1, 7000); // lower: ignored
+  const snap = room.snapshot(7000);
+  assert.equal(snap.players[0].bonus, 2);
+  assert.equal(snap.players[1].bonus, 1);
+});
+test('bonus: a new race resets it, and a late bonus from the old race is ignored', () => {
+  const room = createRoom();
+  const a = room.join('Sam', 0);
+  room.publish(RACE);
+  room.start(0);
+  room.finish(a.token, 1, 5000);
+  room.bonus(a.token, 3, 6000);
+  room.start(10000);
+  room.bonus(a.token, 4, 10500); // racing again: ignored
+  assert.equal(room.snapshot(10500).players[0].bonus, 0);
+});
+test('bonus: unknown and removed tokens get errors; waiting players are ignored', () => {
+  const room = createRoom();
+  assert.deepEqual(room.bonus('f'.repeat(32), 1, 0), { error: 'unknown' });
+  const a = room.join('Sam', 0);
+  const v = room.version;
+  room.bonus(a.token, 1, 0);
+  assert.equal(room.version, v);
+});

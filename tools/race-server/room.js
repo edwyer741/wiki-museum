@@ -26,6 +26,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     p.article = null;
     p.trips = 0;
     p.time = null;
+    p.bonus = 0;
   }
 
   function add(name, now, host) {
@@ -127,6 +128,17 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     return {};
   };
 
+  // Bonus goals only count once the player is done, and only ever go up.
+  room.bonus = (token, count, now) => {
+    const { p, error } = lookup(token, now);
+    if (error) return { error };
+    if (p.inRace && (p.status === 'finished' || p.status === 'gave up') && count > p.bonus) {
+      p.bonus = count;
+      changed();
+    }
+    return {};
+  };
+
   room.giveUp = (token, at, trips, now) => {
     const { p, error } = lookup(token, now);
     if (error) return { error };
@@ -185,6 +197,7 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
       article: p.article,
       trips: p.trips,
       time: p.time,
+      bonus: p.bonus,
     })),
   });
 

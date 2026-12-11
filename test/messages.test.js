@@ -71,3 +71,12 @@ test('names lose bidi overrides and zero-width characters; real titles still pas
     assert.equal(checkMessage('enter', { token: T, title, trips: 1 }).ok, false, title);
   }
 });
+
+test('bonus: a whole count from 0 to 1000 with a token', () => {
+  assert.deepEqual(checkMessage('bonus', { token: T, count: 3 }), { ok: true, value: { token: T, count: 3 } });
+  assert.equal(checkMessage('bonus', { token: T, count: 0 }).ok, true);
+  assert.equal(checkMessage('bonus', { token: T, count: 1000 }).ok, true);
+  for (const count of [-1, 1001, 1.5, '3', null, undefined]) assert.equal(checkMessage('bonus', { token: T, count }).ok, false);
+  assert.equal(checkMessage('bonus', { token: 'nope', count: 1 }).ok, false);
+  assert.deepEqual(checkMessage('bonus', { token: T, count: 1, extra: 'x' }), { ok: true, value: { token: T, count: 1 } });
+});

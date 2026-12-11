@@ -10,7 +10,7 @@
 // On a race night (with a room) the host's room routes too:
 //   GET  /room/info                      → { room: true, host: true, invite }
 //   GET  /room/wait?since=N&token=T      as on the public door
-//   POST /room/host-join|publish|start|remove|enter|finish|giveup|leave
+//   POST /room/host-join|publish|start|remove|enter|finish|bonus|giveup|leave
 // Every request must carry Host localhost:<port> or 127.0.0.1:<port>, and
 // must not come from another site (Sec-Fetch-Site: cross-site).
 import http from 'node:http';
