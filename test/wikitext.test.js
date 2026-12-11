@@ -34,3 +34,7 @@ test('wikitable: nested tables ignored', () => assert.deepEqual(extractLinks('{|
 test('wikitable: rows without a leading |- and a caption', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|+ Champions of [[Tea]]\n| [[Oolong]]\n|-\n| [[Sencha]]\n|}'), ['Oolong', 'Sencha']));
 test('clade tables still skipped', () => assert.deepEqual(extractLinks('{| class="clade"\n| [[Squid]]\n|}'), []));
 test('sortname with dab= links the disambiguated article', () => assert.deepEqual(extractLinks('By {{sortname|Takashi|Ono|dab=gymnast}}.'), ['Takashi Ono (gymnast)']));
+test('wikitable class without quotes, or in single quotes', () => {
+  assert.deepEqual(extractLinks('{| class=wikitable\n|-\n| [[Tea]] || [[Japan]]\n|}'), ['Tea']);
+  assert.deepEqual(extractLinks("{| class='wikitable sortable' style=\"x\"\n|-\n| [[Oolong]] || [[China]]\n|}"), ['Oolong']);
+});

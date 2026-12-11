@@ -170,7 +170,7 @@ function splitArgs(inner) {
 }
 
 // A data table: Wikipedia's "wikitable" class on the opening "{|" line.
-const WIKITABLE = /class\s*=\s*"[^"]*\bwikitable\b/;
+const WIKITABLE = /\bclass\s*=\s*("[^"]*|'[^']*|)\bwikitable\b/i;
 
 // Each row of a data table gives at most one door: its first link, the same
 // rule as src/tables.js. Rows with only header cells give none, a first link
