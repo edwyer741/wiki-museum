@@ -27,7 +27,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* "safe": on a short window the column scrolls instead of spilling off
+     the top and bottom. */
+  justify-content: safe center;
+  overflow-y: auto;
   gap: 10px;
   background: rgba(10, 6, 14, 0.75);
   cursor: pointer;
@@ -288,6 +291,12 @@ body {
 
 .credit a {
   color: inherit;
+}
+
+/* The pause screen scrolls on short windows: the credit stays at the
+   window's bottom, over the padding kept for it. */
+#start-screen .credit {
+  position: fixed;
 }
 
 #crosshair {
@@ -904,6 +913,11 @@ body {
   max-height: 180px;
   overflow-y: auto;
   text-align: left;
+}
+
+/* Shorter on the pause screen, so the column fits a short window. */
+#pause-results .room-results-list {
+  max-height: 30vh;
 }
 
 .room-results-list li {
