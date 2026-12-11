@@ -149,7 +149,10 @@ async function getArticle(title) {
 
 // --- Start screen ---------------------------------------------------------
 
-startScreen.addEventListener('click', () => {
+startScreen.addEventListener('click', (e) => {
+  // Scrolling the race night results (dragging their scrollbar) is not a
+  // click to enter.
+  if (e.target.closest('.room-results')) return;
   if (museum && !run?.finished) player.lock();
 });
 player.onLockChange = (locked) => {
