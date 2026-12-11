@@ -566,8 +566,8 @@ kept reasonable (no request floods).
      the race (finished in time order, then racing, gave up, left), and the
      list keeps updating. A friend's "New race" reads "Back to the waiting
      room"; the host's stays "New race". When the host presses Start for
-     the next race, a friend still on the win screen reloads into its
-     3-2-1. A run remembers which race it belongs to (`run.room`, the
+     the next race, a friend still on the win screen (or exploring after
+     "Keep exploring") reloads into its 3-2-1. A run remembers which race it belongs to (`run.room`, the
      room's start time), so a refresh mid-race goes through the room check
      first and steps back into the same article, still reporting; reopening
      the invite link mid-race starts again at the start museum with the

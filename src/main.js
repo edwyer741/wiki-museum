@@ -697,10 +697,11 @@ function nightHooks(client, { friend = false } = {}) {
       }
       return false;
     },
-    // The host started the next race: into its countdown, through a reload.
+    // The host started the next race: into its countdown, through a reload
+    // to the bare path (Keep exploring may have put ?article= in the URL).
     onNextRace: () => {
       saver.leave();
-      reloadKeepingSound(() => location.reload());
+      reloadKeepingSound(() => { location.href = location.pathname; });
     },
     // Snapshots keep coming after you finish: the corner, the notices and
     // the results stay live.
