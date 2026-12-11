@@ -561,6 +561,29 @@ kept reasonable (no request floods).
      line at the bottom-right says when someone finishes or gives up. Notices
      play no sound. Snapshots keep arriving after you finish, so the box
      stays live. Solo play and a refresh restore report nothing.
+   - **Part 4 ✓** (results, next race, refresh and rejoin, lost
+     connection): in a race night the win screen also lists everyone in
+     the race (finished in time order, then racing, gave up, left), and the
+     list keeps updating. A friend's "New race" reads "Back to the waiting
+     room"; the host's stays "New race". When the host presses Start for
+     the next race, a friend still on the win screen reloads into its
+     3-2-1. A run remembers which race it belongs to (`run.room`, the
+     room's start time), so a refresh mid-race goes through the room check
+     first and steps back into the same article, still reporting; reopening
+     the invite link mid-race starts again at the start museum with the
+     race clock still running. Someone who joins after Start waits for the
+     next race. While racing, a lost connection shows a line at the top of
+     the players' corner until it comes back. Without a room, a saved run
+     restores as before, and solo play shows no results.
+     - **To test on this PC:** run `npm run race-local`; host at
+       `http://localhost:8787`, a friend at `http://127.0.0.1:8788` in a
+       private window. Start a race; have the friend give up (their win
+       screen lists the host as racing) and the host finish (the list
+       updates). Press Start again: the friend's page reloads into the
+       countdown. Refresh the friend mid-race (same article, trips still
+       reach the host); close and reopen the invite link (back at the
+       start museum, clock running). Stop the server: the friend's corner
+       shows the lost-connection line within a few seconds.
 
 ## 10. Open questions
 

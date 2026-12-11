@@ -30,7 +30,8 @@ import { loadDaily, todaysRace } from './daily.js';
 import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
 import { createRoomNight } from './room-night.js';
-import { trackerRows, newNotices, showTracker, showNotice, noticesBottom } from './race-tracker.js';
+import { trackerRows, newNotices, showTracker, showNotice, noticesBottom, trackerNote } from './race-tracker.js';
+import { resultRows, showResults, hideResults } from './room-results.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -88,9 +89,11 @@ const path = [];
 // The race being run, if any: { race, startedAt, trips, finished } (race.js).
 let run = null;
 
-// The race night's race, once it starts: { client, meId, run }. Null in solo
-// play and after a refresh, so those never report. (Not `roomRace`: that name
-// is room-client's pair-to-race function.)
+// The race night's race, once it starts or is stepped back into after a
+// refresh: { client, meId, run, friend, snapshot } (snapshot: the room's
+// newest, for the results). Null in solo play, and once removed from the
+// room, so those never report. (Not `roomRace`: that name is room-client's
+// pair-to-race function.)
 let nightRace = null;
 // Tell the room what this player did. Only for the room's own run; the answer
 // is ignored, so the game never waits on it.
@@ -453,6 +456,12 @@ function finishRace() {
   const goalLine = winScreen.querySelector('.win-goal-line');
   goalLine.textContent = gaveUp ? `Goal: ${run.race.goal}` : '';
   goalLine.classList.toggle('hidden', !gaveUp);
+  // A race night: everyone's results under yours, and friends go back to
+  // the waiting room (the same reload as New race).
+  const night = nightRace && run === nightRace.run;
+  if (night && nightRace.snapshot) showResults(resultRows(nightRace.snapshot, nightRace.meId));
+  else hideResults();
+  newRaceButton.textContent = night && nightRace.friend ? 'Back to the waiting room' : 'New race';
   winScreen.querySelector('.win-time').textContent = formatTime(elapsed(run, run.finished));
   winScreen.querySelector('.win-trip-count').textContent = String(run.trips.length);
   const shown = shownRoutes(run);
@@ -475,8 +484,10 @@ function finishRace() {
   sound.setInMuseum(false);
 }
 
-// New race: back to the setup, with this race filled in.
-document.getElementById('new-race').addEventListener('click', () => {
+// New race: back to the setup, with this race filled in (a friend on a race
+// night: back to the waiting room).
+const newRaceButton = document.getElementById('new-race');
+newRaceButton.addEventListener('click', () => {
   saver.leave();
   reloadKeepingSound(() => location.reload());
 });
@@ -600,14 +611,20 @@ function updateHud() {
   hudGoal.classList.toggle('hidden', !goal);
   // The HUD's size decides where the pause screen's route tracker goes
   // (after a refresh, the HUD fills in only after the tracker was placed).
-  // The players' corner shows with the HUD, and only when it has rows.
-  playersBox.classList.toggle('hidden', hud.classList.contains('hidden') || !trackerHasRows);
+  // The players' corner shows with the HUD, and only when it has rows (or
+  // the lost-connection line).
+  playersBox.classList.toggle('hidden', hud.classList.contains('hidden') || (!trackerHasRows && !trackerNoteOn));
   const shown = !hud.classList.contains('hidden') + (playersBox.classList.contains('hidden') ? 0 : 2);
   if ((changed || shown !== hudWasShown) && !startScreen.classList.contains('hidden')) placeTracker();
   hudWasShown = shown;
 }
 let hudWasShown = 0;
 let trackerHasRows = false;
+let trackerNoteOn = false; // the lost-connection (or removed) line is up
+function setTrackerNote(text) {
+  trackerNote(text);
+  trackerNoteOn = text !== null;
+}
 
 function step(dt) {
   player.update(dt);
@@ -641,22 +658,80 @@ if (import.meta.env.DEV) {
 // The room logic is in room-night.js; this only wires it to the page.
 
 // The start museum loads during the countdown; the race clock is the room's.
-// Each page passes its own client, so a race knows where to report.
-const nightHooks = (client) => ({
-  onCountdown: (race) => { getArticle(race.start).catch(() => {}); },
-  onRace: (race, startedAt) => {
-    nightRace = { client, meId: client.me()?.id, run: null };
+// Each page passes its own client, so a race knows where to report. watch()
+// hands the client's snapshots to the night, keeping the newest for the
+// results. A run started here notes its race (run.room = the room's
+// startsAt), so a refresh can tell it from another race.
+function nightHooks(client, { friend = false } = {}) {
+  let latest = null;
+  const bind = (r) => {
+    nightRace = { client, meId: client.me()?.id, run: r, friend, snapshot: latest };
+  };
+  const begin = (race, startedAt, startsAt) => {
+    bind(null);
     startRace(race, startedAt);
-  },
-  // Snapshots keep coming after you finish: the corner and notices stay live.
-  onRaceSnapshot: (snapshot, prev) => {
-    const meId = client.me()?.id;
-    const rows = trackerRows(snapshot, meId);
-    trackerHasRows = rows.length > 0;
-    showTracker(rows);
-    for (const text of newNotices(prev, snapshot, meId)) { showNotice(text); placeNotices(); }
-  },
-});
+    run.room = startsAt;
+  };
+  const hooks = {
+    onCountdown: (race) => { getArticle(race.start).catch(() => {}); },
+    onRace: begin,
+    // A page opened while its race runs (a refresh, or the invite link
+    // opened again): the saved run if it is this race's, else a fresh start
+    // for anyone still counted in it.
+    onResume: (race, startedAt, startsAt, me) => {
+      if (nightSaved?.run.room === startsAt) {
+        hideSetup();
+        run = nightSaved.run;
+        bind(run);
+        const thisRun = run;
+        restore(nightSaved).then(() => {
+          if (museum && run === thisRun && !run.finished) {
+            reportRoom('enter', { title: museum.title, trips: run.trips.length });
+          }
+        });
+        return true;
+      }
+      if (me.status === 'racing' || me.status === 'left') {
+        begin(race, startedAt, startsAt);
+        return true;
+      }
+      return false;
+    },
+    // The host started the next race: into its countdown, through a reload.
+    onNextRace: () => {
+      saver.leave();
+      reloadKeepingSound(() => location.reload());
+    },
+    // Snapshots keep coming after you finish: the corner, the notices and
+    // the results stay live.
+    onRaceSnapshot: (snapshot, prev) => {
+      const meId = client.me()?.id;
+      if (nightRace?.client === client) {
+        nightRace.snapshot = snapshot;
+        if (run && run === nightRace.run && run.finished && !winScreen.classList.contains('hidden')) {
+          showResults(resultRows(snapshot, nightRace.meId));
+        }
+      }
+      const rows = trackerRows(snapshot, meId);
+      trackerHasRows = rows.length > 0;
+      showTracker(rows);
+      for (const text of newNotices(prev, snapshot, meId)) { showNotice(text); placeNotices(); }
+    },
+    onRaceStatus: (s) => {
+      if (s === 'lost') setTrackerNote(roomView.ROOM_TEXT.lost);
+      else if (s === 'ok') setTrackerNote(null);
+      else if (s === 'removed') {
+        setTrackerNote(roomView.ROOM_TEXT.removed);
+        nightRace = null; // nothing more is reported
+      }
+    },
+  };
+  const watch = (night) => client.onSnapshot((snapshot) => {
+    if (snapshot) latest = snapshot;
+    night.handle(snapshot);
+  });
+  return { hooks, watch };
+}
 const JOIN_NOTES = {
   full: roomView.ROOM_TEXT.full,
   busy: roomView.ROOM_TEXT.busy,
@@ -702,8 +777,9 @@ function friendNight() {
   }
   const friendRoom = { name: client.savedName(), onRename };
   const onUnknown = () => { if (!renaming && !asking) askName(roomView.ROOM_TEXT.restarted); };
-  const night = createRoomNight({ client, view: roomView, friendRoom, onUnknown, ...nightHooks(client) });
-  client.onSnapshot(night.handle);
+  const { hooks, watch } = nightHooks(client, { friend: true });
+  const night = createRoomNight({ client, view: roomView, friendRoom, onUnknown, ...hooks });
+  watch(night);
   client.onStatus(night.status); // shown only while not racing (room-night.js)
   if (!client.connect()) askName();
 }
@@ -716,8 +792,12 @@ function hostNight(room, info, daily) {
     onRemove: (id) => client.send('remove', { id }),
     onRename: (name) => client.join(name),
   };
-  const night = createRoomNight({ client, view: roomView, hostRoom, ...nightHooks(client) });
-  client.onSnapshot(night.handle);
+  const { hooks, watch } = nightHooks(client);
+  const night = createRoomNight({ client, view: roomView, hostRoom, ...hooks });
+  watch(night);
+  // While racing: the corner's lost-connection line. (Not while setting up:
+  // night.status would open the friends' waiting room over the setup.)
+  client.onStatus((s) => { if (night.racing()) night.status(s); });
   showSetup({
     race: linkRace,
     info,
@@ -754,8 +834,13 @@ const params = new URLSearchParams(location.search);
 const linkRace = readRaceLink(params);
 const exploreTitle = params.get('article');
 const saved = loadState(sessionStorage);
+const savedRaceIsLinks = Boolean(linkRace && saved?.run
+  && saved.run.race.start === linkRace.start && saved.run.race.goal === linkRace.goal);
+// A race night's run (run.room) waits for the room check: with a room, the
+// night steps back into it (onResume); with none, it restores as solo.
+const nightSaved = saved?.run?.room != null ? saved : null;
 
-if (linkRace && saved?.run && saved.run.race.start === linkRace.start && saved.run.race.goal === linkRace.goal) {
+if (savedRaceIsLinks && !nightSaved) {
   // A race in progress (the page was refreshed): carry on.
   run = saved.run;
   restore(saved);
@@ -771,8 +856,11 @@ if (linkRace && saved?.run && saved.run.race.start === linkRace.start && saved.r
       const daily = todaysRace(file, new Date());
       if (room && !room.host) friendNight();
       else if (room) hostNight(room, info, daily);
-      else showSetup({ race: linkRace, info, daily, onStart: startRace });
-      if (linkRace && !info) statusText.classList.add('hidden');
+      else if (nightSaved && savedRaceIsLinks) {
+        run = saved.run;
+        restore(saved);
+      } else showSetup({ race: linkRace, info, daily, onStart: startRace });
+      if (linkRace && !info && !run) statusText.classList.add('hidden');
     });
 }
 
