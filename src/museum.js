@@ -427,7 +427,8 @@ function layoutReadingRoom(room) {
 // Groups a section's paragraphs into aisles: one per subsection. A big
 // subsection is a pillared hall; others are room chains. Either continues
 // in a "(cont.)" aisle when too long. pool: all the article's pictures.
-export function planAisles(section, pool = []) {
+// borrowed: main pictures of linked articles (see hang-pictures.js).
+export function planAisles(section, pool = [], borrowed = []) {
   const groups = [];
   let group = { name: section.title, blocks: [] };
   for (const block of section.blocks) {
@@ -467,7 +468,7 @@ export function planAisles(section, pool = []) {
     a.length = a.rooms.reduce((sum, r) => sum + r.length, 0);
     a.width = a.kind === 'hall' ? PILLARED_HALF * 2 : HALF_IN * 2;
   }
-  hangPictures(rooms, pool);
+  hangPictures(rooms, pool, borrowed);
   return aisles;
 }
 
@@ -1194,7 +1195,7 @@ function placeHallBenches(ctx, tops, sides, z0, zEnd) {
   for (const { side, z } of placed) buildBench(ctx, side === 0 ? -x : x, z);
 }
 
-function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
+function buildWingRoom(frame, section, wallMat, shared, z0, pool, borrowed, wingIndex) {
   const ctx = {
     frame, section, wallMat, shared, wingIndex,
     colliders: [], readables: [], labels: new LabelSet(), doors: [],
@@ -1202,7 +1203,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
   };
   const { colliders, readables, labels } = ctx;
   const H = WING_H;
-  const aisles = planAisles(section, pool);
+  const aisles = planAisles(section, pool, borrowed);
   // Aisles alternate left and right. Each side stacks its own aisles along
   // the hall, each as wide as it needs (a pillared hall is wider than a
   // room chain), so the two sides don't have to line up.
@@ -1283,7 +1284,7 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, wingIndex) {
 // The pictures preview the wing: its own pictures first. The sign lists
 // the wing's subsections.
 function buildHallway(ctx, apothem) {
-  const { frame, shared, wallMat, colliders, readables, labels, section, wingIndex, pool } = ctx;
+  const { frame, shared, wallMat, colliders, readables, labels, section, wingIndex, pool, borrowed } = ctx;
   const z0 = -apothem;
   const zA = z0 - CHAMBER;
   const zB = zA - CHAMBER;
@@ -1310,11 +1311,16 @@ function buildHallway(ctx, apothem) {
   frame.wall(wallMat, -HALL, zA, BAFFLE_END, zA, WING_H, colliders);
   frame.wall(wallMat, -BAFFLE_END, zB, HALL, zB, WING_H, colliders);
 
-  // Preview pictures: the wing's own first, then others from the article.
+  // Preview pictures: the wing's own first, then others from the article,
+  // then borrowed pictures from this wing's doors, then other borrowed ones.
   const own = section.blocks.flatMap((b) => b.images ?? []);
   const start = (wingIndex * 5) % Math.max(1, pool.length);
   const others = [...pool.slice(start), ...pool.slice(0, start)];
-  const preview = [...new Map([...own, ...others].map((img) => [img.file, img])).values()];
+  const doors = new Set(section.blocks.flatMap((b) => b.links ?? []));
+  const nearBorrowed = borrowed.filter((img) => doors.has(img.from));
+  const farBorrowed = borrowed.filter((img) => !doors.has(img.from));
+  const ordered = [...own, ...others, ...nearBorrowed, ...farBorrowed];
+  const preview = [...new Map(ordered.map((img) => [img.file, img])).values()];
   const next = () => preview.shift();
   const hang = (image, x, z, nx, nz, fit) => {
     if (image) addPicture(ctx, image, x, z, nx, nz, fit);
@@ -1322,8 +1328,10 @@ function buildHallway(ctx, apothem) {
   const wallX = HALL - ON_WALL;
   const solidA = (-HALL + BAFFLE_END) / 2; // middle of cross wall A's solid part
   const solidB = (HALL - BAFFLE_END) / 2;
-  // Facing you through the rotunda doorway: the wing's main picture.
-  hang(next(), solidA, zA + ON_WALL, 0, 1, CROSS_FIT);
+  // Facing you through the rotunda doorway: the wing's main picture. Only
+  // the article's own pictures go here; if there's none, the spot stays
+  // empty and the borrowed picture waits for the next spot.
+  if (!preview[0]?.from) hang(next(), solidA, zA + ON_WALL, 0, 1, CROSS_FIT);
   for (const z of [(z0 + zA) / 2, (zA + zB) / 2, (zB + zEnd) / 2]) {
     hang(next(), -wallX, z, 1, 0, SIDE_FIT);
     hang(next(), wallX, z, -1, 0, SIDE_FIT);
@@ -1370,6 +1378,8 @@ export function buildMuseum(scene, article, options = {}) {
       files.add(image.file);
     }
   }
+  // Main pictures of linked articles, for walls the article can't fill.
+  const borrowed = article.borrowed ?? [];
 
   // The rotunda is a polygon: one side for the entrance, one per wing.
   const sides = Math.max(6, wings.length + 1);
@@ -1434,14 +1444,14 @@ export function buildMuseum(scene, article, options = {}) {
     // The wing itself, hidden until you walk into its hallway.
     const wallMat = shared.wall(wingColor(section, wingIndex, wings.length));
     const roomFrame = new Frame(root, frame.group.rotation.y);
-    const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool, wingIndex);
+    const room = buildWingRoom(roomFrame, section, wallMat, shared, roomStart, pool, borrowed, wingIndex);
     roomFrame.group.visible = false;
     rooms.push({ frame, roomFrame, ...room, label: `${wingIndex + 1}. ${section.title}` });
     sign.userData.read = wingSignInfo(section, wingIndex, room.aisles);
 
     // Hallway out to the wing.
     buildHallway({
-      frame, shared, wallMat, section, wingIndex, pool, aisles: room.aisles,
+      frame, shared, wallMat, section, wingIndex, pool, borrowed, aisles: room.aisles,
       roomFrame, surfaces: room.surfaces, sideHalf,
       colliders: staticColliders, readables: staticPickables, labels: staticLabels,
     }, apothem);

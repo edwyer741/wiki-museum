@@ -4,58 +4,117 @@
 
 const MAX_REPEATS = 4; // most times one picture appears in one wing
 
+// Can a borrowed picture (from a linked article) hang in this spot? Not in
+// the spots that present a picture as the paragraph's own illustration: the
+// display block's front and back (above its text) and a reading room's
+// feature spot. Those stay for the article's own pictures.
+export function canBorrow(spot) {
+  if (spot.kind === 'feature') return false;
+  return !(spot.kind === 'kiosk' && (spot.face === 'front' || spot.face === 'back'));
+}
+
 // Hangs pictures in every spot of a wing's rooms:
 //  1. The wing's own pictures, in (or as near as possible to) the room of
 //     the paragraph they belong to.
-//  2. Then the rest of the article's pictures, spread out, so the wing is
-//     full of art. A picture repeats in a wing only when the article runs
-//     out of others, at most MAX_REPEATS times, as far apart as possible,
-//     and never twice in one room.
-export function hangPictures(rooms, pool) {
+//  2. Keep enough spots free for the article's other pictures, so each of
+//     them still appears once in the wing when there's room.
+//  3. Borrowed pictures (the main pictures of linked articles) near the
+//     door they came from: in that door's room, or the nearest room with a
+//     free spot. Only in the spots left over after step 2.
+//  4. The rest of the article's own pictures, once each.
+//  5. Borrowed pictures not hung yet: first this wing's doors, then other
+//     wings' doors.
+//  6. Repeats, from own and borrowed pictures: least used first, at most
+//     MAX_REPEATS times, as far apart as possible, never twice in one room.
+// Borrowed pictures only go where canBorrow says so. With no borrowed
+// pictures, steps 2, 3 and 5 do nothing.
+export function hangPictures(rooms, pool, borrowed = []) {
   const uses = new Map(); // file -> { count, last room index }
+  const used = (image) => uses.get(image.file) ?? { count: 0, last: -Infinity };
+  const isBorrowed = new Set(borrowed);
+  const allowed = (spot, image) => !spot.image && (!isBorrowed.has(image) || canBorrow(spot));
   const inRoom = (i, image) => rooms[i].spots.some((sp) => sp.image?.file === image.file);
   const hang = (i, spot, image) => {
     spot.image = image;
-    const u = uses.get(image.file) ?? { count: 0, last: -Infinity };
+    const u = used(image);
     uses.set(image.file, { count: u.count + 1, last: i });
   };
-
-  rooms.forEach((room, i) => {
-    for (const image of room.images) {
-      // This room first, then the nearest rooms on either side.
-      for (let d = 0; d < rooms.length * 2; d++) {
-        const j = i + (d % 2 ? -(d + 1) / 2 : d / 2);
-        const spot = rooms[j]?.spots.find((sp) => !sp.image);
-        if (spot && !inRoom(j, image)) {
-          hang(j, spot, image);
-          break;
-        }
+  // Looks in room i first, then the nearest rooms on either side, for a
+  // free spot that suits this picture, and hangs it there.
+  const hangNear = (i, image) => {
+    for (let d = 0; d < rooms.length * 2; d++) {
+      const j = i + (d % 2 ? -(d + 1) / 2 : d / 2);
+      const spot = rooms[j]?.spots.find((sp) => allowed(sp, image));
+      if (spot && !inRoom(j, image)) {
+        hang(j, spot, image);
+        return;
       }
+    }
+  };
+  // Visits the free spots level by level (every room's first spot, then
+  // every room's second spot, ...), so pictures spread across the rooms.
+  const eachFreeSpot = (visit) => {
+    const levels = Math.max(...rooms.map((r) => r.spots.length));
+    for (let level = 0; level < levels; level++) {
+      rooms.forEach((room, i) => {
+        const spot = room.spots[level];
+        if (spot && !spot.image) visit(spot, i);
+      });
+    }
+  };
+  // Fills free spots, picking the best of these pictures for each one.
+  const fill = (images, onlyUnused) => eachFreeSpot((spot, i) => {
+    let best = null;
+    let bestScore = null;
+    images.forEach((image, k) => {
+      const u = used(image);
+      if (onlyUnused && u.count > 0) return;
+      if (u.count >= MAX_REPEATS || inRoom(i, image) || !allowed(spot, image)) return;
+      // Least used first, then the one seen longest ago; the rotation
+      // keeps neighboring rooms from all picking the same ones.
+      const score = [u.count, -Math.abs(i - u.last), (k - i * 7 + images.length * 1000) % images.length];
+      if (!bestScore || compare(score, bestScore) < 0) {
+        best = image;
+        bestScore = score;
+      }
+    });
+    if (best) hang(i, spot, best);
+  });
+
+  // 1. Own pictures near their paragraph.
+  rooms.forEach((room, i) => {
+    for (const image of room.images) hangNear(i, image);
+  });
+
+  // 2. Spots to keep for the article's other own pictures.
+  const freeSpots = () => rooms.reduce((n, r) => n + r.spots.filter((sp) => !sp.image).length, 0);
+  const reserve = Math.min(pool.filter((image) => used(image).count === 0).length, freeSpots());
+
+  // 3. Borrowed pictures near their doors, in room order.
+  const doorRoom = (image) => rooms.findIndex((r) => r.clusters.flat().includes(image.from));
+  const fromHere = borrowed.filter((image) => doorRoom(image) >= 0);
+  rooms.forEach((room, i) => {
+    for (const image of fromHere) {
+      if (freeSpots() <= reserve) return;
+      if (doorRoom(image) === i && used(image).count === 0) hangNear(i, image);
     }
   });
 
-  if (!pool.length) return;
-  const levels = Math.max(...rooms.map((r) => r.spots.length));
-  for (let level = 0; level < levels; level++) {
-    rooms.forEach((room, i) => {
-      const spot = room.spots[level];
-      if (!spot || spot.image) return;
-      let best = null;
-      let bestScore = null;
-      pool.forEach((image, k) => {
-        const u = uses.get(image.file) ?? { count: 0, last: -Infinity };
-        if (u.count >= MAX_REPEATS || inRoom(i, image)) return;
-        // Least used first, then the one seen longest ago; the rotation
-        // keeps neighboring rooms from all picking the same ones.
-        const score = [u.count, -Math.abs(i - u.last), (k - i * 7 + pool.length * 1000) % pool.length];
-        if (!bestScore || compare(score, bestScore) < 0) {
-          best = image;
-          bestScore = score;
-        }
-      });
-      if (best) hang(i, spot, best);
+  // 4. The rest of the own pictures, once each.
+  if (pool.length) fill(pool, true);
+
+  // 5. Borrowed pictures not hung yet: this wing's doors first, in order.
+  const waiting = [...fromHere, ...borrowed.filter((image) => !fromHere.includes(image))];
+  if (waiting.length) {
+    eachFreeSpot((spot, i) => {
+      const image = waiting.find((b) => used(b).count === 0 && allowed(spot, b));
+      if (image) hang(i, spot, image);
     });
   }
+
+  // 6. Repeats.
+  const all = [...pool, ...borrowed];
+  if (all.length) fill(all, false);
 }
 
 function compare(a, b) {
