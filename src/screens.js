@@ -4,6 +4,11 @@ export function tripsText(n) {
   return `${n} ${n === 1 ? 'trip' : 'trips'}`;
 }
 
+// " · 2 bonus" after a done player's trips; nothing when they have none.
+export function bonusText(n) {
+  return n > 0 ? ` · ${n} bonus` : '';
+}
+
 const racing = (run) => Boolean(run && !run.finished);
 
 // The route tracker's heading: in a race, with the trip count (every door,

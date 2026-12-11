@@ -132,3 +132,12 @@ test("the corner's note", () => {
   trackerNote(null);
   assert.equal(box.classList.contains('hidden'), true);
 });
+
+test('tracker: a done player shows their bonus count', () => {
+  const rows = trackerRows(snap([
+    P(2, 'Kim', { status: 'finished', time: 252000, trips: 3, bonus: 2 }),
+    P(3, 'Max', { status: 'gave up', trips: 1, bonus: 0 }),
+    P(4, 'Sam', { article: 'Octopus', trips: 2, bonus: 5 }),
+  ]), 1);
+  assert.deepEqual(rows.map((r) => r.detail), ['Finished · 4:12 · 3 trips · 2 bonus', 'Gave up · 1 trip', 'Octopus · 2 trips']);
+});

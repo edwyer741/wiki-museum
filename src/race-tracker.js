@@ -1,15 +1,15 @@
 // The players tracker (top-right) and the finish / give-up notices.
 // Plain text only: every piece of player text goes in through textContent.
 import { formatTime } from './race.js';
-import { tripsText } from './screens.js';
+import { bonusText, tripsText } from './screens.js';
 
 const DONE = ['finished', 'gave up'];
 const MAX_NOTICES = 3;
 const NOTICE_MS = 6000;
 
 function detailFor(p, race) {
-  if (p.status === 'finished') return `Finished · ${formatTime(p.time)} · ${tripsText(p.trips)}`;
-  if (p.status === 'gave up') return `Gave up · ${tripsText(p.trips)}`;
+  if (p.status === 'finished') return `Finished · ${formatTime(p.time)} · ${tripsText(p.trips)}${bonusText(p.bonus)}`;
+  if (p.status === 'gave up') return `Gave up · ${tripsText(p.trips)}${bonusText(p.bonus)}`;
   if (p.status === 'left') return 'Left';
   return `${p.article ?? race?.start} · ${tripsText(p.trips)}`;
 }

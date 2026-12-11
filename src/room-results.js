@@ -1,13 +1,13 @@
 // The race-night results list on the win screen. Plain text only: every
 // piece of player text goes in through textContent.
 import { formatTime } from './race.js';
-import { tripsText } from './screens.js';
+import { bonusText, tripsText } from './screens.js';
 
 const RANK = { finished: 0, racing: 1, 'gave up': 2, left: 3 };
 
 function detailFor(p) {
-  if (p.status === 'finished') return `${formatTime(p.time)} · ${tripsText(p.trips)}`;
-  if (p.status === 'gave up') return `gave up · ${tripsText(p.trips)}`;
+  if (p.status === 'finished') return `${formatTime(p.time)} · ${tripsText(p.trips)}${bonusText(p.bonus)}`;
+  if (p.status === 'gave up') return `gave up · ${tripsText(p.trips)}${bonusText(p.bonus)}`;
   if (p.status === 'left') return 'left';
   return 'racing';
 }
@@ -41,10 +41,17 @@ export function resultRows(snapshot, meId) {
   });
 }
 
-const el = () => document.getElementById('room-results');
+// True once everyone in the race is finished, gave up or left. Someone who
+// left doesn't hold the rest back; players not in the race don't count.
+export function everyoneDone(snapshot) {
+  const inRace = (snapshot?.players ?? []).filter((p) => p.inRace);
+  return inRace.length > 0 && inRace.every((p) => p.status !== 'racing');
+}
 
-export function showResults(rows) {
-  const box = el();
+const mainBox = () => document.getElementById('room-results');
+
+// Draws into the win screen's box by default; the pause screen passes its own.
+export function showResults(rows, box = mainBox()) {
   const list = box.querySelector('.room-results-list');
   list.textContent = '';
   for (const r of rows) {
@@ -60,24 +67,26 @@ export function showResults(rows) {
   box.classList.remove('hidden');
 }
 
-export function hideResults() {
-  el().classList.add('hidden');
+export function hideResults(box = mainBox()) {
+  box.classList.add('hidden');
 }
 
 // One line at the top of the results (the players corner is hidden on the
 // win screen), e.g. when the connection to the host is lost. null removes
-// it. showResults only redraws the list, so the line stays.
+// it. showResults only redraws the list, so the line stays. It goes in every
+// results box, so the pause screen says it too.
 export function resultsNote(text) {
-  const box = el();
-  let note = box.querySelector('.results-note');
-  if (text === null || text === undefined) {
-    note?.remove();
-    return;
+  for (const box of document.querySelectorAll('.room-results')) {
+    let note = box.querySelector('.results-note');
+    if (text === null || text === undefined) {
+      note?.remove();
+      continue;
+    }
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'results-note';
+      box.prepend(note);
+    }
+    note.textContent = text;
   }
-  if (!note) {
-    note = document.createElement('div');
-    note.className = 'results-note';
-    box.prepend(note);
-  }
-  note.textContent = text;
 }

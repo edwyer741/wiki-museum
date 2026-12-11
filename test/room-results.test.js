@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 
 const { document } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { resultRows, showResults, hideResults, resultsNote } = await import('../src/room-results.js');
+const { resultRows, showResults, hideResults, resultsNote, everyoneDone } = await import('../src/room-results.js');
 
 const P = (id, name, extra = {}) => ({ id, name, host: false, inRace: true, status: 'racing', article: null, trips: 0, time: null, ...extra });
 const snap = (players) => ({ race: { start: 'Tea', goal: 'Coffee' }, players });
@@ -77,4 +77,32 @@ test('results note: HTML-looking text stays text', () => {
   assert.equal(notes()[0].textContent, '<img src=x onerror=alert(1)>');
   assert.equal(document.querySelector('#room-results img'), null);
   resultsNote(null);
+});
+
+test('results: bonus counts after done players', () => {
+  const rows = resultRows(snap([P(1, 'Sam', { status: 'finished', time: 252000, trips: 3, bonus: 2 }), P(2, 'Ana', { status: 'gave up', trips: 1, bonus: 1 }), P(3, 'Bo', { bonus: 0 })]), 9);
+  assert.equal(rows[0].detail, '4:12 · 3 trips · 2 bonus');
+  assert.equal(rows[2].detail, 'gave up · 1 trip · 1 bonus');
+  assert.equal(rows[1].detail, 'racing');
+});
+
+test('everyoneDone: nobody in the race still racing', () => {
+  assert.equal(everyoneDone(snap([P(1, 'A', { status: 'finished', time: 1 }), P(2, 'B', { status: 'left' })])), true);
+  assert.equal(everyoneDone(snap([P(1, 'A', { status: 'finished', time: 1 }), P(2, 'B')])), false);
+  assert.equal(everyoneDone(snap([P(1, 'A', { status: 'gave up' }), P(2, 'B', { inRace: false, status: 'waiting' })])), true);
+  assert.equal(everyoneDone(snap([])), false);
+  assert.equal(everyoneDone(null), false);
+});
+
+test('results: drawn into the pause box too; the note goes in both', () => {
+  const pause = document.getElementById('pause-results');
+  showResults([{ id: 1, place: '1.', name: 'Sam', detail: '0:10 · 1 trip' }], pause);
+  assert.equal(pause.querySelectorAll('li').length, 1);
+  assert.equal(pause.classList.contains('hidden'), false);
+  resultsNote('Lost');
+  assert.equal(document.querySelectorAll('.room-results .results-note').length, 2);
+  resultsNote(null);
+  assert.equal(document.querySelectorAll('.results-note').length, 0);
+  hideResults(pause);
+  assert.equal(pause.classList.contains('hidden'), true);
 });

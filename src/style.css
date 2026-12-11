@@ -892,8 +892,8 @@ body {
   z-index: 50;
 }
 
-/* Race night results on the win screen. */
-#room-results {
+/* Race night results: the win screen's box and the pause screen's. */
+.room-results {
   margin: 12px 0;
 }
 
@@ -932,7 +932,7 @@ body {
   color: #f0d080;
 }
 
-#room-results .results-note {
+.room-results .results-note {
   font-size: 14px;
   color: #f0d080;
   margin-bottom: 6px;
