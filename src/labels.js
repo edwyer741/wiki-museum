@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
+import { paintPicture } from './picture-paint.js';
 
 const measurer = document.createElement('canvas').getContext('2d');
 
@@ -247,7 +248,7 @@ export function loadPicture(url) {
           Math.max(1, Math.round(img.width * scale)),
           Math.max(1, Math.round(img.height * scale)),
         );
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        paintPicture(canvas.getContext('2d'), img, canvas.width, canvas.height);
         return canvas;
       })(),
     );
