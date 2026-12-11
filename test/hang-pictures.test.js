@@ -68,6 +68,19 @@ const far = (n) => Array.from({ length: n }, () => ({ kind: 'far' }));
 const spotsWith = (rooms, pick) => rooms.flatMap((r) => r.spots.filter((s) => s.image && pick(s.image)));
 const filesIn = (rooms) => rooms.flatMap((r) => r.spots.map((s) => s.image?.file).filter(Boolean));
 const countOf = (rooms, file) => filesIn(rooms).filter((f) => f === file).length;
+// Watches every spot and notes each picture as it's hung: a list of
+// [room index, file] pairs, in the order they were hung.
+const recordOrder = (rooms) => {
+  const order = [];
+  rooms.forEach((room, i) => room.spots.forEach((spot) => {
+    let image;
+    Object.defineProperty(spot, 'image', {
+      get: () => image,
+      set: (v) => { image = v; order.push([i, v.file]); },
+    });
+  }));
+  return order;
+};
 
 test('canBorrow: never the display block\'s front or back, or a feature spot', () => {
   assert.equal(canBorrow({ kind: 'kiosk', face: 'front' }), false);
@@ -86,14 +99,7 @@ test('a bare wing hangs a door\'s picture in that door\'s room', () => {
   rooms[1].clusters = [['Cuttlefish', 'Squid'], ['Nautilus']];
   // Note which room each picture is hung in, in the order they're hung (it
   // repeats in the other rooms later, as there's nothing else to hang).
-  const order = [];
-  rooms.forEach((room, i) => room.spots.forEach((spot) => {
-    let image;
-    Object.defineProperty(spot, 'image', {
-      get: () => image,
-      set: (v) => { image = v; order.push([i, v.file]); },
-    });
-  }));
+  const order = recordOrder(rooms);
   const sq = borrowedImg('Sq', 'Squid');
   hangPictures(rooms, [], [sq]);
   assert.deepEqual(order[0], [1, sq.file]);
@@ -131,11 +137,24 @@ test('own pictures appear once per wing before borrowed ones', () => {
 });
 
 test('borrowed pictures come before repeats', () => {
-  // 10 rooms of 1 spot, 1 own picture and 2 borrowed.
+  // 10 rooms of 1 spot, 2 own pictures and 3 borrowed (one from a door
+  // that isn't in this wing).
   const rooms = Array.from({ length: 10 }, (_, i) => ({ clusters: [[`Door ${i}`]], images: i === 0 ? [A] : [], spots: far(1) }));
-  const borrowed = [borrowedImg('X', 'Door 4'), borrowedImg('Y', 'Elsewhere')];
-  hangPictures(rooms, [A], borrowed);
-  const counts = [A, ...borrowed].map((image) => countOf(rooms, image.file));
+  const borrowed = [borrowedImg('X', 'Door 4'), borrowedImg('Y', 'Elsewhere'), borrowedImg('Z', 'Door 7')];
+  const order = recordOrder(rooms);
+  hangPictures(rooms, [A, B], borrowed);
+  // Every borrowed picture is first hung before any own picture is hung a
+  // second time.
+  const firstHang = (file) => order.findIndex(([, f]) => f === file);
+  const secondHang = (file) => order.findIndex(([, f], k) => f === file && k > firstHang(file));
+  const ownRepeats = [A, B].map((image) => secondHang(image.file));
+  assert.ok(ownRepeats.every((k) => k >= 0), 'both own pictures repeat');
+  for (const image of borrowed) {
+    const first = firstHang(image.file);
+    assert.ok(first >= 0, image.file);
+    for (const repeat of ownRepeats) assert.ok(first < repeat, JSON.stringify(order));
+  }
+  const counts = [A, B, ...borrowed].map((image) => countOf(rooms, image.file));
   for (const c of counts) assert.ok(c >= 1 && c <= 4, String(counts));
   // Least used first, so no picture repeats while another is still unused.
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, String(counts));
