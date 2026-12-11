@@ -589,6 +589,25 @@ kept reasonable (no request floods).
        reach the host); close and reopen the invite link (back at the
        start museum, clock running). Stop the server: the friend's corner
        shows the lost-connection line within a few seconds.
+   - **Bonus goals ✓** (2026-12-10; spec
+     `docs/superpowers/specs/2026-12-10-bonus-goals-design.md`): after a
+     race night race, "Keep exploring" hands you a bonus goal two doors
+     from where you stand (picked in your own browser from Wikipedia
+     articles, `src/bonus-goals.js`; never the host's link map). The HUD
+     reads `Bonus goal: …`; reaching it plays the finish chime, counts one,
+     and a notice names the next goal. If no goal can be picked, the next
+     article you enter tries again. The count goes to the room in a new
+     `bonus` message, `{ token, count }`: a whole number from 0 to 1000,
+     same body cap and per-token limit as `finish`, taken only from a
+     player in the race who finished or gave up, and only when higher than
+     before (late or lower ones are ignored). Results rows and the
+     players' corner add `· N bonus`. While exploring, the pause screen
+     (Esc) shows the same live results list, lost-connection line
+     included, and when the last racer finishes or gives up a notice says
+     "Everyone's finished. Press Esc for the results." (once). Solo play,
+     daily races and race links are unchanged. A refresh while exploring
+     still lands in solo explore and leaves the night (bonus play ends;
+     the count already sent stays on the results).
 
 ## 10. Open questions
 

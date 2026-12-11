@@ -31,7 +31,8 @@ import { createRoomClient, findRoom, roomRace } from './room-client.js';
 import * as roomView from './room-view.js';
 import { createRoomNight, declineRace, declinedRace, clearDeclined } from './room-night.js';
 import { trackerRows, newNotices, showTracker, showNotice, noticesBottom, trackerNote } from './race-tracker.js';
-import { resultRows, showResults, hideResults, resultsNote } from './room-results.js';
+import { resultRows, showResults, hideResults, resultsNote, everyoneDone } from './room-results.js';
+import { pickBonusGoal, isBonusGoal, BONUS_TEXT } from './bonus-goals.js';
 
 // The game draws at this many pixels tall, then CSS stretches it to fit the
 // window. 240 is the classic PS1 height.
@@ -100,6 +101,37 @@ let nightRace = null;
 function reportRoom(type, body) {
   if (!nightRace || run !== nightRace.run) return;
   nightRace.client.report(type, body);
+}
+
+// Exploring after a race night race (Keep exploring): run is gone, but the
+// night's run is still there, finished.
+function nightExplorer() {
+  return run === null && Boolean(nightRace?.run?.finished);
+}
+// Bonus goals while exploring after a race night race (bonus-goals.js):
+// { goal, count, picking, toldDone }. Null until Keep exploring starts it,
+// and always in solo play.
+let bonus = null;
+const pauseResults = document.getElementById('pause-results');
+
+// Picks the next bonus goal from `article` (an article or a promise of one)
+// in the background. Returns the goal, or null when none was found or the
+// bonus play ended meanwhile (then nothing is touched).
+async function pickFrom(article) {
+  const mine = bonus;
+  mine.picking = true;
+  mine.goal = null;
+  let goal = null;
+  try {
+    goal = await pickBonusGoal(await article, { getArticle });
+  } catch {
+    goal = null; // no goal: the next article entered tries again
+  }
+  if (bonus !== mine || !nightExplorer()) return null;
+  mine.goal = goal;
+  mine.picking = false;
+  updateHud();
+  return goal;
 }
 
 // Articles already downloaded this session (so going back is instant).
@@ -375,6 +407,24 @@ async function travel(door) {
       }
       showPath();
     }
+    // Bonus goals (exploring after a race night race). The goal is cleared
+    // first, so entering it again can't count twice.
+    if (nightExplorer() && bonus) {
+      const mine = bonus;
+      if (isBonusGoal(mine.goal, door.title, article.title)) {
+        mine.goal = null;
+        sound.play('finish');
+        mine.count++;
+        nightRace.client.report('bonus', { count: mine.count });
+        pickFrom(article).then((next) => {
+          if (bonus !== mine) return;
+          showNotice(BONUS_TEXT.reached(next));
+          placeNotices();
+        });
+      } else if (!mine.goal && !mine.picking) {
+        pickFrom(article); // the last pick found nothing: try from here
+      }
+    }
     // Saved right away (the fade is still running): a refresh just after a
     // door keeps the new article and the trip.
     save(true);
@@ -463,6 +513,7 @@ function finishRace() {
   const night = nightRace && run === nightRace.run;
   if (night && nightRace.snapshot) showResults(resultRows(nightRace.snapshot, nightRace.meId));
   else hideResults();
+  hideResults(pauseResults); // shown only while exploring after the race
   newRaceButton.textContent = night && nightRace.friend ? 'Back to the waiting room' : 'New race';
   winScreen.querySelector('.win-time').textContent = formatTime(elapsed(run, run.finished));
   winScreen.querySelector('.win-trip-count').textContent = String(run.trips.length);
@@ -494,14 +545,26 @@ newRaceButton.addEventListener('click', () => {
   reloadKeepingSound(() => location.reload());
 });
 
-// Keep exploring: the race is over; wander the goal museum.
+// Keep exploring: the race is over; wander the goal museum. After a race
+// night race: bonus goals, and the results on the pause screen.
 document.getElementById('keep-exploring').addEventListener('click', () => {
+  const night = Boolean(nightRace?.run?.finished);
   run = null;
   winScreen.classList.add('hidden');
   history.replaceState(null, '', `?${new URLSearchParams({ article: museum.title })}`);
   save();
   startScreen.classList.remove('hidden'); // shown first: showPath measures it
-  showPath();
+  if (night) {
+    bonus = { goal: null, count: 0, picking: false, toldDone: false };
+    if (nightRace.snapshot) showResults(resultRows(nightRace.snapshot, nightRace.meId), pauseResults);
+    pickFrom(getArticle(museum.title));
+    // You were the last one: told right away.
+    if (everyoneDone(nightRace.snapshot)) {
+      bonus.toldDone = true;
+      showNotice(BONUS_TEXT.everyoneDone);
+    }
+  }
+  showPath(); // also places the notices
 });
 
 // --- Surviving a refresh ---------------------------------------------------
@@ -604,7 +667,10 @@ function updateHud() {
   hud.classList.toggle('hidden', !museum);
   const article = museum?.title ?? '';
   const section = museum?.section ?? 'Rotunda';
-  const goal = run && !run.finished ? `Goal: ${run.race.goal}` : '';
+  let goal = run && !run.finished ? `Goal: ${run.race.goal}` : '';
+  if (!run && bonus && nightExplorer()) {
+    goal = bonus.goal ? BONUS_TEXT.hud(bonus.goal) : bonus.picking ? BONUS_TEXT.picking : '';
+  }
   const changed = hudArticle.textContent !== article || hudSection.textContent !== section
     || hudGoal.textContent !== goal;
   if (hudArticle.textContent !== article) hudArticle.textContent = article;
@@ -718,6 +784,15 @@ function nightHooks(client, { friend = false } = {}) {
         if (run && run === nightRace.run && run.finished && !winScreen.classList.contains('hidden')) {
           showResults(resultRows(snapshot, nightRace.meId));
         }
+        if (nightExplorer()) {
+          showResults(resultRows(snapshot, nightRace.meId), pauseResults);
+          // Told once, as a notice: the results never pop up on their own.
+          if (bonus && !bonus.toldDone && everyoneDone(snapshot)) {
+            bonus.toldDone = true;
+            showNotice(BONUS_TEXT.everyoneDone);
+            placeNotices();
+          }
+        }
       }
       const rows = trackerRows(snapshot, meId);
       trackerHasRows = rows.length > 0;
@@ -733,6 +808,8 @@ function nightHooks(client, { friend = false } = {}) {
         setTrackerNote(roomView.ROOM_TEXT.removed);
         resultsNote(roomView.ROOM_TEXT.removed);
         nightRace = null; // nothing more is reported
+        hideResults(pauseResults);
+        bonus = null; // bonus play ends with the night
       }
     },
   };
