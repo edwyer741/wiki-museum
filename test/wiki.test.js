@@ -84,7 +84,7 @@ function pretendWikipedia(setup) {
     else if (prop === 'pageimages') {
       const answer = await setup.pageimages(opts);
       body = { query: answer };
-    } else body = { query: { pages: q.get('titles').split('|').map((t) => setup.imageinfo(t, q)) } };
+    } else body = { query: { pages: await Promise.all(q.get('titles').split('|').map((t) => setup.imageinfo(t, q, opts))) } };
     return { ok: true, json: async () => body };
   };
   return requested;
@@ -186,7 +186,7 @@ test('a picture-rich article sends no page-image request', async () => {
 });
 
 test('slow borrowing gives up and keeps own pictures', async () => {
-  pretendWikipedia({
+  const requested = pretendWikipedia({
     html: ONE_FIGURE_HTML,
     // Never answers, but rejects as soon as the 0.8 s limit fires.
     pageimages: (opts) => new Promise((resolve, reject) => {
@@ -196,7 +196,46 @@ test('slow borrowing gives up and keeps own pictures', async () => {
   });
   const started = Date.now();
   const article = await fetchArticle('Main');
+  assert.ok(requested.includes('pageimages'));
   assert.deepEqual(article.borrowed, []);
   assert.equal(article.sections.flatMap((s) => s.blocks).flatMap((b) => b.images ?? []).length, 1);
   assert.ok(Date.now() - started < 2000);
+});
+
+// (These timing tests use the normal 0.8 s limit: the first fetchArticle in
+// this file, near the top, already used up the longer first-article limit.)
+
+test('a bare article whose page images never answer borrows nothing, after about 0.8 s', async () => {
+  pretendWikipedia({
+    html: BARE_HTML,
+    pageimages: (opts) => new Promise((resolve, reject) => {
+      opts.signal.addEventListener('abort', () => reject(opts.signal.reason));
+    }),
+    imageinfo: everythingOnCommons,
+  });
+  const started = Date.now();
+  const article = await fetchArticle('Main');
+  const elapsed = Date.now() - started;
+  assert.deepEqual(article.borrowed, []);
+  assert.ok(elapsed >= 700 && elapsed < 2000, `took ${elapsed} ms`);
+});
+
+test('a bare article whose borrowed credits never answer borrows nothing, after about 0.8 s', async () => {
+  const requested = pretendWikipedia({
+    html: BARE_HTML,
+    pageimages: async () => ({ pages: [pageWith('Squid', 'S.jpg'), pageWith('octopus', 'O.jpg')] }),
+    // The borrowed pictures' credit request (the one asking for the big
+    // 960 px picture) never answers, but rejects when the limit fires.
+    imageinfo: (t, q, opts) => (q.get('iiurlwidth')
+      ? new Promise((resolve, reject) => {
+        opts.signal.addEventListener('abort', () => reject(opts.signal.reason));
+      })
+      : commons(t)),
+  });
+  const started = Date.now();
+  const article = await fetchArticle('Main');
+  const elapsed = Date.now() - started;
+  assert.ok(requested.includes('imageinfo'));
+  assert.deepEqual(article.borrowed, []);
+  assert.ok(elapsed >= 700 && elapsed < 2000, `took ${elapsed} ms`);
 });
