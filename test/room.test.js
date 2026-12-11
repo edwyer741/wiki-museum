@@ -227,3 +227,62 @@ test('bonus: unknown and removed tokens get errors; waiting players are ignored'
   room.bonus(a.token, 1, 0);
   assert.equal(room.version, v);
 });
+
+// --- routes ---------------------------------------------------------------
+function racingRoom() {
+  const room = createRoom();
+  const a = room.join('Sam', 0);
+  room.publish(RACE);
+  room.start(0);
+  return { room, a };
+}
+const me = (room, now = 10000) => room.snapshot(now).players[0];
+
+test('routes: recorded from enters, shown only once done', () => {
+  const { room, a } = racingRoom();
+  ['Octopus', 'Mollusca', 'Snail', 'Mollusca', 'Cephalopod'].forEach((t, i) => room.enter(a.token, t, i, 4000 + i));
+  assert.equal(me(room).route, null);
+  assert.equal(me(room).routeMore, 0);
+  room.finish(a.token, 4, 10000);
+  assert.deepEqual(me(room).route, ['Octopus', 'Mollusca', 'Snail', 'Mollusca', 'Cephalopod']);
+  assert.equal(me(room).routeMore, 0);
+});
+
+test('routes: a repeated title in a row is added once', () => {
+  const { room, a } = racingRoom();
+  room.enter(a.token, 'Octopus', 0, 4000);
+  room.enter(a.token, 'Octopus', 0, 4001);
+  room.enter(a.token, 'Squid', 1, 4002);
+  room.finish(a.token, 1, 10000);
+  assert.deepEqual(me(room).route, ['Octopus', 'Squid']);
+});
+
+test('routes: frozen after finishing or giving up', () => {
+  const { room, a } = racingRoom();
+  room.enter(a.token, 'Octopus', 0, 4000);
+  room.enter(a.token, 'Squid', 1, 4001);
+  room.giveUp(a.token, 'Squid', 1, 5000);
+  room.enter(a.token, 'Ink', 2, 6000);
+  assert.deepEqual(me(room).route, ['Octopus', 'Squid']);
+});
+
+test('routes: a new race clears them', () => {
+  const { room, a } = racingRoom();
+  room.enter(a.token, 'Octopus', 0, 4000);
+  room.finish(a.token, 0, 10000);
+  room.start(20000);
+  assert.equal(me(room, 20000).route, null);
+  room.enter(a.token, 'Tea', 0, 24000);
+  room.finish(a.token, 0, 30000);
+  assert.deepEqual(me(room, 30000).route, ['Tea']);
+});
+
+test('routes: capped at 300, the rest counted', () => {
+  const { room, a } = racingRoom();
+  for (let i = 0; i < 350; i++) room.enter(a.token, `T${i}`, i, 4000 + i);
+  room.finish(a.token, 349, 10000);
+  const p = me(room);
+  assert.equal(p.route.length, 300);
+  assert.equal(p.route[299], 'T299');
+  assert.equal(p.routeMore, 50);
+});

@@ -2,6 +2,9 @@
 // (callers pass `now` in milliseconds).
 import { randomBytes } from 'node:crypto';
 
+// Rooms kept per route; past this they are only counted.
+const MAX_ROUTE = 300;
+
 export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 60000 } = {}) {
   const players = new Map(); // token -> player, in join order
   const removed = new Set(); // tokens of players the host removed
@@ -27,6 +30,8 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     p.trips = 0;
     p.time = null;
     p.bonus = 0;
+    p.route = []; // every room entered while racing, in order
+    p.routeMore = 0;
   }
 
   function add(name, now, host) {
@@ -111,6 +116,11 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     if (p.status !== 'finished' && p.status !== 'gave up') {
       p.article = title;
       p.trips = trips;
+      // A retried message repeats the last title; it is added once.
+      if (racing(p) && title !== p.route[p.route.length - 1]) {
+        if (p.route.length < MAX_ROUTE) p.route.push(title);
+        else p.routeMore++;
+      }
       changed();
     }
     return {};
@@ -183,6 +193,9 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
     if (!same) changed();
   };
 
+  // A route is shown only once its player is done: mid-race it would point at the goal.
+  const done = (p) => p.status === 'finished' || p.status === 'gave up';
+
   room.snapshot = (now) => ({
     version,
     serverNow: now,
@@ -198,6 +211,8 @@ export function createRoom({ maxPlayers = 8, countdownMs = 3000, leftAfterMs = 6
       trips: p.trips,
       time: p.time,
       bonus: p.bonus,
+      route: done(p) ? [...p.route] : null,
+      routeMore: done(p) ? p.routeMore : 0,
     })),
   });
 
