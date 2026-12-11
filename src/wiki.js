@@ -33,7 +33,18 @@ export async function fetchArticle(title) {
   const data = await response.json();
   if (data.error) throw new Error(data.error.info);
   const article = parseArticle(data.parse.title, data.parse.text);
-  await addImageCredits(article);
+  // Pictures are borrowed from linked articles when this one is short of them.
+  // All borrowing shares one 0.8 second limit; if it runs out, or anything
+  // goes wrong, the article simply keeps its own pictures.
+  const signal = AbortSignal.timeout(800);
+  const pagesPromise = needsBorrowing(article, 2)
+    ? fetchPageImages(borrowCandidates(article), signal).catch(() => [])
+    : Promise.resolve([]);
+  await addImageCredits(article); // runs while the page-image request is out
+  const pages = await pagesPromise;
+  article.borrowed = needsBorrowing(article) && pages.length
+    ? await borrowedWithCredits(pages, article, signal).catch(() => [])
+    : [];
   return article;
 }
 
@@ -97,52 +108,127 @@ export function borrowCandidates(article, limit = 50) {
   return result;
 }
 
-// Looks up each image's author and license, and removes images that aren't
-// freely licensed. Rule: only images hosted on Wikimedia Commons are kept,
-// because Commons only accepts free files. ("Non-free" images, like logos,
-// are stored on English Wikipedia itself and used there under fair use.)
+// Looks up the author and license of each file, 50 at a time. Rule: only
+// images hosted on Wikimedia Commons are kept, because Commons only accepts
+// free files. ("Non-free" images, like logos, are stored on English Wikipedia
+// itself and used there under fair use.) Files that aren't on Commons are
+// simply missing from the result. With largeWidth, each entry also gets a
+// bigger thumbnail of that width in "large".
+async function fetchCredits(files, { signal, largeWidth } = {}) {
+  const credits = new Map();
+  for (let i = 0; i < files.length; i += 50) {
+    const batch = files.slice(i, i + 50);
+    const params = new URLSearchParams({
+      action: 'query',
+      prop: 'imageinfo',
+      iiprop: largeWidth ? 'extmetadata|url' : 'extmetadata',
+      iiextmetadatafilter: 'Artist|LicenseShortName',
+      titles: batch.join('|'),
+      format: 'json',
+      formatversion: '2',
+      origin: '*',
+    });
+    if (largeWidth) params.set('iiurlwidth', String(largeWidth));
+    const response = await fetch(`${API}?${params}`, {
+      headers: { 'Api-User-Agent': APP_ID },
+      signal,
+    });
+    const data = await response.json();
+    // The API may tidy up titles; map its version back to ours.
+    const original = new Map((data.query.normalized ?? []).map((n) => [n.to, n.from]));
+    for (const page of data.query.pages) {
+      if (page.imagerepository !== 'shared') continue; // not on Commons
+      const info = page.imageinfo?.[0];
+      const meta = info?.extmetadata ?? {};
+      const artistHtml = meta.Artist?.value ?? '';
+      const credit = {
+        artist: clean(new DOMParser().parseFromString(artistHtml, 'text/html').body.textContent) || 'Unknown author',
+        license: meta.LicenseShortName?.value ?? 'See Wikimedia Commons',
+      };
+      if (largeWidth && info?.thumburl) credit.large = info.thumburl;
+      credits.set(original.get(page.title) ?? page.title, credit);
+    }
+  }
+  return credits;
+}
+
+// Looks up each of the article's own images' author and license, and removes
+// images that aren't freely licensed.
 async function addImageCredits(article) {
   const blocks = article.sections.flatMap((s) => s.blocks);
   const images = blocks.flatMap((b) => b.images ?? []);
-  const credits = new Map();
+  let credits = new Map();
   try {
-    for (let i = 0; i < images.length; i += 50) {
-      const batch = images.slice(i, i + 50);
-      const params = new URLSearchParams({
-        action: 'query',
-        prop: 'imageinfo',
-        iiprop: 'extmetadata',
-        iiextmetadatafilter: 'Artist|LicenseShortName',
-        titles: batch.map((img) => img.file).join('|'),
-        format: 'json',
-        formatversion: '2',
-        origin: '*',
-      });
-      const response = await fetch(`${API}?${params}`, {
-        headers: { 'Api-User-Agent': APP_ID },
-      });
-      const data = await response.json();
-      // The API may tidy up titles; map its version back to ours.
-      const original = new Map((data.query.normalized ?? []).map((n) => [n.to, n.from]));
-      for (const page of data.query.pages) {
-        if (page.imagerepository !== 'shared') continue; // not on Commons
-        const meta = page.imageinfo?.[0]?.extmetadata ?? {};
-        const artistHtml = meta.Artist?.value ?? '';
-        credits.set(original.get(page.title) ?? page.title, {
-          artist: clean(new DOMParser().parseFromString(artistHtml, 'text/html').body.textContent) || 'Unknown author',
-          license: meta.LicenseShortName?.value ?? 'See Wikimedia Commons',
-        });
-      }
-    }
+    credits = await fetchCredits(images.map((img) => img.file));
   } catch (err) {
     console.warn('Could not get image licenses; leaving images out.', err);
-    credits.clear();
   }
   for (const block of blocks) {
     if (!block.images) continue;
     block.images = block.images.filter((img) => credits.has(img.file));
     for (const img of block.images) img.credit = credits.get(img.file);
   }
+}
+
+// Asks Wikipedia for the main picture of each page (free pictures only), in
+// one request. Returns [{ from, file, src, aspect }], where "from" is the
+// title we asked about (the door), in the same order as the titles.
+async function fetchPageImages(titles, signal) {
+  if (!titles.length) return [];
+  const params = new URLSearchParams({
+    action: 'query',
+    prop: 'pageimages',
+    piprop: 'thumbnail|name',
+    pithumbsize: '250',
+    pilicense: 'free',
+    redirects: '1',
+    titles: titles.join('|'),
+    format: 'json',
+    formatversion: '2',
+    origin: '*',
+  });
+  const response = await fetch(`${API}?${params}`, {
+    headers: { 'Api-User-Agent': APP_ID },
+    signal,
+  });
+  const { query } = await response.json();
+  // Follow each title through "tidied up" and "redirected" to the real page.
+  const tidied = new Map((query?.normalized ?? []).map((n) => [n.from, n.to]));
+  const redirected = new Map((query?.redirects ?? []).map((r) => [r.from, r.to]));
+  const pages = new Map((query?.pages ?? []).map((p) => [p.title, p]));
+  const result = [];
+  for (const from of titles) {
+    const tidy = tidied.get(from) ?? from;
+    const page = pages.get(redirected.get(tidy) ?? tidy);
+    const thumb = page?.thumbnail;
+    if (!page?.pageimage || !thumb?.source || !(thumb.width > 0 && thumb.height > 0)) continue;
+    result.push({
+      from,
+      file: `File:${page.pageimage.replace(/_/g, ' ')}`,
+      src: thumb.source,
+      aspect: thumb.width / thumb.height,
+    });
+  }
+  return result;
+}
+
+// Turns the page images into borrowed pictures: skips pictures the article
+// already shows or that an earlier door already gave, then keeps only those
+// with a free license on Commons.
+async function borrowedWithCredits(pages, article, signal) {
+  const taken = new Set(article.sections.flatMap((s) => s.blocks).flatMap((b) => (b.images ?? []).map((i) => i.file)));
+  const fresh = [];
+  for (const page of pages) {
+    if (taken.has(page.file)) continue;
+    taken.add(page.file);
+    fresh.push(page);
+  }
+  if (!fresh.length) return [];
+  const credits = await fetchCredits(fresh.map((p) => p.file), { signal, largeWidth: 960 });
+  return fresh.filter((p) => credits.has(p.file)).map((p) => {
+    const { large, ...credit } = credits.get(p.file);
+    return { file: p.file, src: p.src, large: large ?? p.src, caption: p.from, aspect: p.aspect, credit, from: p.from };
+  });
 }
 
 // Link prefixes that are NOT main articles (images, help pages, etc).
