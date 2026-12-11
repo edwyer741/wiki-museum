@@ -43,13 +43,15 @@ function seeded(seed) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-export async function validate(graph, { sample = 200, seed = 7, log = () => {} } = {}) {
+// titles: check exactly these articles instead of the Vital sample.
+export async function validate(graph, { sample = 200, seed = 7, titles = null, log = () => {} } = {}) {
   const rand = seeded(seed);
   const pool = [...graph.vital];
   const picks = [];
   while (picks.length < Math.min(sample, pool.length)) {
     picks.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
   }
+  if (titles) picks.splice(0, picks.length, ...titles.map((t) => graph.idOf(t)).filter((id) => id !== -1));
   const results = [];
   for (const [k, id] of picks.entries()) {
     const title = graph.titles[id];
