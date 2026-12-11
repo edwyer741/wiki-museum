@@ -9,7 +9,7 @@ const P = (id, extra = {}) => ({ id, name: `P${id}`, host: id === 1, inRace: fal
 
 // A night with a fake client (me = id 2), a recording view, a controllable
 // clock and a `later` whose callbacks the test runs by hand.
-function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
+function setup({ offset = 0, at = 0, hostRoom = null, resume = false } = {}) {
   const calls = [];
   const view = {};
   for (const name of ['showWaiting', 'showHostRoom', 'showCountdown', 'hideRoom', 'showRoomMessage']) {
@@ -21,6 +21,9 @@ function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
   const countdowns = [];
   const races = [];
   const raceSnaps = [];
+  const resumes = [];
+  const nextRaces = [];
+  const raceStatuses = [];
   const client = { offset: () => offset, me: () => ({ token: 't', id: 2 }) };
   const night = createRoomNight({
     client,
@@ -30,14 +33,19 @@ function setup({ offset = 0, at = 0, hostRoom = null } = {}) {
     later: (fn, ms) => { const h = { fn, ms }; timers.push(h); return h; },
     cancel: (h) => cancelled.push(h),
     onCountdown: (race) => countdowns.push(race),
-    onRace: (race, startedAt) => races.push({ race, startedAt }),
+    onRace: (race, startedAt, startsAt) => races.push({ race, startedAt, startsAt }),
+    onResume: (race, startedAt, startsAt, me) => { resumes.push({ race, startedAt, startsAt, me }); return resume; },
+    onNextRace: (...args) => nextRaces.push(args),
+    onRaceStatus: (s) => raceStatuses.push(s),
     onRaceSnapshot: (s, prev) => raceSnaps.push({ s, prev }),
     onUnknown: () => calls.push({ name: 'onUnknown', args: [] }),
   });
   const runLast = () => timers[timers.length - 1].fn();
   const shown = () => calls.filter((c) => c.name === 'showCountdown').map((c) => c.args[0]);
   const named = (n) => calls.filter((c) => c.name === n);
-  return { night, calls, clock, timers, cancelled, countdowns, races, raceSnaps, runLast, shown, named };
+  return {
+    night, calls, clock, timers, cancelled, countdowns, races, raceSnaps, resumes, nextRaces, raceStatuses, runLast, shown, named,
+  };
 }
 
 const snap = (version, startsAt, meExtra = {}, others = [P(1, { inRace: true })]) => ({
@@ -224,4 +232,118 @@ test('after you finish, snapshots keep coming', () => {
   const { t } = racing();
   for (let v = 3; v <= 5; v++) t.night.handle(snap(v, 13_000, { inRace: true, status: 'finished' }));
   assert.equal(t.raceSnaps.length, 3);
+});
+
+test('a page opened during the race steps back in', () => {
+  const t = setup({ offset: 500, at: 50_000, resume: true });
+  const first = snap(1, 48_500, { inRace: true, status: 'racing' }); // 2 s ago on the server clock
+  t.night.handle(first);
+  assert.equal(t.resumes.length, 1);
+  const r = t.resumes[0];
+  assert.equal(r.race.start, 'Tea');
+  assert.equal(r.race.goal, 'Coffee');
+  assert.equal(r.startedAt, 48_000);
+  assert.equal(r.startsAt, 48_500);
+  assert.equal(r.me.id, 2);
+  assert.equal(r.me.inRace, true);
+  assert.equal(t.named('showWaiting').length, 0);
+  assert.equal(t.named('hideRoom').length, 1);
+  assert.equal(t.night.racing(), true);
+  assert.equal(t.races.length, 0);
+  const a = snap(2, 48_500, { inRace: true, status: 'racing' });
+  t.night.handle(a);
+  assert.equal(t.raceSnaps.length, 1);
+  assert.equal(t.raceSnaps[0].s, a);
+  assert.equal(t.raceSnaps[0].prev, first);
+  assert.equal(t.named('showWaiting').length, 0);
+});
+
+test('a page opened during the countdown counts down', () => {
+  const t = setup({ offset: 0, at: 10_000 });
+  t.night.handle(snap(1, 12_000, { inRace: true, status: 'racing' }));
+  assert.equal(t.resumes.length, 0);
+  assert.equal(t.countdowns.length, 1);
+  assert.deepEqual(t.shown(), [2]);
+  t.clock.t = 11_000;
+  t.runLast();
+  assert.deepEqual(t.shown(), [2, 1]);
+  t.clock.t = 12_000;
+  t.runLast();
+  assert.deepEqual(t.shown(), [2, 1, null]);
+  assert.equal(t.races.length, 1);
+  assert.equal(t.races[0].startedAt, 12_000);
+  assert.equal(t.races[0].startsAt, 12_000);
+});
+
+test('resume refused: the waiting room', () => {
+  const t = setup({ at: 50_000, resume: false });
+  t.night.handle(snap(1, 48_000, { inRace: true, status: 'racing' }));
+  assert.equal(t.resumes.length, 1);
+  assert.equal(t.named('showWaiting').length, 1);
+  assert.equal(t.night.racing(), false);
+  t.night.handle(snap(2, 48_000, { inRace: true, status: 'racing' }));
+  assert.equal(t.resumes.length, 1);
+  assert.equal(t.named('showWaiting').length, 2);
+  t.night.handle(snap(3, 53_000, { inRace: true, status: 'racing' }));
+  assert.equal(t.resumes.length, 1);
+  assert.equal(t.countdowns.length, 1);
+  assert.deepEqual(t.shown(), [3]);
+});
+
+test('a late joiner waits', () => {
+  const t = setup({ at: 50_000, resume: true });
+  t.night.handle(snap(1, 48_000, { inRace: false }));
+  t.night.handle(snap(2, 48_000, { inRace: false }));
+  assert.equal(t.resumes.length, 0);
+  assert.equal(t.races.length, 0);
+  assert.equal(t.countdowns.length, 0);
+  assert.equal(t.named('showWaiting').length, 2);
+});
+
+test('next race while racing', () => {
+  const { t } = racing();
+  assert.equal(t.races.length, 1);
+  assert.equal(t.races[0].startsAt, 13_000);
+  t.night.handle(snap(3, 13_000, { inRace: true, status: 'finished' }));
+  assert.equal(t.raceSnaps.length, 1);
+  t.night.handle(snap(4, 40_000, { inRace: true, status: 'racing' }));
+  assert.equal(t.nextRaces.length, 1);
+  assert.deepEqual(t.nextRaces[0], []);
+  assert.equal(t.raceSnaps.length, 1);
+  t.night.handle(snap(5, 40_000, { inRace: true, status: 'racing' }));
+  t.night.handle(snap(6, 13_000, { inRace: true, status: 'finished' }));
+  assert.equal(t.nextRaces.length, 1);
+  assert.equal(t.raceSnaps.length, 1);
+  assert.equal(t.countdowns.length, 1);
+  assert.equal(t.resumes.length, 0);
+});
+
+test('while racing, a snapshot with the same startsAt (or none) still goes to the race', () => {
+  const { t } = racing();
+  t.night.handle(snap(3, 13_000, { inRace: true, status: 'racing' }));
+  t.night.handle(snap(4, null, { inRace: true, status: 'racing' }));
+  assert.equal(t.raceSnaps.length, 2);
+  assert.equal(t.nextRaces.length, 0);
+});
+
+test('statuses while racing go to the race', () => {
+  const { t } = racing();
+  t.night.status('lost');
+  t.night.status('ok');
+  assert.deepEqual(t.raceStatuses, ['lost', 'ok']);
+  assert.equal(t.named('showRoomMessage').length, 0);
+  t.night.status('unknown');
+  assert.deepEqual(t.raceStatuses, ['lost', 'ok', 'unknown']);
+  assert.equal(t.named('onUnknown').length, 0);
+});
+
+test('a page already waiting gets a late Start: the race, not a resume', () => {
+  const t = setup({ at: 20_000, resume: true });
+  t.night.handle(snap(1, null));
+  t.night.handle(snap(2, 18_000, { inRace: true, status: 'racing' }));
+  assert.equal(t.resumes.length, 0);
+  assert.equal(t.races.length, 1);
+  assert.equal(t.races[0].startedAt, 18_000);
+  assert.equal(t.races[0].startsAt, 18_000);
+  assert.equal(t.night.racing(), true);
 });

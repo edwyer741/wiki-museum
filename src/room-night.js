@@ -1,19 +1,25 @@
 // A race night on the player's page: draws the waiting room (or the host's
-// room box) for each snapshot, and turns a new Start into a 3-2-1 countdown
-// on the server's clock, then the race. The room, the view and the clock are
-// passed in, so the tests drive it without a browser.
+// room box) for each snapshot, turns a new Start into a 3-2-1 countdown on
+// the server's clock, then the race; steps back into a race already running
+// when the page asks to; and, while racing, hands snapshots and statuses to
+// the race. The room, the view and the clock are passed in, so the tests
+// drive it without a browser.
 import { raceFromRoom } from './room-client.js';
 import { ROOM_TEXT } from './room-view.js';
 
 export function createRoomNight({
   client, view, hostRoom = null, friendRoom = null, now = Date.now,
   later = (fn, ms) => setTimeout(fn, ms), cancel = clearTimeout, onCountdown, onRace, onRaceSnapshot = () => {}, onUnknown = () => {},
+  onResume = () => false, onNextRace = () => {}, onRaceStatus = () => {},
 }) {
   let last = null; // the newest snapshot
-  let seenStart; // undefined until the first snapshot
+  let acted = null; // the last startsAt this page counted down, resumed or was refused
   let timer = null;
   let raceLast = null; // the newest snapshot seen during the race
   let racing = false; // racing locally: snapshots go to onRaceSnapshot
+  let raceStartsAt = null; // the startsAt of the race this page is in
+  let first = true; // no snapshot seen yet
+  let done = false; // onNextRace fired: everything after is ignored
 
   function draw() {
     if (!last || racing) return;
@@ -24,9 +30,13 @@ export function createRoomNight({
     else view.showWaiting(last, meId, { ...friendRoom, racingHere: racing });
   }
 
-  function countDown(startsAt, race) {
+  function stopTimer() {
     if (timer !== null) cancel(timer);
     timer = null;
+  }
+
+  function countDown(startsAt, race) {
+    stopTimer();
     onCountdown(race);
     const tick = () => {
       timer = null;
@@ -40,15 +50,22 @@ export function createRoomNight({
       view.showCountdown(null);
       view.hideRoom();
       racing = true;
-      onRace(race, startsAt - client.offset());
+      raceStartsAt = startsAt;
+      onRace(race, startsAt - client.offset(), startsAt);
     };
     tick();
   }
 
   return {
     handle(snapshot) {
-      if (!snapshot) return;
+      if (!snapshot || done) return;
+      const startsAt = snapshot.startsAt ?? null;
       if (racing) {
+        if (startsAt !== null && startsAt !== raceStartsAt) {
+          done = true; // the host started the next race
+          onNextRace();
+          return;
+        }
         // The first one's prev is the newest snapshot from before the race.
         const prev = raceLast ?? last;
         raceLast = snapshot;
@@ -56,26 +73,42 @@ export function createRoomNight({
         return;
       }
       last = snapshot;
-      const startsAt = snapshot.startsAt ?? null;
-      if (seenStart === undefined) {
-        seenStart = startsAt; // whatever started before we arrived isn't ours
+      const wasFirst = first;
+      first = false;
+      const meId = client.me()?.id;
+      const me = snapshot.players.find((p) => p.id === meId);
+      if (!me?.inRace || !snapshot.race || startsAt === null || startsAt === acted) {
         draw();
         return;
       }
+      acted = startsAt;
+      const race = raceFromRoom(snapshot.race);
+      // Only a race already running when this page opened is stepped back
+      // into; a Start that reaches a waiting page late counts in at once.
+      if (!wasFirst || startsAt > now() + client.offset()) {
+        draw();
+        countDown(startsAt, race);
+        return;
+      }
+      if (onResume(race, startsAt - client.offset(), startsAt, me)) {
+        stopTimer();
+        view.showCountdown(null);
+        view.hideRoom();
+        racing = true;
+        raceStartsAt = startsAt;
+        return;
+      }
       draw();
-      if (startsAt === null || startsAt === seenStart) return;
-      const meId = client.me()?.id;
-      const me = snapshot.players.find((p) => p.id === meId);
-      if (!me || !me.inRace || !snapshot.race) return;
-      seenStart = startsAt;
-      countDown(startsAt, raceFromRoom(snapshot.race));
     },
     redraw: draw,
     racing: () => racing,
     // The room client's status. While racing locally the page belongs to the
-    // race: statuses aren't shown (a mid-race notice is Part 4).
+    // race, so statuses go to it as they are.
     status(s) {
-      if (racing) return;
+      if (racing) {
+        onRaceStatus(s);
+        return;
+      }
       if (s === 'lost') view.showRoomMessage(ROOM_TEXT.lost);
       else if (s === 'ok') view.showRoomMessage(null);
       else if (s === 'removed') view.showRoomMessage(ROOM_TEXT.removed, { hideJoin: true });
