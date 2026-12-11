@@ -7,7 +7,7 @@ const { document } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
 const {
   pairLine, countLine, playerItems, statusLine, showJoin, showWaiting,
-  showHostRoom, showCountdown, showRoomMessage, hideRoom, ROOM_TEXT,
+  showHostRoom, startLabel, showCountdown, showRoomMessage, hideRoom, ROOM_TEXT,
 } = await import('../src/room-view.js');
 
 const $ = (s) => document.querySelector(s);
@@ -233,4 +233,15 @@ test('removed: the rename row goes too, so one click cannot seat the player agai
   showRoomMessage(ROOM_TEXT.removed, { hideJoin: true });
   assert.equal($('#rename-row').classList.contains('hidden'), true);
   assert.equal($('#join-form').classList.contains('hidden'), true);
+});
+
+test("the Start button counts who's still racing", () => {
+  const R = (id, status, inRace = true) => P(id, id, { inRace, status });
+  assert.equal(startLabel(snap([R('a', 'waiting', false)])), 'Start race for everyone');
+  assert.equal(startLabel(snap([R('a', 'racing'), R('b', 'left')])), 'Start race for everyone (2 still racing)');
+  assert.equal(startLabel(snap([R('a', 'racing')])), 'Start race for everyone (1 still racing)');
+  assert.equal(startLabel(snap([R('a', 'finished'), R('b', 'gave up'), R('c', 'racing', false)])), 'Start race for everyone');
+  const s = snap([P('a', 'Ed', { host: true, inRace: true, status: 'racing' })]);
+  showHostRoom(s, 'a', { invite: 'x', onRemove() {}, onRename() {} });
+  assert.equal($('#start-race').textContent, startLabel(s));
 });

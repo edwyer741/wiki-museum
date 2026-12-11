@@ -891,3 +891,49 @@ body {
   pointer-events: none;
   z-index: 50;
 }
+
+/* Race night results on the win screen. */
+#room-results {
+  margin: 12px 0;
+}
+
+.room-results-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.room-results-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 3px 0;
+  color: #fff4d8;
+}
+
+.result-place {
+  flex: 0 0 2.2em;
+  color: #c89040;
+}
+
+.result-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.result-detail {
+  flex: 0 0 auto;
+  color: #f0d080;
+}
+
+#players .tracker-note {
+  font-size: 14px;
+  color: #f0d080;
+  margin-bottom: 6px;
+}

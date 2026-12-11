@@ -133,6 +133,11 @@ export function showWaiting(snapshot, meId, { name, onRename, racingHere = false
   show($('waiting'));
 }
 
+export function startLabel(snapshot) {
+  const n = snapshot.players.filter((p) => p.inRace && (p.status === 'racing' || p.status === 'left')).length;
+  return n ? `Start race for everyone (${n} still racing)` : 'Start race for everyone';
+}
+
 export function showHostRoom(snapshot, meId, { invite, onRemove, onRename }) {
   const box = $('room-host');
   q('.invite-line').textContent = invite || 'Opening the invite link…';
@@ -165,6 +170,7 @@ export function showHostRoom(snapshot, meId, { invite, onRemove, onRename }) {
     }
     list.appendChild(row);
   }
+  $('start-race').textContent = startLabel(snapshot);
   show(box);
 }
 

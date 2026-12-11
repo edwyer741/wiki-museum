@@ -38,7 +38,9 @@ const el = (id) => document.getElementById(id);
 
 export function showTracker(rows) {
   const box = el('players');
+  const note = box.querySelector('.tracker-note');
   box.textContent = '';
+  if (note) box.append(note);
   for (const r of rows) {
     const row = document.createElement('div');
     row.className = 'player-row';
@@ -51,7 +53,23 @@ export function showTracker(rows) {
     row.append(name, detail);
     box.append(row);
   }
-  box.classList.toggle('hidden', rows.length === 0);
+  box.classList.toggle('hidden', rows.length === 0 && !note);
+}
+
+// One line of text at the top of the corner (e.g. "Lost the connection").
+// null removes it; the box hides again if no rows are left.
+export function trackerNote(text) {
+  const box = el('players');
+  box.querySelector('.tracker-note')?.remove();
+  if (text === null || text === undefined) {
+    box.classList.toggle('hidden', !box.querySelector('.player-row'));
+    return;
+  }
+  const note = document.createElement('div');
+  note.className = 'tracker-note';
+  note.textContent = text;
+  box.prepend(note);
+  box.classList.remove('hidden');
 }
 
 export function hideTracker() {

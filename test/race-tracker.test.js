@@ -5,7 +5,7 @@ import { parseHTML } from 'linkedom';
 
 const { document } = parseHTML(readFileSync('index.html', 'utf8'));
 globalThis.document = document;
-const { trackerRows, newNotices, showTracker, hideTracker, showNotice } = await import('../src/race-tracker.js');
+const { trackerRows, newNotices, showTracker, hideTracker, showNotice, trackerNote } = await import('../src/race-tracker.js');
 
 const $ = (s) => document.querySelector(s);
 const P = (id, name, extra = {}) => ({ id, name, host: false, inRace: true, status: 'racing', article: null, trips: 0, time: null, ...extra });
@@ -111,4 +111,24 @@ test('notices lift above the corner boxes while paused', async () => {
   assert.equal(noticesBottom({ paused: true, cornerTop: 400, viewHeight: 600 }), '208px');
   assert.equal(noticesBottom({ paused: false, cornerTop: 400, viewHeight: 600 }), '');
   assert.equal(noticesBottom({ paused: true, cornerTop: undefined, viewHeight: 600 }), '');
+});
+
+test("the corner's note", () => {
+  const box = $('#players');
+  trackerNote('Lost the connection to the host.');
+  assert.equal(box.classList.contains('hidden'), false);
+  assert.equal(box.textContent, 'Lost the connection to the host.');
+  showTracker([{ id: 2, name: 'Sam', detail: 'x' }]);
+  assert.equal(box.firstChild.className, 'tracker-note');
+  assert.equal(box.querySelectorAll('.tracker-note').length, 1);
+  assert.equal(box.querySelectorAll('.player-row').length, 1);
+  trackerNote(null);
+  assert.equal(box.querySelector('.tracker-note'), null);
+  assert.equal(box.classList.contains('hidden'), false);
+  showTracker([]);
+  trackerNote('<b>hi</b>');
+  assert.equal(box.querySelector('b'), null);
+  assert.equal(box.textContent, '<b>hi</b>');
+  trackerNote(null);
+  assert.equal(box.classList.contains('hidden'), true);
 });
