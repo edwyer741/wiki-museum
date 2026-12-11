@@ -10,8 +10,11 @@ tidied-up version.
 
 ## What the player sees
 
-On the race-night results list (win screen and pause screen), a player who
-has finished or given up has a clickable name. Clicking it opens their route
+Both race-night results lists work the same way: the win screen, and the
+pause screen's results after you press "Keep exploring" (after winning or
+giving up). On either, a player who has finished or given up has a
+clickable name. Clicking a name on the pause screen opens the route and
+never resumes the game; the pause list scrolls if open routes make it long. Clicking it opens their route
 under the row; clicking again closes it. Several can be open at once.
 
 ```
