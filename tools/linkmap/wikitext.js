@@ -195,7 +195,11 @@ function scanTable(table, emit, pageTitle) {
     if (!row.some((l) => l.trimStart().startsWith('|'))) continue; // header row
     let first = null;
     scan(row.join('\n'), (raw) => {
-      if (first === null && normalizeTitle(raw)) first = raw;
+      // A link to a section of this same page isn't a link to an article
+      // (the page shows it as a jump within the page), so it doesn't count.
+      const title = normalizeTitle(raw);
+      const samePage = raw.includes('#') && title === normalizeTitle(pageTitle || ' ');
+      if (first === null && title && !samePage) first = raw;
     }, pageTitle);
     if (first !== null) emit(first);
   }
@@ -221,11 +225,14 @@ function scan(text, emit, pageTitle) {
       if (lower === 'sortname') {
         // {{sortname|First|Last}} links "First Last", or its third argument;
         // dab=x makes it "First Last (x)".
-        const nolink = args.slice(1).some((a) => /^\s*nolink\s*=/.test(a));
+        const nolink = args.slice(1).some((a) => /^\s*nolink\s*=\s*\S/.test(a));
         const dab = args.slice(1).map((a) => /^\s*dab\s*=(.*)$/s.exec(a)?.[1].trim()).find(Boolean);
         const name = `${unnamed[0] ?? ''} ${unnamed[1] ?? ''}`.trim();
         const target = unnamed[2] || (dab ? `${name} (${dab})` : name);
         if (!nolink && target) emit(target);
+      } else if (lower === 'flag' || lower === 'flagcountry') {
+        // {{flag|Japan}}: a small flag picture, then a link to the country.
+        if (unnamed[0]) emit(unnamed[0]);
       } else if (HATNOTES.has(lower)) {
         for (const a of unnamed) if (a) emit(a);
       } else if (top) {

@@ -38,3 +38,8 @@ test('wikitable class without quotes, or in single quotes', () => {
   assert.deepEqual(extractLinks('{| class=wikitable\n|-\n| [[Tea]] || [[Japan]]\n|}'), ['Tea']);
   assert.deepEqual(extractLinks("{| class='wikitable sortable' style=\"x\"\n|-\n| [[Oolong]] || [[China]]\n|}"), ['Oolong']);
 });
+test('flag and flagcountry link the country; flagicon and flagu do not', () => {
+  assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n| {{flag|Afghanistan}} – Islamic Emirate || [[UN]]\n|-\n| {{flagicon|Japan}} [[Tokyo]]\n|-\n| {{flagu|Chile}} [[Santiago]]\n|-\n| {{flagcountry|USA}}\n|}'), ['Afghanistan', 'Tokyo', 'Santiago', 'USA']);
+});
+test('sortname with an empty nolink= still links', () => assert.deepEqual(extractLinks('By {{sortname|Mark|Spitz|nolink=}}.'), ['Mark Spitz']));
+test('wikitable: a link to a section of this page does not block the row', () => assert.deepEqual(extractLinks('{| class="wikitable"\n|-\n| [[Main#Sec|s]] [[Tea]]\n|}', 'Main'), ['Tea']));
