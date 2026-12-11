@@ -80,7 +80,7 @@ test('nothing linkable still makes a block', () => {
   assert.equal(block.text, 'just · text');
 });
 
-test('a table of only header rows gives no block', () => {
+test('a table of only header rows gives no block (nothing to read but titles)', () => {
   assert.equal(tableBlock(table(row(th('A'), th('B'))), new Set(), linkTarget), null);
 });
 
@@ -93,4 +93,26 @@ test('parseArticle keeps a wikitable as a table block', () => {
   assert.deepEqual(blocks[0].links, ['Tea']);
   assert.equal(blocks[1].table, true);
   assert.deepEqual(blocks[1].links, ['Michael Phelps']);
+});
+
+test('a flag picture that links its country is not the first link', () => {
+  const flag = '<a href="/wiki/Japan" class="mw-file-description"><img src="flag.png"></a>';
+  const block = tableBlock(table(row(td(`${flag} ${link('Tokyo')}`))), new Set(), linkTarget);
+  assert.deepEqual(block.links, ['Tokyo']);
+});
+
+test('column titles are kept as reading text, with no door', () => {
+  const block = tableBlock(table(row(th('No.'), th('Athlete')) + row(th('1'), td(link('Michael Phelps')))), new Set(), linkTarget);
+  assert.deepEqual(block.links, ['Michael Phelps']);
+  assert.deepEqual(block.segments.map((s) => s.text).join('').split('\n'), ['No. · Athlete', '1 · Michael Phelps']);
+});
+
+test('line breaks inside a cell become spaces', () => {
+  const block = tableBlock(table(row(td(`${link('Michael Phelps')}<br>(USA)`))), new Set(), linkTarget);
+  assert.equal(block.text, 'Michael Phelps (USA)');
+});
+
+test('parseArticle skips episode tables (their rows come from templates the race map cannot read)', () => {
+  const html = `<div class="mw-parser-output"><table class="wikitable plainrowheaders wikiepisodetable"><tr><td>${link('Pilot (Breaking Bad)', 'Pilot')}</td></tr></table></div>`;
+  assert.deepEqual(parseArticle('Main', html).sections, []);
 });

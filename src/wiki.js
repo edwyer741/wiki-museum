@@ -498,9 +498,13 @@ export function parseArticle(title, html) {
       }
       return;
     }
-    if (el.matches('table.wikitable')) {
+    if (el.matches('table.wikiepisodetable')) {
+      // Episode tables build their rows from a template the race map can't
+      // read, so their doors would be ones races don't know about: skipped.
+    } else if (el.matches('table.wikitable')) {
       // A data table: one door per row (see tables.js). Pictures waiting
-      // for a paragraph keep waiting for the next one.
+      // for a paragraph keep waiting for the next one (those left at the
+      // end of a section can still hang in the table's rooms).
       const block = tableBlock(el, current.seen, linkTarget);
       if (block) current.blocks.push(block);
     } else if (el.matches('figure, .gallery, .gallerybox, .tmulti')) {

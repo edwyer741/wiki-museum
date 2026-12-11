@@ -21,11 +21,12 @@ const ownRows = (table) => [...table.querySelectorAll('tr')].filter((tr) => tr.c
 const cellsOf = (tr) => [...tr.children].filter((c) => c.tagName === 'TD' || c.tagName === 'TH');
 
 // The row's first wiki link: red links and links to this article count too
-// (they block the row), files and other wikis don't.
+// (they block the row), files, flag pictures and other wikis don't.
 function firstLink(cells, linkTarget) {
   for (const cell of cells) {
     for (const a of cell.querySelectorAll('a')) {
       if (a.closest('table') !== cell.closest('table')) continue; // nested table
+      if (a.querySelector('img') && !a.textContent.trim()) continue; // a picture
       if (a.classList.contains('new') || a.classList.contains('mw-selflink') || linkTarget(a)) return a;
     }
   }
@@ -38,6 +39,7 @@ function cellSegments(cell, door, title) {
   const walk = (node) => {
     for (const child of node.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) out.push({ text: child.textContent });
+      else if (child.tagName === 'BR') out.push({ text: ' ' });
       else if (child.nodeType === Node.ELEMENT_NODE && child.tagName !== 'TABLE') {
         if (child === door && title) out.push({ text: child.textContent, link: title });
         else walk(child);
@@ -57,10 +59,13 @@ export function tableBlock(table, seen, linkTarget) {
   const segments = [];
   const lines = [];
   const doors = [];
+  let dataRows = 0;
   for (const tr of ownRows(table)) {
     const cells = cellsOf(tr);
-    if (!cells.some((c) => c.tagName === 'TD')) continue; // header row
-    const a = firstLink(cells, linkTarget);
+    // Header rows (column titles) are kept for reading, but get no door.
+    const header = !cells.some((c) => c.tagName === 'TD');
+    if (!header) dataRows++;
+    const a = header ? null : firstLink(cells, linkTarget);
     const target = a && linkTarget(a);
     const door = target && !seen.has(target) ? target : null;
     if (door) {
@@ -76,7 +81,7 @@ export function tableBlock(table, seen, linkTarget) {
     });
     lines.push(parts.map((p) => p.map((s) => s.text).join('')).join(' · '));
   }
-  if (!lines.length) return null;
+  if (!dataRows) return null;
   const caption = table.querySelector(':scope > caption');
   return {
     type: 'text',
