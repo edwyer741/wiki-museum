@@ -159,8 +159,11 @@ test('closing the server answers held waits', async () => {
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   const p = s.address().port;
   const { token } = r2.hostJoin('Ed', Date.now());
-  const pending = fetch(`http://localhost:${p}/room/wait?since=${r2.version}&token=${token}`).then((res) => res.json());
-  await new Promise((r) => setTimeout(r, 50));
+  // The server holds the wait inside its request handler, which runs before this
+  // listener: once 'request' fires, the wait is held (no guessing how long that takes).
+  const arrived = new Promise((r) => s.once('request', r));
+  const pending = fetch(`http://127.0.0.1:${p}/room/wait?since=${r2.version}&token=${token}`).then((res) => res.json());
+  await arrived;
   await new Promise((r) => s.close(r));
   assert.equal((await pending).nothing, true);
 });
