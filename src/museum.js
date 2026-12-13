@@ -54,6 +54,7 @@ import {
 import { sectionSummary, aisleCountLine } from './signs.js';
 import { hangPictures, previewOrder } from './hang-pictures.js';
 import { groupBlocks } from './aisle-groups.js';
+import { roomSkylightLength, hallSkylight, spineSkylightLength, glowSize } from './skylights.js';
 
 const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
@@ -549,7 +550,7 @@ function addSkylights(ctx, holes, y) {
       .rotateY(Math.PI / 4)
       .scale(w * 0.92, 1, d * 0.92);
     frame.place(new THREE.Mesh(tube, shared.beam), x, y / 2, z, 0, 1);
-    addFloorGlow(ctx, x, z, w * 1.5, d * 1.5);
+    addFloorGlow(ctx, x, z, glowSize(w), glowSize(d));
   }
 }
 
@@ -619,11 +620,11 @@ function buildRoomChain(ctx, aisle, s, top, bottom) {
   const mid = (top + bottom) / 2;
   const x = (u) => s * (SPINE + u);
 
-  // A skylight over each room's display.
+  // A skylight over each room's display, as long as the room allows.
   let at = 0;
   const holes = aisle.rooms.map((room) => {
     at += room.length;
-    return { x: x(at - room.length / 2), z: mid, w: 2, d: 2 };
+    return { x: x(at - room.length / 2), z: mid, w: roomSkylightLength(room.length), d: 2 };
   });
   addSurfaces(ctx, x(0), top, x(aisle.length), bottom, holes);
   addSkylights(ctx, holes, H);
@@ -876,9 +877,10 @@ function buildPillaredHall(ctx, aisle, s, top, bottom) {
   ctx.surfaces.floors.push([x(0), top, x(aisle.length), bottom]);
   // Skylights down the middle, between the pillars.
   let at = 0;
-  const holes = aisle.rooms.slice(0, -1).map((room) => {
+  const holes = aisle.rooms.slice(0, -1).map((room, i) => {
     at += room.length;
-    return { x: x(at), z: mid, w: 2, d: 3 };
+    const { u, length } = hallSkylight(at, room.length, aisle.rooms[i + 1].length);
+    return { x: x(u), z: mid, w: length, d: 3 };
   });
   frame.ceiling(shared.ceiling, x(0), top, x(aisle.length), bottom, H, holes);
   addSkylights(ctx, holes, H);
@@ -1213,8 +1215,9 @@ function buildWingRoom(frame, section, wallMat, shared, z0, pool, borrowed, wing
   // Spine floor, ceiling, and its end walls.
   // Skylights down the middle, evenly spaced.
   const count = Math.max(1, Math.round((z0 - zEnd) / SKYLIGHT_GAP));
+  const spineD = spineSkylightLength((z0 - zEnd) / count);
   const holes = Array.from({ length: count }, (_, i) => (
-    { x: 0, z: z0 - ((i + 0.5) * (z0 - zEnd)) / count, w: 1.6, d: 2.4 }
+    { x: 0, z: z0 - ((i + 0.5) * (z0 - zEnd)) / count, w: 1.6, d: spineD }
   ));
   addSurfaces(ctx, -SPINE, z0, SPINE, zEnd, holes);
   addSkylights(ctx, holes, H);
