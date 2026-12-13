@@ -55,6 +55,7 @@ import { sectionSummary, aisleCountLine } from './signs.js';
 import { hangPictures, previewOrder } from './hang-pictures.js';
 import { groupBlocks } from './aisle-groups.js';
 import { roomSkylightLength, hallSkylight, spineSkylightLength, glowSize } from './skylights.js';
+import { windowPane } from './landscape.js';
 
 const ROTUNDA_H = 7.5; // rotunda ceiling height (m)
 const BANNER_Y = 5.6; // height of the article title's center, above the centerpiece
@@ -1087,6 +1088,9 @@ function buildWindow(ctx, { wx, wz, nx, nz, half, bottom, top }) {
   block(0, sillOut, sillY, across + 0.5, sillH, sillDepth);
   block(0, face + 0.08, top + 0.1, across + 0.5, 0.24, 0.2);
   for (const side of [-1, 1]) block(side * (half + 0.08), face + 0.08, (bottom + top) / 2, 0.2, height, 0.2);
+  // An invisible pane in the opening, so the sea outside shows through it
+  // (see landscape.js). A little bigger than the hole: the wall hides the rest.
+  frame.place(windowPane(across + 0.1, height + 0.1), wx, (bottom + top) / 2, wz, nx, nz);
   // The bars, in the middle of the wall.
   block(0, 0, (bottom + top) / 2, 0.1, height, 0.1);
   block(0, 0, bottom + height * 0.6, across, 0.1, 0.1);

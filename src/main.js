@@ -14,6 +14,7 @@ import { buildMuseum } from './museum.js';
 import { PlayerControls } from './controls.js';
 import { Reader } from './reader.js';
 import { skyTexture, SKY_HORIZON } from './textures.js';
+import { seaPanorama } from './landscape.js';
 import {
   readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal, giveUp,
   formatTime, loadState, spotIsClear, lineIsClear,
@@ -60,7 +61,8 @@ const transition = document.getElementById('transition');
 const transitionKicker = transition.querySelector('.transition-kicker');
 const transitionTitle = transition.querySelector('.transition-title');
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+// stencil: the sea outside shows only through window panes (landscape.js).
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true });
 renderer.setPixelRatio(1);
 
 const scene = new THREE.Scene();
@@ -68,6 +70,9 @@ const sky = skyTexture();
 sky.mapping = THREE.EquirectangularReflectionMapping;
 scene.background = sky;
 scene.fog = new THREE.Fog(FOG_COLOR, 6, 28);
+// The calm sea outside, seen only through the windows (kept around the camera).
+const sea = seaPanorama();
+scene.add(sea);
 
 const camera = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 60);
 scene.add(camera);
@@ -702,6 +707,7 @@ function setTrackerNote(text) {
 
 function step(dt) {
   player.update(dt);
+  sea.position.copy(camera.position);
   museum?.update(camera.position, traveling ? undefined : player.yaw);
   reader.update();
   updateHud();
