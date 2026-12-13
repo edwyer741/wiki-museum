@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { paintSea, seaPanorama, windowPane, ISLAND_MAX_DEG } from '../src/landscape.js';
+import { paintSea, seaPanorama, windowPane, canShowSea, ISLAND_MAX_DEG } from '../src/landscape.js';
 import { SKY_HORIZON } from '../src/textures.js';
 
 const W = 256;
@@ -60,8 +60,24 @@ test('the sea draws only where a window pane marked the screen', () => {
   assert.equal(m.stencilRef, 1);
   assert.equal(m.stencilFunc, THREE.EqualStencilFunc);
   assert.equal(m.stencilZPass, THREE.KeepStencilOp);
-  assert.equal(m.depthTest, false);
   assert.equal(m.fog, false);
+});
+
+test('the sea fills only what nothing in the museum covers, like the sky', () => {
+  const m = seaPanorama().material;
+  assert.equal(m.depthTest, true);
+  assert.equal(m.depthWrite, false);
+  assert.equal(m.depthFunc, THREE.LessEqualDepth);
+  const shader = { vertexShader: 'a\n#include <project_vertex>\nb' };
+  m.onBeforeCompile(shader);
+  assert.match(shader.vertexShader, /#include <project_vertex>\s*gl_Position\.z = gl_Position\.w;/);
+});
+
+test('no sea without a stencil buffer (it would show everywhere, skylights too)', () => {
+  const gl = (stencil) => ({ getContextAttributes: () => ({ stencil }) });
+  assert.equal(canShowSea(gl(true)), true);
+  assert.equal(canShowSea(gl(false)), false);
+  assert.equal(canShowSea({ getContextAttributes: () => null }), false);
 });
 
 test('the sea sits well inside the camera\'s 45 m view distance', () => {

@@ -15,7 +15,7 @@ const ISLAND = [104, 128, 112];
 const GLINT = [255, 252, 236];
 const PANORAMA_W = 1024;
 const PANORAMA_H = 512;
-const RADIUS = 20; // well inside the camera's far limit (VIEW_FAR, 45 m); drawn without depth
+const RADIUS = 20; // any size works: it is drawn at the far end of the depth range
 
 // Islands: where they are (0..1 around), how wide (0..1 of the way around),
 // how tall (0..1 of ISLAND_MAX_DEG), and how much of their colour shows
@@ -98,7 +98,10 @@ export function seaPanorama() {
     side: THREE.BackSide,
     alphaTest: 0.5,
     fog: false,
-    depthTest: false,
+    // Like the sky: pushed to the far end of the depth range (below), so it
+    // fills only where nothing in the museum was drawn, even beyond a window.
+    depthTest: true,
+    depthFunc: THREE.LessEqualDepth,
     depthWrite: false,
     stencilWrite: true, // (needed for the stencil test; Keep changes nothing)
     stencilRef: 1,
@@ -107,10 +110,22 @@ export function seaPanorama() {
     stencilZFail: THREE.KeepStencilOp,
     stencilZPass: THREE.KeepStencilOp,
   });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\ngl_Position.z = gl_Position.w;',
+    );
+  };
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 32, 16), material);
   mesh.renderOrder = 2;
   mesh.frustumCulled = false;
   return mesh;
+}
+
+// The sea needs a stencil buffer: without one the stencil test is off, and
+// the sea would show everywhere, skylights included. gl: the WebGL context.
+export function canShowSea(gl) {
+  return gl.getContextAttributes()?.stencil === true;
 }
 
 // One material for every pane: draws no colour and no depth, but marks the

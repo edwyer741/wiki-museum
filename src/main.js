@@ -14,7 +14,7 @@ import { buildMuseum } from './museum.js';
 import { PlayerControls } from './controls.js';
 import { Reader } from './reader.js';
 import { skyTexture, SKY_HORIZON } from './textures.js';
-import { seaPanorama } from './landscape.js';
+import { seaPanorama, canShowSea } from './landscape.js';
 import {
   readRaceLink, makeRaceLink, newRun, beginTimer, recordTrip, elapsed, isGoal, giveUp,
   formatTime, loadState, spotIsClear, lineIsClear,
@@ -72,7 +72,7 @@ scene.background = sky;
 scene.fog = new THREE.Fog(FOG_COLOR, 6, 28);
 // The calm sea outside, seen only through the windows (kept around the camera).
 const sea = seaPanorama();
-scene.add(sea);
+if (canShowSea(renderer.getContext())) scene.add(sea);
 
 const camera = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 60);
 scene.add(camera);
